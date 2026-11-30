@@ -2298,3 +2298,243 @@ packages/ferrovue/src/globals.ts: EqualityOperator: vals.length > 0 => vals.leng
 # globals.ts, `extreme`: it reaches `intFromF64` only when an item is a cast, so `find` finds one.
 # fingerprint: 5c151a33f52cca44
 packages/ferrovue/src/globals.ts: OptionalChaining: vals.find(isCast)?.at => vals.find(isCast).at in if (ints) return intFromF64(code, vals.find(isCast)?.at ?? refusalAt(s.comp, n));
+
+# lists.ts, `itemsTy`: every caller hands it a list (`listCall`, and `reduced`, `flattened` and
+# `sorted` through it), so its guard never throws and its message is never read.
+# fingerprint: 031560a7f9c2a87f
+packages/ferrovue/src/lists.ts: StringLiteral: "a list method on a value that is not a list" => "" in if (v.ty.k !== "list") throw new Error("a list method on a value that is not a list");
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.ty.k !== "list" => false in if (v.ty.k !== "list") throw new Error("a list method on a value that is not a list");
+
+# lists.ts, `items`: every caller hands it a list, never a record or another value, so its item
+# type is always `v.ty.of`.
+# fingerprint: 1b2fe0f7bc775e9d
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.ty.k === "record" => false in const of = v.ty.k === "list" || v.ty.k === "record" ? v.ty.of : v.ty;
+packages/ferrovue/src/lists.ts: EqualityOperator: v.ty.k === "record" => v.ty.k !== "record" in const of = v.ty.k === "list" || v.ty.k === "record" ? v.ty.of : v.ty;
+packages/ferrovue/src/lists.ts: StringLiteral: "record" => "" in const of = v.ty.k === "list" || v.ty.k === "record" ? v.ty.of : v.ty;
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.ty.k === "list" || v.ty.k === "record" => true in const of = v.ty.k === "list" || v.ty.k === "record" ? v.ty.of : v.ty;
+
+# lists.ts, `enumSource`: `.filter()` and `.map()` have checked the list with `itemsTy`, which
+# refuses optional items, so it is a list and its items are present. A value carries `enums` only as
+# `enumListVal` made it, and nothing gives it another `iter`: where it has one, that is the one
+# `enumListVal` gives again, and where it has none the test fails either way.
+# fingerprint: 37f2deab86ca0b30
+packages/ferrovue/src/lists.ts: ConditionalExpression: list.ty.k === "list" => true in const of = list.ty.k === "list" ? list.ty.of : undefined;
+packages/ferrovue/src/lists.ts: ConditionalExpression: of === undefined || of.k === "opt" => false in if (of === undefined || of.k === "opt") return null;
+packages/ferrovue/src/lists.ts: LogicalOperator: of === undefined || of.k === "opt" => of === undefined && of.k === "opt" in if (of === undefined || of.k === "opt") return null;
+packages/ferrovue/src/lists.ts: ConditionalExpression: of === undefined => false in if (of === undefined || of.k === "opt") return null;
+packages/ferrovue/src/lists.ts: ConditionalExpression: of.k === "opt" => false in if (of === undefined || of.k === "opt") return null;
+packages/ferrovue/src/lists.ts: StringLiteral: "opt" => "" in if (of === undefined || of.k === "opt") return null;
+packages/ferrovue/src/lists.ts: ConditionalExpression: list.iter !== undefined => true in if (list.enums !== undefined && list.iter !== undefined && … ist.enums.place)}.iter().copied()`, def: list.enums.def };
+packages/ferrovue/src/lists.ts: ConditionalExpression: list.iter === enumListVal(list.enums.place, list.ty, list.enums.def).iter => true in if (list.enums !== undefined && list.iter !== undefined && … ist.enums.place)}.iter().copied()`, def: list.enums.def };
+
+# lists.ts, `collected`: it takes a list. Without `iter` the pattern reads the text `undefined`, which
+# holds no `.into_iter()`, and `/^[({]/` never matches it. The `(.*)` is greedy from the first
+# character, so the match starts there with or without `^`.
+# fingerprint: b356834ff0a32190
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.iter !== undefined => true in const vec = v.iter !== undefined ? /^(.*)\.into_iter\(\)$/s.exec(v.iter)?.[1] : undefined;
+packages/ferrovue/src/lists.ts: Regex: /^(.*)\.into_iter\(\)$/s => /(.*)\.into_iter\(\)$/s in const vec = v.iter !== undefined ? /^(.*)\.into_iter\(\)$/s.exec(v.iter)?.[1] : undefined;
+packages/ferrovue/src/lists.ts: ConditionalExpression: vec !== undefined => true in if (vec !== undefined && /^[({]/.test(vec) && enclosed(vec)) return bare(vec);
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.ty.k === "list" => true in const of = v.ty.k === "list" ? v.ty.of : v.ty;
+
+# lists.ts, `heldDates`: what an optional holds is read again only when it is no date, so as a list
+# of dates or of optional dates, neither of which reads `byRef`.
+# fingerprint: 673b903edea7764a
+packages/ferrovue/src/lists.ts: BooleanLiteral: true => false in const inner = heldDates("v", ty.of, true);
+
+# lists.ts, `arrow`: every caller refuses a call without its function before it gets here. Without
+# an index the function returns before the index's name is read. An extra name that no template
+# binds unbinds no narrowing.
+# fingerprint: 439d9dd8eb03de6a
+packages/ferrovue/src/lists.ts: OptionalChaining: fn?.type => fn.type in if (fn?.type !== "ArrowFunctionExpression" || fn.async || fn.params.length > 2) {
+packages/ferrovue/src/lists.ts: StringLiteral: "index" => "" in const i = fresh("i", index ? jsHint(index.name) : "index");
+packages/ferrovue/src/lists.ts: ArrayDeclaration: [] => ["Stryker was here"] in const bound: string[] = [];
+
+# lists.ts, `mapped`: `&*fv_refusals.` starts a read of the refusal keeper and is followed by its
+# call, so no string's code ends with it. No expression of a string puts anything before a reference
+# to an item's local, so a code that ends in one is that reference alone.
+# fingerprint: 631da1446490411a
+packages/ferrovue/src/lists.ts: MethodExpression: v.code.startsWith("&*fv_refusals.") => v.code.endsWith("&*fv_refusals.") in if ((v.code.startsWith("&*fv::") || v.code.startsWith("&*f … ) return `${COW}::Owned(${v.code.slice(2)}.into_owned())`;
+packages/ferrovue/src/lists.ts: Regex: /^&\**(fv_s\d+)$/ => /&\**(fv_s\d+)$/ in const item = /^&\**(fv_s\d+)$/.exec(v.code)?.[1];
+
+# lists.ts, `isBoolean` and `booleanArrow`: it is given an argument or a callee, which is always a
+# node. ferrovue reads a unary expression by its operator alone, never by `prefix`.
+# fingerprint: f4ca21d027ea23e5
+packages/ferrovue/src/lists.ts: OptionalChaining: n?.type => n.type in return n?.type === "Identifier" && n.name === "Boolean" && … helpers, s.clientOnly].some((names) => names.has(n.name));
+packages/ferrovue/src/lists.ts: BooleanLiteral: true => false in const not = (argument: N): N => ({ ...n, type: "UnaryExpression", operator: "!", prefix: true, argument });
+
+# lists.ts, `present`: `listMethod` calls it on a list only, and reads what it gives only through
+# `??`, to which `undefined` is alike to `null`.
+# fingerprint: 340cdfebc1f84803
+packages/ferrovue/src/lists.ts: ConditionalExpression: default: return null; => default: in default:
+packages/ferrovue/src/lists.ts: ConditionalExpression: target.ty.k !== "list" => false in if (target.ty.k !== "list" || target.ty.of.k !== "opt" || target.iter !== undefined) return null;
+
+# lists.ts, `picked`: it is given a list. A list of `[key, value]` pairs comes only from
+# `Object.entries()`, which gives it as items (`iter`), so a pair is never picked from a list held
+# whole. Falling out of the last case of the switch is the same as breaking from it.
+# fingerprint: a57e9d3da9cef2c5
+packages/ferrovue/src/lists.ts: ConditionalExpression: case "entry": return { code: `${got}.copied()`, ty: opt(of), ...lone }; => case "entry": in case "entry":
+packages/ferrovue/src/lists.ts: ObjectLiteral: { code: `${got}.copied()`, ty: opt(of), ...lone } => {} in return { code: `${got}.copied()`, ty: opt(of), ...lone };
+packages/ferrovue/src/lists.ts: StringLiteral: `${got}.copied()` => `` in return { code: `${got}.copied()`, ty: opt(of), ...lone };
+packages/ferrovue/src/lists.ts: ConditionalExpression: default: break; => default: in default:
+packages/ferrovue/src/lists.ts: ConditionalExpression: target.ty.k === "list" => true in const of = target.ty.k === "list" ? target.ty.of : target.ty;
+packages/ferrovue/src/lists.ts: StringLiteral: "entry" => "" in case "entry":
+
+# lists.ts, `itemsOf`: `statedTy` throws only `GenError` refusals, so catching any error catches
+# those.
+# fingerprint: 23ac3e47e1cd7909
+packages/ferrovue/src/lists.ts: BlockStatement: { if (e instanceof GenError) return undefined; throw e; } => {} in } catch (e) {
+packages/ferrovue/src/lists.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return undefined;
+
+# lists.ts, `listMethod`: `.toReversed()`'s pattern read with no `iter` reads the text `undefined`,
+# which it does not match; every iterator that ends in `.iter()`, or that and `.copied()` or the `Cow`
+# map, starts with the path it walks, so it matches from the start with or without `^`. `.indexOf()`'s
+# target is a list. An argument of a call is never a hole, and each part `.concat()` joins has been
+# checked to be a list.
+# fingerprint: 5a93b45827820bf0
+packages/ferrovue/src/lists.ts: ConditionalExpression: target.iter !== undefined => true in const held = target.iter !== undefined && of.k !== "entry" … w::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
+packages/ferrovue/src/lists.ts: Regex: /^[\w.]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/ => /[\w.]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/ in const held = target.iter !== undefined && of.k !== "entry" … w::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
+packages/ferrovue/src/lists.ts: ConditionalExpression: target.ty.k === "list" => true in const of = target.ty.k === "list" ? target.ty.of : target.ty;
+packages/ferrovue/src/lists.ts: OptionalChaining: a?.type => a.type in const part = a?.type === "SpreadElement" ? null : expr(s, a);
+packages/ferrovue/src/lists.ts: ConditionalExpression: p.ty.k === "list" => true in const of = [target, ...parts].some((p) => p.ty.k === "list … reduce((t, p) => joinTy(t, (p.ty as { of: Ty }).of), own);
+packages/ferrovue/src/lists.ts: ConditionalExpression: p.ty.k === "list" => true in const each = (p: Val): string => (of.k === "float" && p.ty … k === "int" ? `${items(p)}.map(|v| v as f64)` : items(p));
+
+# lists.ts, `listMethod`, `.map()`: only an integer carries `f64`, and without it the pattern reads
+# the text `undefined`, which it does not match. A closure is `|name| body`, which ends in `|v| v`
+# only when that is all of it. The second pass over the function, for the variants of a list of
+# strings, finds a variant only in a value of a union, and the function gives a string, never an
+# optional one: for any other value `def` stays undefined and `made` is given as without the pass.
+# `mapping` changes only how an object literal is refused, and a string is none.
+# fingerprint: 7e3d9f1ce417612c
+packages/ferrovue/src/lists.ts: ConditionalExpression: out.ty.k === "int" && out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && (out.nu … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+packages/ferrovue/src/lists.ts: ConditionalExpression: out.ty.k === "int" => true in if (out.ty.k === "int" && out.f64 !== undefined && (out.nu … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+packages/ferrovue/src/lists.ts: ConditionalExpression: out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && (out.nu … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+packages/ferrovue/src/lists.ts: Regex: /^\|(\w+)\| \1$/ => /\|(\w+)\| \1$/ in const each = !enumerate && /^\|(\w+)\| \1$/.test(closure)  … `${it}${enumerate ? ".enumerate()" : ""}.map(${closure})`;
+packages/ferrovue/src/lists.ts: ConditionalExpression: out!.ty.k !== "str" || (src === null && out!.variant === undefined) => false in if (out!.ty.k !== "str" || (src === null && out!.variant === undefined)) return made;
+packages/ferrovue/src/lists.ts: LogicalOperator: out!.ty.k !== "str" || (src === null && out!.variant === undefined) => out!.ty.k !== "str" && src === null && out!.variant === undefined in if (out!.ty.k !== "str" || (src === null && out!.variant === undefined)) return made;
+packages/ferrovue/src/lists.ts: ConditionalExpression: out!.ty.k !== "str" => false in if (out!.ty.k !== "str" || (src === null && out!.variant === undefined)) return made;
+packages/ferrovue/src/lists.ts: ConditionalExpression: src === null && out!.variant === undefined => false in if (out!.ty.k !== "str" || (src === null && out!.variant === undefined)) return made;
+packages/ferrovue/src/lists.ts: BooleanLiteral: true => false in const v = expr({ ...inner, mapping: true }, body);
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.variant !== undefined && v.ty.k !== "opt" => true in if (v.variant !== undefined && v.ty.k !== "opt") def = enumOf(v.ty);
+packages/ferrovue/src/lists.ts: LogicalOperator: v.variant !== undefined && v.ty.k !== "opt" => v.variant !== undefined || v.ty.k !== "opt" in if (v.variant !== undefined && v.ty.k !== "opt") def = enumOf(v.ty);
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.variant !== undefined => true in if (v.variant !== undefined && v.ty.k !== "opt") def = enumOf(v.ty);
+packages/ferrovue/src/lists.ts: StringLiteral: "()" => "" in return bare(def === undefined ? "()" : v.variant!);
+packages/ferrovue/src/lists.ts: ConditionalExpression: v.ty.k !== "opt" => true in if (v.variant !== undefined && v.ty.k !== "opt") def = enumOf(v.ty);
+packages/ferrovue/src/lists.ts: StringLiteral: "opt" => "" in if (v.variant !== undefined && v.ty.k !== "opt") def = enumOf(v.ty);
+packages/ferrovue/src/lists.ts: Regex: /^\|(\w+)\| \1$/ => /\|(\w+)\| \1$/ in const iter = !variants.enumerate && /^\|(\w+)\| \1$/.test( … numerate ? ".enumerate()" : ""}.map(${variants.closure})`;
+
+# sorting.ts, `keyPath`: babel, as ferrovue calls it, keeps no `ParenthesizedExpression` (it leaves
+# `createParenthesizedExpressions` off), and each node read is there. The path of the parameter itself
+# is only split at its dots, its first part dropped, or compared with another such path. A property
+# read with `.` is a name, and a property in `[]` that is no number literal has no `value` 0 or 1.
+# fingerprint: 15c9864031554389
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node?.type === "ParenthesizedExpression" => false in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: StringLiteral: "ParenthesizedExpression" => "" in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type === "Identifier") return node.name === param ? "" : null;
+packages/ferrovue/src/sorting.ts: StringLiteral: "" => "Stryker was here!" in if (node?.type === "Identifier") return node.name === param ? "" : null;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type === "MemberExpression" && !node.computed && node.property.type === "Identifier") {
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node.property.type === "Identifier" => true in if (node?.type === "MemberExpression" && !node.computed && node.property.type === "Identifier") {
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type === "MemberExpression" && node.computed &&  … node.property.value === 0 || node.property.value === 1)) {
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node.property.type === "NumericLiteral" => true in if (node?.type === "MemberExpression" && node.computed &&  … node.property.value === 0 || node.property.value === 1)) {
+
+# sorting.ts, `literalNumber`: no `ParenthesizedExpression` reaches it, and each node read is
+# there. A node of `-` or `+` that is no unary expression is a binary one, which has no `argument`,
+# so it gives null as before.
+# fingerprint: a59e242189965a6b
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node?.type === "ParenthesizedExpression" => false in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: StringLiteral: "ParenthesizedExpression" => "" in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type === "NumericLiteral") return node.value;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node?.type === "UnaryExpression" => true in if (node?.type === "UnaryExpression" && (node.operator === "-" || node.operator === "+")) {
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type === "UnaryExpression" && (node.operator === "-" || node.operator === "+")) {
+
+# sorting.ts, `comparatorShape`: no `ParenthesizedExpression` reaches it, and each node read is
+# there. A node that is no binary expression has no comparison operator. A side is a path of `a` or
+# of `b`, never of both, as the two parameters have different names.
+# fingerprint: be705950f649a12d
+packages/ferrovue/src/sorting.ts: ConditionalExpression: body?.type === "ParenthesizedExpression" => false in while (body?.type === "ParenthesizedExpression") body = body.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: body?.type => body.type in while (body?.type === "ParenthesizedExpression") body = body.expression;
+packages/ferrovue/src/sorting.ts: StringLiteral: "ParenthesizedExpression" => "" in while (body?.type === "ParenthesizedExpression") body = body.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: body?.type => body.type in if (body?.type === "BinaryExpression" && body.operator === "-") {
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node?.type === "ParenthesizedExpression" => false in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: StringLiteral: "ParenthesizedExpression" => "" in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node?.type !== "BinaryExpression" => false in if (node?.type !== "BinaryExpression" || !["<", ">", "<=", ">=", "===", "!=="].includes(node.operator)) return null;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type !== "BinaryExpression" || !["<", ">", "<=", ">=", "===", "!=="].includes(node.operator)) return null;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: la === rb => true in const p = la !== null && la === rb ? la : lb;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: node?.type === "ParenthesizedExpression" => false in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: StringLiteral: "ParenthesizedExpression" => "" in while (node?.type === "ParenthesizedExpression") node = node.expression;
+packages/ferrovue/src/sorting.ts: OptionalChaining: node?.type => node.type in if (node?.type === "ConditionalExpression") {
+
+# sorting.ts, `comparatorShape`: a number literal is never NaN, and `-` or `+` of one is not either.
+# `path` is undefined only where no comparison was read, so the three results are one number, which
+# the tests before have made 0. An order with `ascending` null keeps the items as they are and reads
+# neither its path nor `subtracted`. `path` is set past that, and `less` is not 0.
+# fingerprint: 5445192da0586075
+packages/ferrovue/src/sorting.ts: StringLiteral: "" => "Stryker was here!" in return { path: path ?? "", ascending: less < 0, subtracted: false };
+packages/ferrovue/src/sorting.ts: MethodExpression: [less, equal, greater].some(Number.isNaN) => [less, equal, greater].every(Number.isNaN) in if (less === null || equal === null || greater === null || [less, equal, greater].some(Number.isNaN)) return null;
+packages/ferrovue/src/sorting.ts: ArrayDeclaration: [less, equal, greater] => [] in if (less === null || equal === null || greater === null || [less, equal, greater].some(Number.isNaN)) return null;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: path === undefined => false in if (path === undefined || less === 0) return { path: "", ascending: null, subtracted: false };
+packages/ferrovue/src/sorting.ts: StringLiteral: "" => "Stryker was here!" in if (path === undefined || less === 0) return { path: "", ascending: null, subtracted: false };
+packages/ferrovue/src/sorting.ts: BooleanLiteral: false => true in if (path === undefined || less === 0) return { path: "", ascending: null, subtracted: false };
+packages/ferrovue/src/sorting.ts: EqualityOperator: less < 0 => less <= 0 in return { path: path ?? "", ascending: less < 0, subtracted: false };
+
+# sorting.ts, `pairsRead`: a parameter is always a node. With no part to swap, `swap` copies the
+# body as it is, and `loc` and `__fv` hold no node, so copied through it they come out equal.
+# fingerprint: f916016bc383d722
+packages/ferrovue/src/sorting.ts: OptionalChaining: p?.type => p.type in if (p?.type !== "ArrayPattern" || p.elements.length > 2 || … x: N) => x !== null && x.type !== "Identifier")) return p;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: parts.size === 0 => false in if (parts.size === 0) return fn;
+packages/ferrovue/src/sorting.ts: ConditionalExpression: key === "loc" || key === "__fv" => false in for (const [key, v] of Object.entries(node)) out[key] = ke … on" && key === "property" && !node.computed ? v : swap(v);
+packages/ferrovue/src/sorting.ts: ConditionalExpression: key === "loc" => false in for (const [key, v] of Object.entries(node)) out[key] = ke … on" && key === "property" && !node.computed ? v : swap(v);
+packages/ferrovue/src/sorting.ts: LogicalOperator: key === "loc" || key === "__fv" => key === "loc" && key === "__fv" in for (const [key, v] of Object.entries(node)) out[key] = ke … on" && key === "property" && !node.computed ? v : swap(v);
+packages/ferrovue/src/sorting.ts: StringLiteral: "loc" => "" in for (const [key, v] of Object.entries(node)) out[key] = ke … on" && key === "property" && !node.computed ? v : swap(v);
+packages/ferrovue/src/sorting.ts: ConditionalExpression: key === "__fv" => false in for (const [key, v] of Object.entries(node)) out[key] = ke … on" && key === "property" && !node.computed ? v : swap(v);
+packages/ferrovue/src/sorting.ts: StringLiteral: "__fv" => "" in for (const [key, v] of Object.entries(node)) out[key] = ke … on" && key === "property" && !node.computed ? v : swap(v);
+
+# sorting.ts, `sortedBy` and `sorted`: the comparator is always a node, and `expressionBodied` has
+# already made a block body of one `return` an expression and refused any other. A part of a key's
+# path is a property name, or `[0]` or `[1]`, with nothing beside them. The order reads both keys,
+# each of which reads its parameter. Only an identifier has a `name`.
+# fingerprint: 95188ab14537ae14
+packages/ferrovue/src/sorting.ts: StringLiteral: "_" => "" in return computed(`fv::strings::js_sorted(${items(target)},  … "}, ${reads(pb) ? pb : "_"}| ${order})`, of, target.lone);
+packages/ferrovue/src/sorting.ts: StringLiteral: "_" => "" in return computed(`fv::strings::js_sorted(${items(target)},  … "}, ${reads(pb) ? pb : "_"}| ${order})`, of, target.lone);
+packages/ferrovue/src/sorting.ts: OptionalChaining: given?.type => given.type in const fn = of.k === "entry" && given?.type === "ArrowFunctionExpression" ? pairsRead(given) : given;
+packages/ferrovue/src/sorting.ts: OptionalChaining: fn?.type => fn.type in if (fn?.type !== "ArrowFunctionExpression" || fn.async ||  …  !== "Identifier") || fn.body.type === "BlockStatement") {
+packages/ferrovue/src/sorting.ts: ConditionalExpression: fn.body.type === "BlockStatement" => false in if (fn?.type !== "ArrowFunctionExpression" || fn.async ||  …  !== "Identifier") || fn.body.type === "BlockStatement") {
+packages/ferrovue/src/sorting.ts: StringLiteral: "BlockStatement" => "" in if (fn?.type !== "ArrowFunctionExpression" || fn.async ||  …  !== "Identifier") || fn.body.type === "BlockStatement") {
+packages/ferrovue/src/sorting.ts: Regex: /^\[(\d)\]$/ => /\[(\d)\]$/ in const index = /^\[(\d)\]$/.exec(field)?.[1];
+packages/ferrovue/src/sorting.ts: Regex: /^\[(\d)\]$/ => /^\[(\d)\]/ in const index = /^\[(\d)\]$/.exec(field)?.[1];
+packages/ferrovue/src/sorting.ts: StringLiteral: `\\b${name}\\b` => `` in const reads = (name: string) => new RegExp(`\\b${name}\\b`).test(order);
+packages/ferrovue/src/sorting.ts: ConditionalExpression: args[0].type === "Identifier" => true in if (args.length === 1 && !(args[0].type === "Identifier" & … === "undefined")) return sortedBy(s, target, of, args[0]);
+
+# array-literals.ts, `spreadLiteral` and `spreadExtreme`: the code of a list with no type is never
+# written (each method of a list refuses one, `?:` gives it the type of its other branch, and its
+# `.length` is the number 0). Each spread part has been checked to be a list, and an argument of a
+# call is never a hole.
+# fingerprint: f61c35d3fd4118ad
+packages/ferrovue/src/array-literals.ts: StringLiteral: "[]" => "" in if (tys.length === 0) return { code: "[]", ty: { k: "list", of: UNDEF } };
+packages/ferrovue/src/array-literals.ts: ConditionalExpression: p.list.ty.k === "list" => true in pieces.push(of.k === "float" && p.list.ty.k === "list" &&  … " ? `${items(p.list)}.map(|v| v as f64)` : items(p.list));
+packages/ferrovue/src/array-literals.ts: OptionalChaining: a?.type => a.type in if (a?.type === "SpreadElement") {
+
+# list-calls.ts, `computedListMethod`: a list of booleans returned above, so the items are strings or
+# numbers, and a string gives `"str"` either way.
+# fingerprint: 8c087fabd52493a7
+packages/ferrovue/src/list-calls.ts: ConditionalExpression: of.k === "int" || of.k === "float" => true in return joinedVal(items(target), of.k === "int" || of.k === "float" ? of.k : "str", strArg(sep.code), ty, lone);
+
+# reduce.ts, `ownedString`: a string's code that holds `&*format!(` but is not that call alone ends
+# inside another call, so what follows `format!` is not one bracket and `enclosed` refuses it, with
+# or without `^` and `$`.
+# fingerprint: b1f3a35344f2018a
+packages/ferrovue/src/reduce.ts: Regex: /^&\*(format!\(.*\))$/s => /&\*(format!\(.*\))$/s in const built = /^&\*(format!\(.*\))$/s.exec(v.code)?.[1];
+packages/ferrovue/src/reduce.ts: Regex: /^&\*(format!\(.*\))$/s => /^&\*(format!\(.*\))/s in const built = /^&\*(format!\(.*\))$/s.exec(v.code)?.[1];
+
+# reduce.ts, `reduced`: fewer than two arguments are refused above. `readable` names each local from
+# its hint, by the order it first appears in the code; the counter only keeps names apart, and a pass
+# thrown away leaves no name in the code. The closure starts with `|`, the first one in it.
+# fingerprint: 5a637615d13f6103
+packages/ferrovue/src/reduce.ts: OptionalChaining: fn?.type => fn.type in if (fn?.type !== "ArrowFunctionExpression" || fn.async ||  … params.length > 3 || fn.params[0].type !== "Identifier") {
+packages/ferrovue/src/reduce.ts: ConditionalExpression: !seen.loner => true in if (!seen.loner) ctx.narrowCount = mark;
+packages/ferrovue/src/reduce.ts: BooleanLiteral: !seen.loner => seen.loner in if (!seen.loner) ctx.narrowCount = mark;
+packages/ferrovue/src/reduce.ts: ConditionalExpression: !seen.loner => false in if (!seen.loner) ctx.narrowCount = mark;
+packages/ferrovue/src/reduce.ts: Regex: /^\|/ => /\|/ in const step = closure.startsWith("|") ? closure.replace(/^\|/, `|${reads ? acc : "_"}, `) : `|_, v| ${closure}(v)`;
