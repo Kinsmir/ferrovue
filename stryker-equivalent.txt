@@ -2194,14 +2194,9 @@ packages/ferrovue/src/destructuring.ts: ConditionalExpression: i !== 1 => false 
 # fingerprint: fb0c5e413789dd5c
 packages/ferrovue/src/object-calls.ts: StringLiteral: "[]" => "" in return keys.length ? { code: `[${keys.map(rustStr).join(", …  keys) } } : { code: "[]", ty: { k: "list", of: UNDEF } };
 
-# calls.ts, `looseEqual`: Vue's `_ssrLooseEqual` always takes two arguments, so `args[1]` is never
-# absent; and the model of a `v-model` is a prop or state, never a string that may hold half of a
-# surrogate pair, so `meet` refuses nothing there whatever it names.
-# fingerprint: 9f88eb0124326a16
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in const written = args[1]?.type === "NullLiteral" ? "null" : … pe === "StringLiteral" ? (args[1].value as string) : null;
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in const written = args[1]?.type === "NullLiteral" ? "null" : … pe === "StringLiteral" ? (args[1].value as string) : null;
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in if (args[1]?.type === "NullLiteral" && a.ty.k === "str") return boolOf(binary(a.code, "==", '"null"'));
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in if (args[1]?.type === "NullLiteral") {
+# calls.ts, `looseEqual`: the model of a `v-model` is a prop or state, never a string that may hold
+# half of a surrogate pair, so `meet` refuses nothing there whatever it names.
+# fingerprint: ecb8ccb35eddd601
 packages/ferrovue/src/calls.ts: StringLiteral: "`v-model`" => "" in meet(s.comp, a, b, "`v-model`", n, "equal");
 packages/ferrovue/src/calls.ts: StringLiteral: "equal" => "" in meet(s.comp, a, b, "`v-model`", n, "equal");
 
@@ -2230,17 +2225,6 @@ packages/ferrovue/src/calls.ts: Regex: /^\w+/ => /\w+/ in const name = /^\w+/.ex
 packages/ferrovue/src/calls.ts: OptionalChaining: n?.type => n.type in n?.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed &&
 packages/ferrovue/src/calls.ts: ConditionalExpression: n.callee.object.type === "Identifier" => true in n.callee.object.type === "Identifier" && n.callee.object.name === "Object" && n.callee.property.name === method
 
-# calls.ts, `setupCall`: Vue writes `_ctx.name()` only for a name no binding declares, and a prop is
-# declared by `defineProps`, so it writes `$props.name()`; `$setup.name()` names a setup binding, so
-# the test stops at its first part.
-# fingerprint: 51ae6f00b0175c2e
-packages/ferrovue/src/calls.ts: ConditionalExpression: of === "_ctx" => true in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: ConditionalExpression: of === "_ctx" && s.comp.props.fields.some((f) => f.js === method) => false in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: EqualityOperator: of === "_ctx" => of !== "_ctx" in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: ArrowFunction: (f) => f.js === method => () => undefined in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: ConditionalExpression: f.js === method => false in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: StringLiteral: "_ctx" => "" in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-
 # numbers.ts, `isCast`: only an integer has an `f64`, so the kind is `int` whenever `f64` is set.
 # fingerprint: 19ba7fb4f1f3622e
 packages/ferrovue/src/numbers.ts: MethodExpression: v.code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`) => v.code.endsWith(`${REFUSALS}.keep(fv::render::try_int(`) in return v.ty.k === "int" && v.f64 !== undefined && (v.num = … code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`));
@@ -2261,8 +2245,7 @@ packages/ferrovue/src/numbers.ts: ConditionalExpression: ab !== undefined => tru
 packages/ferrovue/src/numbers.ts: ConditionalExpression: bb !== undefined => true in if (int && (op === "+" || op === "-") && ab !== undefined && bb !== undefined && ab + bb <= 2 ** 53) {
 
 # numbers.ts, `negatedOrder`: only a binary expression has an operator `FLIPPED` holds.
-# fingerprint: 9450188fec4bd5ec
-packages/ferrovue/src/numbers.ts: LogicalOperator: n.type !== "BinaryExpression" || !(n.operator in FLIPPED) => n.type !== "BinaryExpression" && !(n.operator in FLIPPED) in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
+# fingerprint: 13a11ce8732fcc19
 packages/ferrovue/src/numbers.ts: ConditionalExpression: n.type !== "BinaryExpression" => false in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
 
 # numbers.ts, `exactPower`: `|a| > 1` and `b > 53` give a power beyond 2⁵³, which the check after

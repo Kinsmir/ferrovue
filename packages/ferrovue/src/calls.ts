@@ -60,12 +60,12 @@ function renderHelperCall(s: Scope, name: string, args: N[], n: N): Val | null {
 function looseEqual(s: Scope, args: N[], n: N): Val {
   const a = expr(s, args[0]);
   const absent = a.ty.k === "opt" && a.ty.of.k === "str" ? absence(a.ty) : null;
-  const written = args[1]?.type === "NullLiteral" ? "null" : args[1]?.type === "StringLiteral" ? (args[1].value as string) : null;
-  if (args[1]?.type === "NullLiteral" && a.ty.k === "str") return boolOf(binary(a.code, "==", '"null"'));
+  const written = args[1].type === "NullLiteral" ? "null" : args[1].type === "StringLiteral" ? (args[1].value as string) : null;
+  if (args[1].type === "NullLiteral" && a.ty.k === "str") return boolOf(binary(a.code, "==", '"null"'));
   if (absent !== null && written !== null) {
     return boolOf(written === absent ? `${atom(a.code)}.is_none_or(|v| v == ${rustStr(written)})` : binary(a.code, "==", `Some(${rustStr(written)})`));
   }
-  if (args[1]?.type === "NullLiteral") {
+  if (args[1].type === "NullLiteral") {
     return fail(s.comp, "FV0413", `an \`<option>\` with no \`value\` under a \`<select>\` whose \`v-model\` is ${describeTy(a.ty)}, which Vue's server compares with \`null\`: give the option a \`value\`, and the model a string type`, n);
   }
   const b = expr(s, args[1]);
@@ -98,7 +98,7 @@ function namedObjectCall(s: Scope, name: string, method: string, args: N[], n: N
   if (known) return known;
   const own = claim((p) => p.call?.(s, n));
   if (own) return own;
-  const mine = name === "$setup" || name === "_ctx" ? setupCall(s, name, method, args, n) : null;
+  const mine = name === "$setup" || name === "_ctx" ? setupCall(s, method, args, n) : null;
   if (mine) return mine;
   return globalObjectCall(s, name, method, args, n);
 }
@@ -187,13 +187,13 @@ function ownCall(s: Scope, callee: N, args: N[], n: N): Val | null {
   return fn ? callFunction(s, callee.fvName ?? callee.name, fn, args, n) : null;
 }
 
-function setupCall(s: Scope, of: string, method: string, args: N[], n: N): Val | null {
+function setupCall(s: Scope, method: string, args: N[], n: N): Val | null {
   const helper = s.helpers.get(method);
   if (helper) return helperCall(s, helper, args, n);
   const fn = s.functions.get(method);
   if (fn) return callFunction(s, method, fn, args, n);
   if (s.clientOnly.has(method)) return refuseClientOnly(s, method, n, true);
-  if (!s.setup.has(method) && !(of === "_ctx" && s.comp.props.fields.some((f) => f.js === method))) return refuseUnavailable(s, method, n, true);
+  if (!s.setup.has(method)) return refuseUnavailable(s, method, n, true);
   return null;
 }
 
