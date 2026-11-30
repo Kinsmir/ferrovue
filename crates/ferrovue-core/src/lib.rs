@@ -135,10 +135,7 @@ fn push_decimal(out: &mut String, n: u64) {
     }
     let mut buf = [0; 20];
     let start = decimal(&mut buf, n);
-    out.reserve(buf.len() - start);
-    for &b in &buf[start..] {
-        out.push(char::from(b));
-    }
+    out.extend(buf[start..].iter().map(|&b| char::from(b)));
 }
 
 trait Number: std::fmt::Write {
@@ -260,13 +257,13 @@ fn write_number(out: &mut impl Number, x: f64) -> std::fmt::Result {
     if x == 0.0 {
         return out.write_char('0');
     }
-    if x.is_infinite() {
-        return out.write_str(if x < 0.0 { "-Infinity" } else { "Infinity" });
-    }
-    if x < 0.0 {
+    if x.is_sign_negative() {
         out.write_char('-')?;
     }
     let x = x.abs();
+    if x.is_infinite() {
+        return out.write_str("Infinity");
+    }
     if x.fract() == 0.0 && x <= MAX_SAFE_INTEGER as f64 {
         return out.write_decimal(x as u64);
     }

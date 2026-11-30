@@ -1,56 +1,67 @@
 # Mutants of the compiler that survive because they cannot change the Rust it writes or what it
 # refuses (TESTING.md, "Mutation testing"). One per line, as scripts/stryker-survivors.ts names it:
 # the file, the mutator, the text before and after, and the line the mutant starts on, without its
-# number. `pnpm mutants:ts` fails on a survivor not listed here. Every entry says why.
+# number. `pnpm mutants:ts` fails on a survivor not listed here. Every entry says why, and each
+# block's fingerprint is that of the code it was checked against (`pnpm mutants:fingerprints`).
 
 # attrs.ts, `emptyTest` and `display`: only `choiceOf` gives a value `branches`, with `of` set to
 # its code, and no value of type string has its code changed afterwards: the copies that write a
 # new `code` over a value are of structs, numbers and integers, and the others build a value anew.
+# fingerprint: 79ca1206510f2d00
 packages/ferrovue/src/attrs.ts: ConditionalExpression: branches.of === v.code => true in if (branches !== undefined && branches.of === v.code) {
 packages/ferrovue/src/attrs.ts: ConditionalExpression: branches.of === v.code => true in if (branches !== undefined && branches.of === v.code) {
 
 # attrs.ts, `display`: the line `close(" else {")` writes ends in its one `} else {`.
+# fingerprint: bb53dec7a5a4fee6
 packages/ferrovue/src/attrs.ts: Regex: /\} else \{$/ => /\} else \{/ in if (e.lines.length === at + 1) e.lines.splice(at - 1, 2, e.lines[at - 1]!.replace(/\} else \{$/, "}"));
 
 # attrs.ts, `joinedEmpty`: an `.into_iter()` after `.iter()`, `.copied()` or `.cloned()` is the
 # identity wherever it stands in the chain, so dropping one before the end writes Rust that does the
 # same, and the chains the compiler builds hold it only at the end.
+# fingerprint: 6dbee2cd94caf120
 packages/ferrovue/src/attrs.ts: Regex: /(\.(?:iter|copied|cloned)\(\))\.into_iter\(\)$/ => /(\.(?:iter|copied|cloned)\(\))\.into_iter\(\)/ in const items = receiver(joined.items.replace(/(\.(?:iter|copied|cloned)\(\))\.into_iter\(\)$/, "$1"));
 
 # attrs.ts, `someLiteral`: the first test gives no branches for a value that is not optional, and
 # the second returns null for one, so either alone keeps such a value out.
+# fingerprint: e65ddbfea722d81a
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k === "opt" => true in const branches = v.ty.k === "opt" ? ifElse(v.code) : null;
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k !== "opt" => false in if (branches === null || v.ty.k !== "opt") return null;
 
 # attrs.ts, `someLiteral`: the compiler wraps an optional branch in `Some(…)` whole, so a branch
 # that starts with `Some("…")` ends there, and one that ends with it starts there.
+# fingerprint: 43ec6fc1d2ab1a2f
 packages/ferrovue/src/attrs.ts: Regex: /^Some\(("(?:[^"\\]|\\.)*")\)$/ => /Some\(("(?:[^"\\]|\\.)*")\)$/ in const literal = (code: string) => /^Some\(("(?:[^"\\]|\\.)*")\)$/.exec(code)?.[1];
 packages/ferrovue/src/attrs.ts: Regex: /^Some\(("(?:[^"\\]|\\.)*")\)$/ => /^Some\(("(?:[^"\\]|\\.)*")\)/ in const literal = (code: string) => /^Some\(("(?:[^"\\]|\\.)*")\)$/.exec(code)?.[1];
 
 # attrs.ts, `someLiteral`: a test that binds (`if let`) is written by `chooser`, `classAttr` or
 # `narrowing.ts` only where the branch taken when the value is present reads the bound name, so
 # that branch is never `None`.
+# fingerprint: 550e23afa020a6f6
 packages/ferrovue/src/attrs.ts: MethodExpression: branches.test.startsWith("let ") => branches.test.endsWith("let ") in if (no !== undefined && branches.yes === "None" && !branch … t: not(branches.test), value: { code: no, ty: v.ty.of } };
 
 # attrs.ts, `display`: only number values carry `num` and only boolean values carry `konst`, so the
 # type test before each is implied by the other half of the condition.
+# fingerprint: 775e65327fe65f04
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k === "int" || v.ty.k === "float" => true in else if ((v.ty.k === "int" || v.ty.k === "float") && v.num !== undefined) e.lit(String(v.num));
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k === "bool" => true in else if (v.ty.k === "bool" && v.konst !== undefined) e.lit(String(v.konst));
 
 # attrs.ts, `display`: only string values carry `numeral`, `plain` or `joined`, and `escapeFree`
 # holds only for code that is a Rust string literal, so the type test before each is implied by the
 # other half of the condition.
+# fingerprint: ee84aa75c12396c6
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k === "str" => true in else if (v.ty.k === "str" && v.numeral?.of === v.code) return display(e, v.numeral.number);
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k === "str" => true in else if (v.ty.k === "str" && (v.plain === v.code || escapeFree(v.code))) e.stmt(`out.push_str(${strArg(v.code)});`);
 packages/ferrovue/src/attrs.ts: ConditionalExpression: v.ty.k === "str" => true in else if (v.ty.k === "str" && v.joined?.of === v.code) e.st … ms.replace(/\.into_iter\(\)$/, ""))}, ${v.joined.sep});`);
 
 # attrs.ts, `attrValue`: every caller has passed the value through `renderable`, which refuses each
 # type `display` cannot write, so the throw is never reached.
+# fingerprint: 03e3059355ad5bc2
 packages/ferrovue/src/attrs.ts: StringLiteral: "FV0402" => "" in if (!display(e, v)) throw new GenError("FV0402", "an attribute value must be a string, a number or a boolean");
 packages/ferrovue/src/attrs.ts: StringLiteral: "an attribute value must be a string, a number or a boolean" => "" in if (!display(e, v)) throw new GenError("FV0402", "an attribute value must be a string, a number or a boolean");
 
 # attrs.ts, `renderable`: every plugin with `values` hooks (CSS modules, dates, the router) defines
 # `unbindable`.
+# fingerprint: 433050b53212a860
 packages/ferrovue/src/attrs.ts: OptionalChaining: p.values?.unbindable?.(ty) => p.values?.unbindable(ty) in const own = claim((p) => p.values?.unbindable?.(ty));
 
 # attrs.ts, `keepsAttrCase`: the tag is that of an element Vue renders from virtual nodes. Vue's
@@ -58,17 +69,20 @@ packages/ferrovue/src/attrs.ts: OptionalChaining: p.values?.unbindable?.(ty) => 
 # component, ferrovue refuses one that is not imported (FV0501) and `<component :is>` naming one
 # (FV0419), and the SVG tags with a dash keep their case through `isSVGTag`. No tag starts with a
 # dash, so `>= 0` and `> 0` agree.
+# fingerprint: 72c0589030f17d6a
 packages/ferrovue/src/attrs.ts: ConditionalExpression: tag.indexOf("-") > 0 => false in return tag.indexOf("-") > 0 || isSVGTag(tag);
 packages/ferrovue/src/attrs.ts: EqualityOperator: tag.indexOf("-") > 0 => tag.indexOf("-") >= 0 in return tag.indexOf("-") > 0 || isSVGTag(tag);
 packages/ferrovue/src/attrs.ts: StringLiteral: "-" => "" in return tag.indexOf("-") > 0 || isSVGTag(tag);
 
 # attrs.ts, `attrShown`: `shown` compares its mode only with "template", so "attr" and "" write the
 # same text.
+# fingerprint: 06d06f40ac334896
 packages/ferrovue/src/attrs.ts: StringLiteral: "attr" => "" in return isBooleanAttr(name) || name === "hidden" ? expr(s, n) : shown(s, n, "attr");
 
 # attrs.ts, `directiveProps`: it is called with a node of Vue's code each time, a callee that is not
 # a name has no `name` to equal `_ssrGetDirectiveProps`, and Vue passes the directive as the second
 # argument, as a member of `_ctx` or `$setup` or as the name `_resolveDirective` bound.
+# fingerprint: d9d37fd4009d992a
 packages/ferrovue/src/attrs.ts: OptionalChaining: n?.type => n.type in if (n?.type !== "CallExpression" || n.callee.type !== "Ide … | n.callee.name !== "_ssrGetDirectiveProps") return false;
 packages/ferrovue/src/attrs.ts: ConditionalExpression: n.callee.type !== "Identifier" => false in if (n?.type !== "CallExpression" || n.callee.type !== "Ide … | n.callee.name !== "_ssrGetDirectiveProps") return false;
 packages/ferrovue/src/attrs.ts: OptionalChaining: dir?.type => dir.type in if (dir?.type === "MemberExpression") {
@@ -78,12 +92,14 @@ packages/ferrovue/src/attrs.ts: OptionalChaining: dir?.type => dir.type in } els
 # attrs.ts, `directiveProps`: a directive `<script setup>` declares is named `vName`, so the first
 # `v` before a capital is the first letter; `hyphenate` puts no dash before a first capital, so
 # `/^-/` never matches and its replacement is never written.
+# fingerprint: 3207305ad728eb8b
 packages/ferrovue/src/attrs.ts: Regex: /^v(?=[A-Z])/ => /v(?=[A-Z])/ in name = hyphenate(local.replace(/^v(?=[A-Z])/, "")).replace(/^-/, "");
 packages/ferrovue/src/attrs.ts: StringLiteral: "" => "Stryker was here!" in name = hyphenate(local.replace(/^v(?=[A-Z])/, "")).replace(/^-/, "");
 
 # attrs.ts, `directiveProps`: `clientDirectives` holds strings, so it has no `null` and the second
 # test refuses a `null` name too. The name is `null` only for a directive argument that is neither a
 # member nor a name `_resolveDirective` bound, which Vue never writes, so "?" is never written.
+# fingerprint: b51c607cf3f1cc98
 packages/ferrovue/src/attrs.ts: ConditionalExpression: name === null => false in if (name === null || !ctx.clientDirectives.has(name)) {
 packages/ferrovue/src/attrs.ts: StringLiteral: "?" => "" in fail(s.comp, "FV0405", `custom directive \`v-${name ?? "?" …  ?? "?"}\` in \`clientDirectives\` in ${CONFIG_FILE}`, n);
 packages/ferrovue/src/attrs.ts: StringLiteral: "?" => "" in fail(s.comp, "FV0405", `custom directive \`v-${name ?? "?" …  ?? "?"}\` in \`clientDirectives\` in ${CONFIG_FILE}`, n);
@@ -91,6 +107,7 @@ packages/ferrovue/src/attrs.ts: StringLiteral: "?" => "" in fail(s.comp, "FV0405
 # attrs.ts, `isAttrs` and `mergedParts`: they are called with a node of Vue's code each time, and
 # only a name has a `name` (`_attrs`) and only a call whose callee is a name has a callee `name`
 # (`_mergeProps`).
+# fingerprint: adccb72f223bdf59
 packages/ferrovue/src/attrs.ts: ConditionalExpression: n?.type === "Identifier" => true in return n?.type === "Identifier" && n.name === "_attrs";
 packages/ferrovue/src/attrs.ts: OptionalChaining: n?.type => n.type in return n?.type === "Identifier" && n.name === "_attrs";
 packages/ferrovue/src/attrs.ts: ConditionalExpression: n.callee.type === "Identifier" => true in return n?.type === "CallExpression" && n.callee.type === " … r" && n.callee.name === "_mergeProps" ? n.arguments : [n];
@@ -99,6 +116,7 @@ packages/ferrovue/src/attrs.ts: OptionalChaining: n?.type => n.type in return n?
 # attrs.ts, `renderAttrs`: `parts` is `[n]` for a node other than `_mergeProps`, and Vue's
 # `_mergeProps` has two arguments or more, so `parts.length === 1` and `parts[0] === n` hold
 # together or not at all.
+# fingerprint: 53e79762ad4c04cb
 packages/ferrovue/src/attrs.ts: LogicalOperator: parts.length === 1 && parts[0] === n => parts.length === 1 || parts[0] === n in if (parts.length === 1 && parts[0] === n) {
 packages/ferrovue/src/attrs.ts: ConditionalExpression: parts.length === 1 => true in if (parts.length === 1 && parts[0] === n) {
 packages/ferrovue/src/attrs.ts: ConditionalExpression: parts[0] === n => true in if (parts.length === 1 && parts[0] === n) {
@@ -107,6 +125,7 @@ packages/ferrovue/src/attrs.ts: ConditionalExpression: parts[0] === n => true in
 # `mergeProps`, which refuses an argument that is not an object literal (FV0410) and a computed key
 # or a spread (FV0408), so every part left is an object of plain keys. `attrEntries` compares its
 # side only with "vnode".
+# fingerprint: c98cb19f5e063313
 packages/ferrovue/src/attrs.ts: ConditionalExpression: p.type === "ObjectExpression" => true in else if (p.type === "ObjectExpression") sources.push(`&[${attrEntries(s, p, "own").join(", ")}]`);
 packages/ferrovue/src/attrs.ts: StringLiteral: "own" => "" in else if (p.type === "ObjectExpression") sources.push(`&[${attrEntries(s, p, "own").join(", ")}]`);
 packages/ferrovue/src/attrs.ts: StringLiteral: "FV0407" => "" in else fail(s.comp, "FV0407", "attributes must be an object literal", p);
@@ -118,48 +137,58 @@ packages/ferrovue/src/attrs.ts: StringLiteral: "FV0408" => "" in if (p.type !== 
 packages/ferrovue/src/attrs.ts: StringLiteral: "attribute objects hold plain keys" => "" in if (p.type !== "ObjectProperty" || p.computed) fail(s.comp, "FV0408", "attribute objects hold plain keys", p);
 
 # attrs.ts, `staticAttrs`: a callee that is not a name has no `name` to equal `_mergeProps`.
+# fingerprint: 1100c54c4e036522
 packages/ferrovue/src/attrs.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "_mergeProps") {
 
 # attrs.ts, `staticAttrs`: Vue puts `_attrs` after every object of attributes in `_mergeProps`; only
 # `_ssrGetDirectiveProps` may follow it, and `mergeProps` takes no keys from it, so the keys after
 # `_attrs` are none and `part(false)` is empty.
+# fingerprint: 0bb7b816b485d92c
 packages/ferrovue/src/attrs.ts: MethodExpression: n.arguments.slice(0, at) => n.arguments in const before = new Set(mergeProps(s, { ...n, arguments: n. … ) }).properties.map((p: N) => p.key.name ?? p.key.value));
 packages/ferrovue/src/attrs.ts: BooleanLiteral: true => false in objectAttrs(s, e, part(false), true);
 
 # attrs.ts, `mergeProps`: two different literal classes merged. `classPresent` finds a literal
 # present with the mark or without it, and `literalClass` and `maybeEqual` read the mark only on a
 # third class, which no element has: Vue merges an element's own class with one `v-bind` object's.
+# fingerprint: 1cbfccfb27ea1e92
 packages/ferrovue/src/attrs.ts: BooleanLiteral: true => false in if (before !== p.value.value) merged.set(key, { ...p, valu … ion", elements: [had.value, p.value], fvMerged: true } });
 
 # attrs.ts, `attrOf`: `valueAttr` gives a value of type `null` the same `fv::attrs::Attr::Undefined`.
+# fingerprint: 3344c6f1a3afccf3
 packages/ferrovue/src/attrs.ts: ConditionalExpression: n.type === "NullLiteral" => false in if (n.type === "NullLiteral") return "fv::attrs::Attr::Undefined";
 packages/ferrovue/src/attrs.ts: StringLiteral: "NullLiteral" => "" in if (n.type === "NullLiteral") return "fv::attrs::Attr::Undefined";
 
 # attrs.ts, `valueAttr`: `default` is the last clause of the switch, so its `break` ends it either way.
+# fingerprint: 9aae1e9864b47633
 packages/ferrovue/src/attrs.ts: ConditionalExpression: default: break; => default: in default:
 
 # template.ts, `rootControlKnown`: its answer is read only for a `<textarea>` given the tag
 # argument of `_ssrRenderAttrs`, and `component.ts` refuses every such `<textarea>` but the root's,
 # for which it sets `rootControl`.
+# fingerprint: 8c0430b1b39bab94
 packages/ferrovue/src/template.ts: BooleanLiteral: false => true in if (control === undefined) return false;
 
 # template.ts, `unpassedValue` and `slot`: `_ssrInterpolate` always has an argument, and among
 # expressions only a `?:` has a `test`, so another node gives no test and is returned as it is.
+# fingerprint: aa956e7088a9f78c
 packages/ferrovue/src/template.ts: ConditionalExpression: n?.type === "ConditionalExpression" => true in const test = n?.type === "ConditionalExpression" ? n.test : null;
 packages/ferrovue/src/template.ts: OptionalChaining: n?.type => n.type in const test = n?.type === "ConditionalExpression" ? n.test : null;
 
 # template.ts, `modelAttrs`: a sequence holds at least two expressions, so its first is present.
+# fingerprint: 7465c4833a54cc5b
 packages/ferrovue/src/template.ts: OptionalChaining: set?.type => set.type in if (n.expressions.length !== 2 || set?.type !== "Assignmen … ", "this expression cannot be rendered on the server", n);
 
 # template.ts, `modelAttrs`: the objects Vue merges for a root `<input>` with `v-model` hold only
 # properties, and `component.ts` refuses a computed key there (FV0424, "an attribute named at run
 # time"), so the first two tests always hold.
+# fingerprint: b18b9962077c2664
 packages/ferrovue/src/template.ts: ConditionalExpression: p.type === "ObjectProperty" && !p.computed => true in const typed = props.find((p: N) => p.type === "ObjectPrope … && !p.computed && (p.key.name ?? p.key.value) === "type");
 packages/ferrovue/src/template.ts: LogicalOperator: p.type === "ObjectProperty" && !p.computed => p.type === "ObjectProperty" || !p.computed in const typed = props.find((p: N) => p.type === "ObjectPrope … && !p.computed && (p.key.name ?? p.key.value) === "type");
 packages/ferrovue/src/template.ts: ConditionalExpression: p.type === "ObjectProperty" => true in const typed = props.find((p: N) => p.type === "ObjectPrope … && !p.computed && (p.key.name ?? p.key.value) === "type");
 
 # template.ts, `modelAttrs`: `model` runs only for Vue's `_ssrGetDynamicModelProps`, which it
 # writes in a sequence only for the root `<input>`, where `rootControl` is set.
+# fingerprint: 685fa05c833d93cb
 packages/ferrovue/src/template.ts: OptionalChaining: s.comp.rootControl?.node => s.comp.rootControl.node in fail(s.comp, "FV0424", `an \`<input>\` with \`v-model\` at … it in another element`, s.comp.rootControl?.node ?? call);
 
 # template.ts, `modelAttrs`: Vue writes the merge of a root `<input>` with `v-model` as
@@ -167,6 +196,7 @@ packages/ferrovue/src/template.ts: OptionalChaining: s.comp.rootControl?.node =>
 # which the first test takes, and a call has no `name`. The only other node that reaches `replace`
 # is the second expression of a sequence a template binds with `v-bind`, which is no `_mergeProps`
 # call, so the arguments built from it are never read: `renderAttrs` refuses it whole (FV0407).
+# fingerprint: 1f18d6a43fa6c23e
 packages/ferrovue/src/template.ts: ConditionalExpression: x?.type === "Identifier" => true in if (x?.type === "Identifier" && x.name === temp) return mergedParts(set.right);
 packages/ferrovue/src/template.ts: LogicalOperator: x?.type === "Identifier" && x.name === temp => x?.type === "Identifier" || x.name === temp in if (x?.type === "Identifier" && x.name === temp) return mergedParts(set.right);
 packages/ferrovue/src/template.ts: OptionalChaining: x?.type => x.type in if (x?.type === "Identifier" && x.name === temp) return mergedParts(set.right);
@@ -177,10 +207,12 @@ packages/ferrovue/src/template.ts: ConditionalExpression: x.callee.name === "_ss
 packages/ferrovue/src/template.ts: ArrayDeclaration: [x] => [] in return [x];
 
 # template.ts, `slot`: Vue writes the tag argument of `_ssrRenderAttrs` as a string literal.
+# fingerprint: 70ebc465e4ad70d9
 packages/ferrovue/src/template.ts: ConditionalExpression: a[1].type === "StringLiteral" => true in if (a.length > 1 && !(a[1].type === "StringLiteral" && a[1 … omp, "FV0006", "`ssrRenderAttrs` with a tag argument", n);
 
 # template.ts, `slot`: a call whose callee is not an identifier has no `name`, so it never equals
 # `_ssrRenderDynamicModel`.
+# fingerprint: c885264ebf10bb3c
 packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Iden … me === "_ssrRenderDynamicModel") refuseDynamicModel(s, n);
 
 # template.ts, `refuseDynamicModel`: Vue writes `_ssrRenderDynamicModel` only for a bound `type`,
@@ -188,6 +220,7 @@ packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Ide
 # finds its element. Only a directive has an `arg`, and `component.ts` refuses a `v-bind` of an
 # object, the one `bind` with no `arg`, on an `<input>` with `v-model` (FV0424). `locate` reads a
 # node's `loc` and `__fv`, never its `type`.
+# fingerprint: 88727ccaeb0a57f1
 packages/ferrovue/src/template.ts: OptionalChaining: el?.props => el.props in const bound = el?.props.find((p: N) => p.type === 7 && p.name === "bind" && p.arg?.content === "type") ?? el;
 packages/ferrovue/src/template.ts: ConditionalExpression: p.type === 7 => true in const bound = el?.props.find((p: N) => p.type === 7 && p.name === "bind" && p.arg?.content === "type") ?? el;
 packages/ferrovue/src/template.ts: OptionalChaining: p.arg?.content => p.arg.content in const bound = el?.props.find((p: N) => p.type === 7 && p.name === "bind" && p.arg?.content === "type") ?? el;
@@ -199,6 +232,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "VueTemplate" => "" in const a
 # globals, of which only `_ssrLooseEqual` and `_ssrLooseContain` start with `_ssrLoose` or end in
 # either name; and every node it is given is present, a call's arguments and a `?:`'s three parts
 # being required.
+# fingerprint: 0d06c523396d88f3
 packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n?.type === "CallExpression" && n.callee.type === "Ide … Loose(?:Equal|Contain)$/.test(n.callee.name)) return true;
 packages/ferrovue/src/template.ts: Regex: /^_ssrLoose(?:Equal|Contain)$/ => /^_ssrLoose(?:Equal|Contain)/ in if (n?.type === "CallExpression" && n.callee.type === "Ide … Loose(?:Equal|Contain)$/.test(n.callee.name)) return true;
 packages/ferrovue/src/template.ts: Regex: /^_ssrLoose(?:Equal|Contain)$/ => /_ssrLoose(?:Equal|Contain)$/ in if (n?.type === "CallExpression" && n.callee.type === "Ide … Loose(?:Equal|Contain)$/.test(n.callee.name)) return true;
@@ -208,15 +242,18 @@ packages/ferrovue/src/template.ts: OptionalChaining: n?.type => n.type in return
 
 # The expressions of a pushed template literal are calls, `?:`s, `??`s and `_scopeId`: the only bare
 # identifier Vue writes there is `_scopeId`, and only identifiers have a `name`.
+# fingerprint: d3d5dcc9e85ea8ec
 packages/ferrovue/src/template.ts: ConditionalExpression: n.name === "_scopeId" => true in if (n.type === "Identifier" && n.name === "_scopeId") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.type === "Identifier" => true in if (n.type === "Identifier" && n.name === "_scopeId") {
 packages/ferrovue/src/template.ts: LogicalOperator: n.type === "Identifier" && n.name === "_scopeId" => n.type === "Identifier" || n.name === "_scopeId" in if (n.type === "Identifier" && n.name === "_scopeId") {
 
 # A call whose callee is not an identifier has no `name`, which matches no case of the switch.
+# fingerprint: 12fb6cb45ffc4665
 packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Identifier") {
 
 # `shown` passes `how` to `asText`, which tells only "template" apart: "text", "attr" and "" take
 # the same path.
+# fingerprint: 8070578b7f16314f
 packages/ferrovue/src/template.ts: StringLiteral: "text" => "" in interpolate(s, e, shown(s, unpassedValue(s, a[0]), "text"), a[0]);
 packages/ferrovue/src/template.ts: StringLiteral: "attr" => "" in else renderAttr(s, e, a[0].value, shown(s, a[1], "attr"), a[1]);
 
@@ -224,6 +261,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "attr" => "" in else renderAtt
 # non-literal one only for a directive transform that returns a computed key: its own transforms
 # return literal keys, and a `v-bind` with a dynamic argument or a custom directive goes through
 # `_ssrRenderAttrs(_mergeProps(…))`. The refusal is never reached.
+# fingerprint: 6cee96b27ee2ba79
 packages/ferrovue/src/template.ts: ConditionalExpression: a[0].type !== "StringLiteral" => false in if (a[0].type !== "StringLiteral") fail(s.comp, "FV0417", "attribute names are literal", n);
 packages/ferrovue/src/template.ts: StringLiteral: "FV0417" => "" in if (a[0].type !== "StringLiteral") fail(s.comp, "FV0417", "attribute names are literal", n);
 packages/ferrovue/src/template.ts: StringLiteral: "attribute names are literal" => "" in if (a[0].type !== "StringLiteral") fail(s.comp, "FV0417", "attribute names are literal", n);
@@ -233,6 +271,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "attribute names are literal" 
 
 # Vue writes `??` directly in a pushed template literal only for `v-html`, as `(value) ?? ''`; no
 # other logical expression stands there, and only a logical expression has the operator `??`.
+# fingerprint: 70a96f5a7e30e034
 packages/ferrovue/src/template.ts: ConditionalExpression: n.right.value === "" => true in if (n.type === "LogicalExpression" && n.operator === "??" && n.right.type === "StringLiteral" && n.right.value === "") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.operator === "??" => true in if (n.type === "LogicalExpression" && n.operator === "??" && n.right.type === "StringLiteral" && n.right.value === "") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.right.type === "StringLiteral" => true in if (n.type === "LogicalExpression" && n.operator === "??" && n.right.type === "StringLiteral" && n.right.value === "") {
@@ -242,11 +281,13 @@ packages/ferrovue/src/template.ts: LogicalOperator: n.type === "LogicalExpressio
 # The `?:`s Vue writes directly in a pushed template literal have two string branches (a boolean
 # attribute, `selected`, `checked`) or two other branches (`textContent` of a bound object), never
 # one of each.
+# fingerprint: 6a08c2c78aa02701
 packages/ferrovue/src/template.ts: ConditionalExpression: n.consequent.type === "StringLiteral" => true in if (n.type === "ConditionalExpression" && n.consequent.typ … "StringLiteral" && n.alternate.type === "StringLiteral") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.alternate.type === "StringLiteral" => true in if (n.type === "ConditionalExpression" && n.consequent.typ … "StringLiteral" && n.alternate.type === "StringLiteral") {
 
 # Every string `?:` Vue writes in a pushed template literal is `test ? " attr" : ""`, whose
 # alternate is empty.
+# fingerprint: a2ef50c1ca8a4de4
 packages/ferrovue/src/template.ts: BlockStatement: { e.close(" else {"); e.lit(n.alternate.value); } => {} in if (n.alternate.value) {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.alternate.value => false in if (n.alternate.value) {
 packages/ferrovue/src/template.ts: StringLiteral: " else {" => "" in e.close(" else {");
@@ -254,12 +295,14 @@ packages/ferrovue/src/template.ts: CallExpression: e.lit(n.alternate.value); => 
 
 # A string of at most eight characters that matches `<!--…-->` is one whole comment, which the
 # second test finds too.
+# fingerprint: 3349942a09f01907
 packages/ferrovue/src/template.ts: ConditionalExpression: text.length <= 8 => false in return text.length <= 8 || !text.replace(/<!--[^]*?-->/gm, "").trim();
 packages/ferrovue/src/template.ts: EqualityOperator: text.length <= 8 => text.length < 8 in return text.length <= 8 || !text.replace(/<!--[^]*?-->/gm, "").trim();
 
 # Vue pushes template literals and `_ssrRenderComponent(…)` calls, and so does the `_push` ferrovue
 # writes for a dynamic component; it never pushes a string literal, so the branches for one are
 # never taken, and a push that is not a template literal is always a component.
+# fingerprint: 29164e4da86b4c69
 packages/ferrovue/src/template.ts: StringLiteral: "StringLiteral" => "" in if (n.type === "StringLiteral") return !isComment(n.value);
 packages/ferrovue/src/template.ts: BooleanLiteral: !isComment(n.value) => isComment(n.value) in if (n.type === "StringLiteral") return !isComment(n.value);
 packages/ferrovue/src/template.ts: ConditionalExpression: n.type === "StringLiteral" => false in if (n.type === "StringLiteral") return !isComment(n.value);
@@ -284,12 +327,14 @@ packages/ferrovue/src/template.ts: StringLiteral: "this cannot be pushed" => "" 
 # The first quasi of a literal that reaches this test is empty or starts with `<!--`: a strict
 # prefix of `<!--` would put an expression inside a tag name or a comment, which Vue never writes,
 # so `"".startsWith(first)` and `"<!--".startsWith(first)` agree.
+# fingerprint: 4ecdeeea5671ef01
 packages/ferrovue/src/template.ts: StringLiteral: "<!--" => "" in if (!"<!--".startsWith(first) && !first.startsWith("<!--")) return true;
 
 # In slot content Vue writes `${_scopeId}` before the `>` of every start tag. An expression that is
 # neither a call nor `_scopeId` is a boolean attribute's `?:`, inside a start tag, or `v-html`'s
 # `??`, inside an element; either way a later quasi starts with `>`, so `split` holds and the
 # literal is tested at run time whatever `raw` is.
+# fingerprint: f2e374b5ea4f2e23
 packages/ferrovue/src/template.ts: ConditionalExpression: x.name === "_scopeId" => true in const raw = n.expressions.some((x: N) => x.type !== "CallE … " && !(x.type === "Identifier" && x.name === "_scopeId"));
 packages/ferrovue/src/template.ts: EqualityOperator: x.name === "_scopeId" => x.name !== "_scopeId" in const raw = n.expressions.some((x: N) => x.type !== "CallE … " && !(x.type === "Identifier" && x.name === "_scopeId"));
 packages/ferrovue/src/template.ts: StringLiteral: "_scopeId" => "" in const raw = n.expressions.some((x: N) => x.type !== "CallE … " && !(x.type === "Identifier" && x.name === "_scopeId"));
@@ -307,6 +352,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "Identifier" => "" in const ra
 # At index 0 the quasi is empty or starts with `<!--` (see the test above), which the pattern for
 # the end of a split comment does not match; and the last quasi is empty or ends with `>`, which the
 # pattern for the start of one does not match.
+# fingerprint: 9dbf56752faf52ad
 packages/ferrovue/src/template.ts: ConditionalExpression: i > 0 => true in const split = quasis.some((q, i) => (i > 0 && /^(?:-|--|!- …  (i < quasis.length - 1 && /(?:<|<!|<!-|-|--)$/.test(q)));
 packages/ferrovue/src/template.ts: EqualityOperator: i > 0 => i >= 0 in const split = quasis.some((q, i) => (i > 0 && /^(?:-|--|!- …  (i < quasis.length - 1 && /(?:<|<!|<!-|-|--)$/.test(q)));
 packages/ferrovue/src/template.ts: ConditionalExpression: i < quasis.length - 1 => true in const split = quasis.some((q, i) => (i > 0 && /^(?:-|--|!- …  (i < quasis.length - 1 && /(?:<|<!|<!-|-|--)$/.test(q)));
@@ -316,6 +362,7 @@ packages/ferrovue/src/template.ts: ArithmeticOperator: quasis.length - 1 => quas
 # When no comment is split by an expression, no `<!--` or `-->` is formed across a quasi's edge, so
 # joining with `\0` or with nothing removes the same comments, and the `\0`s are removed before the
 # test.
+# fingerprint: aa31d36ed9dc76e4
 packages/ferrovue/src/template.ts: StringLiteral: "\0" => "" in if (!raw && !split && /\S/.test(quasis.join("\0").replace(/<!--[^]*?-->/g, "").replaceAll("\0", ""))) return true;
 
 # A `_scopeId` stands inside a start tag, so a literal that holds one holds the tag's text outside
@@ -323,6 +370,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "\0" => "" in if (!raw && !spl
 # or a `?:`, which counts under each of these changes. Joining the quasis with another string
 # matters only for a literal whose expressions are all `_scopeId`, whose tag text is outside
 # comments either way.
+# fingerprint: 060b2d6a549b7b13
 packages/ferrovue/src/template.ts: StringLiteral: "" => "Stryker was here!" in return n.expressions.some((x: N) => !(x.type === "Identifi …  outside(n.quasis.map((q: N) => q.value.cooked).join(""));
 packages/ferrovue/src/template.ts: ConditionalExpression: x.type === "Identifier" => true in return n.expressions.some((x: N) => !(x.type === "Identifi …  outside(n.quasis.map((q: N) => q.value.cooked).join(""));
 packages/ferrovue/src/template.ts: ConditionalExpression: x.type === "Identifier" && x.name === "_scopeId" => false in return n.expressions.some((x: N) => !(x.type === "Identifi …  outside(n.quasis.map((q: N) => q.value.cooked).join(""));
@@ -334,23 +382,27 @@ packages/ferrovue/src/template.ts: EqualityOperator: x.name === "_scopeId" => x.
 packages/ferrovue/src/template.ts: StringLiteral: "_scopeId" => "" in return n.expressions.some((x: N) => !(x.type === "Identifi …  outside(n.quasis.map((q: N) => q.value.cooked).join(""));
 
 # Vue writes one space before each attribute of a start tag.
+# fingerprint: 3ab70693c49a2feb
 packages/ferrovue/src/template.ts: Regex: /^(\s+)([^\s"'<>/=]+)(?:="([^"]*)")?/ => /^(\s)([^\s"'<>/=]+)(?:="([^"]*)")?/ in const ATTRIBUTE = /^(\s+)([^\s"'<>/=]+)(?:="([^"]*)")?/;
 
 # Vue writes each comment whole within one quasi, so its end is found at a positive index. From `end
 # - 3` the loop reads the comment's last three characters and its `-->` again as text: a start tag
 # that begins in them reaches the `>` of `-->` before any attribute, so they are written as they
 # are.
+# fingerprint: 0a33b8ffdceece76
 packages/ferrovue/src/template.ts: ConditionalExpression: end < 0 => false in at = end < 0 ? text.length : end + 3;
 packages/ferrovue/src/template.ts: EqualityOperator: end < 0 => end <= 0 in at = end < 0 ? text.length : end + 3;
 packages/ferrovue/src/template.ts: ArithmeticOperator: end + 3 => end - 3 in at = end < 0 ? text.length : end + 3;
 
 # Vue writes a static `style`, empty or not, through `_ssrRenderStyle`, so no quasi holds
 # `style=""`.
+# fingerprint: ba7c6fee6dfbae71
 packages/ferrovue/src/template.ts: ConditionalExpression: name !== "style" => true in out += value === "" && name !== "class" && name !== "style … space}${name}${all.slice(space.length + written.length)}`;
 packages/ferrovue/src/template.ts: StringLiteral: "style" => "" in out += value === "" && name !== "class" && name !== "style … space}${name}${all.slice(space.length + written.length)}`;
 
 # Between a start tag's name and its `>`, Vue writes only attributes that the pattern reads whole,
 # so every other character met there is the `>`.
+# fingerprint: afb877689ccc2cd5
 packages/ferrovue/src/template.ts: ConditionalExpression: text[at] === ">" => true in if (text[at] === ">") ctx.vnodeTag = null;
 
 # Every template is rendered under `recovering`, which sets `ctx.recovered`, and never inside the
@@ -359,6 +411,7 @@ packages/ferrovue/src/template.ts: ConditionalExpression: text[at] === ">" => tr
 # The statements of a template throw only `GenError`s; the other errors in the compiler are for
 # states its checks rule out. Once a statement is refused the component's Rust is never written, so
 # the lines it left are never read.
+# fingerprint: 14c1b489e78c749e
 packages/ferrovue/src/template.ts: ConditionalExpression: !ctx.recovered || ctx.trying => false in if (!ctx.recovered || ctx.trying) return f();
 packages/ferrovue/src/template.ts: LogicalOperator: !ctx.recovered || ctx.trying => !ctx.recovered && ctx.trying in if (!ctx.recovered || ctx.trying) return f();
 packages/ferrovue/src/template.ts: ConditionalExpression: !(err instanceof GenError) => false in if (!(err instanceof GenError)) throw err;
@@ -370,11 +423,13 @@ packages/ferrovue/src/template.ts: CallExpression: map.clear(); => ; in map.clea
 # Every expression statement Vue writes in a render function is a call, and the calls it writes as
 # statements have identifier callees; a callee that is not one reads `undefined`, which no branch
 # matches.
+# fingerprint: cfb0eccccf5d8717
 packages/ferrovue/src/template.ts: ConditionalExpression: st.expression.type === "CallExpression" => true in if (st.type === "ExpressionStatement" && st.expression.type === "CallExpression") {
 packages/ferrovue/src/template.ts: ConditionalExpression: c.callee.type === "Identifier" => true in const callee = c.callee.type === "Identifier" ? c.callee.name : null;
 
 # Vue writes `<Suspense>` with an object of slots whose properties all have keys, each slot an arrow
 # function with a block body.
+# fingerprint: fc399e79eb4e1692
 packages/ferrovue/src/template.ts: OptionalChaining: c.arguments[1]?.properties => c.arguments[1].properties in const def = c.arguments[1]?.properties?.find((p: N) => (p.key?.name ?? p.key?.value) === "default");
 packages/ferrovue/src/template.ts: OptionalChaining: c.arguments[1]?.properties?.find => c.arguments[1]?.properties.find in const def = c.arguments[1]?.properties?.find((p: N) => (p.key?.name ?? p.key?.value) === "default");
 packages/ferrovue/src/template.ts: OptionalChaining: p.key?.name => p.key.name in const def = c.arguments[1]?.properties?.find((p: N) => (p.key?.name ?? p.key?.value) === "default");
@@ -388,6 +443,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "unexpected `<Suspense>` conte
 
 # Vue writes `_ssrRenderVNode` only for `<component :is>`, of
 # `_createVNode(_resolveDynamicComponent(…))`, which `dynamicComponent` handles before this line.
+# fingerprint: 91ceaa85b72a183c
 packages/ferrovue/src/template.ts: StringLiteral: "_ssrRenderVNode" => "" in if (callee === "_ssrRenderVNode") fail(s.comp, "FV0418", "`<component :is>` renders a closed set of choices", st);
 packages/ferrovue/src/template.ts: StringLiteral: "FV0418" => "" in if (callee === "_ssrRenderVNode") fail(s.comp, "FV0418", "`<component :is>` renders a closed set of choices", st);
 packages/ferrovue/src/template.ts: StringLiteral: "`<component :is>` renders a closed set of choices" => "" in if (callee === "_ssrRenderVNode") fail(s.comp, "FV0418", "`<component :is>` renders a closed set of choices", st);
@@ -396,6 +452,7 @@ packages/ferrovue/src/template.ts: ConditionalExpression: callee === "_ssrRender
 # template.ts, `statement`: Vue declares its temporaries (`let _temp0, _temp1`) in a declaration of
 # their own with no initialiser, and gives every other declaration it writes an initialiser, so
 # `some` and `every` agree.
+# fingerprint: 8625a3bac03aa5d9
 packages/ferrovue/src/template.ts: MethodExpression: st.declarations.every((d: N) => d.init === null) => st.declarations.some((d: N) => d.init === null) in if (st.type === "VariableDeclaration" && st.declarations.every((d: N) => d.init === null)) return;
 
 # The declarations Vue writes that reach here have one declarator each, and initialise it with
@@ -408,6 +465,7 @@ packages/ferrovue/src/template.ts: MethodExpression: st.declarations.every((d: N
 # `_resolveComponent` of two arguments, whichever of its other tests is dropped or joined by `||`.
 # FV0513 is then reached only by a `_resolveComponent` of one argument, so `named` is never null
 # there.
+# fingerprint: 1d4197c5ad99700a
 packages/ferrovue/src/template.ts: ConditionalExpression: st.declarations.length === 1 => true in if (st.type === "VariableDeclaration" && st.declarations.length === 1) {
 packages/ferrovue/src/template.ts: ConditionalExpression: init.callee.type === "Identifier" => true in init?.type === "CallExpression" && init.callee.type === "Identifier" &&
 packages/ferrovue/src/template.ts: ConditionalExpression: init.arguments[0]?.type === "StringLiteral" => true in init.callee.name === "_resolveComponent" && init.arguments[0]?.type === "StringLiteral" &&
@@ -445,29 +503,36 @@ packages/ferrovue/src/template.ts: OptionalChaining: init?.type => init.type in 
 packages/ferrovue/src/template.ts: ConditionalExpression: named !== null => true in fail(s.comp, "FV0513", `${named !== null ? `\`<${named}>\` … ves by name, which must be imported, or be this one`, st);
 
 # Only a logical expression has the operator `&&`, so a test of another type never takes the branch.
+# fingerprint: 839cf962f40abef0
 packages/ferrovue/src/template.ts: ConditionalExpression: st.test.type === "LogicalExpression" => true in if (st.test.type === "LogicalExpression" && st.test.operator === "&&") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.type === "LogicalExpression" => true in if (n.type === "LogicalExpression" && n.operator === "&&") {
 
 # Filtering out `"true"` from parts that hold none leaves them as they are.
+# fingerprint: 0fe53be6a5ff6407
 packages/ferrovue/src/template.ts: ConditionalExpression: parts.includes("true") => true in if (parts.includes("true")) parts.splice(0, parts.length, ...parts.filter((p) => p !== "true"));
 
 # Only a unary expression has the operator `!`.
+# fingerprint: 372b3eb0327feea0
 packages/ferrovue/src/template.ts: ConditionalExpression: st.test.type === "UnaryExpression" => true in (st.test.type === "UnaryExpression" && st.test.operator === "!");
 
 # template.ts, `statements`: a `||` or `??` test taken into the `&&` branch stays one operand, which
 # `presence` leaves unnarrowed (`pathOf` gives a logical expression no path, and the router's hook
 # reads only `typeof` comparisons), so nothing is narrowed and the statement falls through to the
-# path that writes it today; a part known false takes the `else` branch on both paths. Only a
-# logical expression has the operator `&&`.
+# path that writes it today, which reads the test again: the Rust differs only in the numbers of
+# the string cursors (`fv_units_…`) the first reading took. A part known false takes the `else`
+# branch on both paths. Only a logical expression has the operator `&&`.
+# fingerprint: 20952901ccbc639c
 packages/ferrovue/src/template.ts: ConditionalExpression: st.test.operator === "&&" => true in if (st.test.type === "LogicalExpression" && st.test.operator === "&&") {
 packages/ferrovue/src/template.ts: LogicalOperator: st.test.type === "LogicalExpression" && st.test.operator === "&&" => st.test.type === "LogicalExpression" || st.test.operator === "&&" in if (st.test.type === "LogicalExpression" && st.test.operator === "&&") {
 
 # template.ts, `statements`: `at` is set to the line of the `if` before a binder's `test` calls
 # `reads`, so the value it starts with is never read.
+# fingerprint: adbd316133ee0b53
 packages/ferrovue/src/template.ts: UnaryOperator: -1 => +1 in let at = -1;
 
 # template.ts, `statements`: the binder of the `v-else` names its locals with `fresh` while the
 # `v-else` branch is written, after the line before `} else {` was, so that line holds none of them.
+# fingerprint: e443dd698370625b
 packages/ferrovue/src/template.ts: ArithmeticOperator: otherwise + 1 => otherwise - 1 in const no = binding(s, literals?.no ?? s, literals, (name) => e.reads(name, otherwise + 1));
 
 # template.ts, `binding`: `literalNarrowing` keeps the scope it is given for a side whose test
@@ -475,6 +540,7 @@ packages/ferrovue/src/template.ts: ArithmeticOperator: otherwise + 1 => otherwis
 # so one side keeps the scope exactly where the other does, and then it gives null. Where `literals`
 # is not null, `narrowed` is a new scope that holds `literals.path`, so `v` is undefined exactly
 # where `literals` is null.
+# fingerprint: 23781e884ef2fc9c
 packages/ferrovue/src/template.ts: ConditionalExpression: narrowed === s => false in const v = literals === null || narrowed === s ? undefined : narrowed.narrowed.get(literals.path);
 packages/ferrovue/src/template.ts: LogicalOperator: literals === null || narrowed === s => literals === null && narrowed === s in const v = literals === null || narrowed === s ? undefined : narrowed.narrowed.get(literals.path);
 packages/ferrovue/src/template.ts: ConditionalExpression: literals === null => false in const v = literals === null || narrowed === s ? undefined : narrowed.narrowed.get(literals.path);
@@ -489,6 +555,7 @@ packages/ferrovue/src/template.ts: ConditionalExpression: v === undefined => fal
 # and a value of such a type has its `variant` (`fieldVal`, `enumItemVal`, `bindingOf`,
 # `homeVariant`, `symVal`, `declaredUnion`; `joinTy` and `annotatedStr` give a type that is no
 # enum), so for a value that is not optional `kept`, `variant` and `enumOf` are undefined together.
+# fingerprint: fad220fdcfffc17d
 packages/ferrovue/src/template.ts: LogicalOperator: literals === null || v === undefined || kept === undefined => (literals === null || v === undefined) && kept === undefined in if (literals === null || v === undefined || kept === undef … = undefined) return { scope: narrowed, test: () => null };
 packages/ferrovue/src/template.ts: ConditionalExpression: kept === undefined => false in if (literals === null || v === undefined || kept === undef … = undefined) return { scope: narrowed, test: () => null };
 packages/ferrovue/src/template.ts: ConditionalExpression: v.variant === undefined => false in if (literals === null || v === undefined || kept === undef … = undefined) return { scope: narrowed, test: () => null };
@@ -501,6 +568,7 @@ packages/ferrovue/src/template.ts: ConditionalExpression: enumOf(v.ty) === undef
 # metadata ferrovue passes it, and `_ctx.x` for a name setup does not declare, which `s.consts`,
 # filled from `<script setup>` alone, does not hold. `s.consts` is keyed by names, so `get(undefined)`
 # finds nothing.
+# fingerprint: 141b912935167979
 packages/ferrovue/src/constants.ts: ConditionalExpression: n.object.type === "Identifier" => true in if (n.type === "MemberExpression" && n.object.type === "Id … n.object.name === "$setup" || n.object.name === "_ctx")) {
 packages/ferrovue/src/constants.ts: ConditionalExpression: n.object.name === "_ctx" => false in if (n.type === "MemberExpression" && n.object.type === "Id … n.object.name === "$setup" || n.object.name === "_ctx")) {
 packages/ferrovue/src/constants.ts: StringLiteral: "_ctx" => "" in if (n.type === "MemberExpression" && n.object.type === "Id … n.object.name === "$setup" || n.object.name === "_ctx")) {
@@ -510,6 +578,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: name !== undefined =>
 # every lookup of a declared constant is by an identifier's name; the one loop over a module's
 # declarations (`moduleOf` in functions.ts) evaluates it and keeps the result or the refusal under
 # `undefined`, which no read asks for.
+# fingerprint: d06000baca2e5c7d
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: v.id.type === "Identifier" => true in for (const v of d.declarations) if (v.id.type === "Identifier" && v.init) found.set(v.id.name, { node: v, home });
 
 # ts-exports.ts, `exportsOf`: Babel parses `export * as ns from` as an `ExportNamedDeclaration` with
@@ -517,6 +586,7 @@ packages/ferrovue/src/const-decls.ts: ConditionalExpression: v.id.type === "Iden
 # specifiers are `ExportSpecifier`s, since `export v from` needs the `exportDefaultFrom` plugin,
 # which `parseTs` leaves out. An export with a declaration has no specifiers, and a destructuring
 # one stores its name under the key `undefined`, which no import asks for.
+# fingerprint: ea2294bc0a178bad
 packages/ferrovue/src/ts-exports.ts: ConditionalExpression: st.exported => false in if (st.exported) names.set(nameOf(st.exported), { file: null, name: null });
 packages/ferrovue/src/ts-exports.ts: ObjectLiteral: { file: null, name: null } => {} in if (st.exported) names.set(nameOf(st.exported), { file: null, name: null });
 packages/ferrovue/src/ts-exports.ts: ConditionalExpression: sp.type === "ExportSpecifier" => true in else if (sp.type === "ExportSpecifier") names.set(as, from … sp.local.name } : { file: from, name: nameOf(sp.local) });
@@ -528,6 +598,7 @@ packages/ferrovue/src/ts-exports.ts: ConditionalExpression: v.id.type === "Ident
 # reads every file an `export … from` or `export * from` of it names. No constant is evaluated
 # while a file is read, so `ctx.tsModules` and `ctx.constDecls` hold every file an origin is in. A
 # name is `null` only for a namespace, whose file is `null` too.
+# fingerprint: 82bddb98e79fe05e
 packages/ferrovue/src/ts-exports.ts: CallExpression: readTypeFile(file); => ; in readTypeFile(file);
 packages/ferrovue/src/ts-exports.ts: OptionalChaining: ctx.tsModules.get(file)?.exports => ctx.tsModules.get(file).exports in const exports = ctx.tsModules.get(file)?.exports;
 packages/ferrovue/src/ts-exports.ts: OptionalChaining: exports?.names => exports.names in const e = exports?.names.get(name);
@@ -542,6 +613,7 @@ packages/ferrovue/src/ts-exports.ts: OptionalChaining: ctx.tsModules.get(o.file)
 # `as` and `satisfies` always have an `expression`, so `n` is never `undefined`. Babel gives every
 # type reference with type arguments a `params` array. A qualified type name has no `name`, and
 # `ctx.typeStructs` has no key `undefined`.
+# fingerprint: ad8378f2c49a648e
 packages/ferrovue/src/const-decls.ts: OptionalChaining: n?.type => n.type in for (let n = decl.init; n?.type === "TSAsExpression" || n? … pression"; n = n.expression) names.push(n.typeAnnotation);
 packages/ferrovue/src/const-decls.ts: OptionalChaining: n?.type => n.type in for (let n = decl.init; n?.type === "TSAsExpression" || n? … pression"; n = n.expression) names.push(n.typeAnnotation);
 packages/ferrovue/src/const-decls.ts: OptionalChaining: n?.type => n.type in for (let n = decl.init; n?.type === "TSAsExpression" || n? … pression"; n = n.expression) names.push(n.typeAnnotation);
@@ -551,16 +623,19 @@ packages/ferrovue/src/const-decls.ts: ConditionalExpression: item.typeName.type 
 
 # const-decls.ts, `constOfDecl`: an enum declaration has no type annotation and no `init`, so
 # `typeValues` finds no value type for it and returns.
+# fingerprint: d46f84c75f9f0033
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: d.node.type !== "TSEnumDeclaration" => true in if (c.k === "object" && d.node.type !== "TSEnumDeclaration") typeValues(d.home, d.node, c);
 packages/ferrovue/src/const-decls.ts: StringLiteral: "TSEnumDeclaration" => "" in if (c.k === "object" && d.node.type !== "TSEnumDeclaration") typeValues(d.home, d.node, c);
 
 # const-decls.ts, `valueType`: a qualified type name has no `name`, which none of the names it
 # tests equals. `valueType` of `undefined`, a name no alias has, is null.
+# fingerprint: c2b773a6a6f1fa2f
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: t.typeName.type !== "Identifier" => false in if (t?.type !== "TSTypeReference" || t.typeName.type !== "Identifier") return null;
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: alias === undefined => false in return alias === undefined ? null : valueType(home, alias, new Set(seen).add(name));
 
 # const-decls.ts, `typeValues`: `tyOfTs` throws only `GenError`; another error is a fault of the
 # compiler. A constant that is not a scalar has no `js`, so the type test before it is implied.
+# fingerprint: 51a3594a00ed4f40
 packages/ferrovue/src/const-decls.ts: BlockStatement: { if (e instanceof GenError) return; throw e; } => {} in } catch (e) {
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return;
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: f.k !== "scalar" => false in if (f.k !== "scalar" || typeof f.js !== "string") continue;
@@ -568,6 +643,7 @@ packages/ferrovue/src/const-decls.ts: ConditionalExpression: f.k !== "scalar" =>
 # const-decls.ts, `typeValues`: `as` and `satisfies` always have an `expression`, so `init` is never
 # `undefined`, and every property of a constant object is an `ObjectProperty` (`evaluate` refuses
 # the others with FV0206), whose `computed` decides alone.
+# fingerprint: 0d0c15f7c3d0b568
 packages/ferrovue/src/const-decls.ts: OptionalChaining: init?.type => init.type in while (init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression") init = init.expression;
 packages/ferrovue/src/const-decls.ts: OptionalChaining: init?.type => init.type in while (init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression") init = init.expression;
 packages/ferrovue/src/const-decls.ts: OptionalChaining: init?.type => init.type in const at = init?.type === "ObjectExpression" ? init.proper …  (p.key.name ?? String(p.key.value)) === key) : undefined;
@@ -576,15 +652,18 @@ packages/ferrovue/src/const-decls.ts: ConditionalExpression: p.type === "ObjectP
 # const-decls.ts, `enumConst`: `enumScope` is read only by `evaluate`, which runs below `constOfDecl`,
 # which sets it to null for the declaration and restores it after, or below `enumConst`, which sets
 # its own; a scope `enumType` leaves behind is set again before it is read.
+# fingerprint: 22d71327952f75ac
 packages/ferrovue/src/const-decls.ts: BlockStatement: { enumScope = outer; } => {} in } finally {
 
 # const-decls.ts, `evaluate`: `declareConsts` fills `files` for a component and a `.ts` module before
 # any of their constants or enums is evaluated (component.ts, script.ts, `readTypeFile`), and
 # `evaluate` is handed only those homes.
+# fingerprint: 7a2823fb06476273
 packages/ferrovue/src/const-decls.ts: OptionalChaining: files.get(home)?.get => files.get(home).get in const d = files.get(home)?.get(n.name);
 packages/ferrovue/src/const-decls.ts: OptionalChaining: files.get(home)?.has => files.get(home).has in if (n.callee.type === "Identifier" && n.callee.name === "M … les.get(home)?.has("Map")) return mapConst(home, n, path);
 
 # const-decls.ts, `enumType`: `enumConst` returns an object or throws, so `c.k` is always "object".
+# fingerprint: 1c4438130bd37e4d
 packages/ferrovue/src/const-decls.ts: ArrayDeclaration: [] => ["Stryker was here"] in const members = c.k === "object" ? d.members.map((m: N) => … .id.type === "Identifier" ? m.id.name : m.id.value)) : [];
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: c.k === "object" => true in const members = c.k === "object" ? d.members.map((m: N) => … .id.type === "Identifier" ? m.id.name : m.id.value)) : [];
 
@@ -592,6 +671,7 @@ packages/ferrovue/src/const-decls.ts: ConditionalExpression: c.k === "object" =>
 # so no node is a `ParenthesizedExpression`, and no node's type is "". Only a list has the kind
 # "list": every reader tests a constant for "scalar", "object" or "map" and takes the rest as a
 # list. A callee that is not a name has no `name` to equal "Map".
+# fingerprint: d20266389d3610af
 packages/ferrovue/src/const-decls.ts: StringLiteral: "ParenthesizedExpression" => "" in case "ParenthesizedExpression":
 packages/ferrovue/src/const-decls.ts: StringLiteral: "list" => "" in k: "list",
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.callee.type === "Identifier" && n.callee.name === "M … les.get(home)?.has("Map")) return mapConst(home, n, path);
@@ -599,17 +679,20 @@ packages/ferrovue/src/const-decls.ts: ConditionalExpression: n.callee.type === "
 # const-decls.ts, `mapConst`: `Number.isSafeInteger` is false for every value that is not a number,
 # and a JavaScript `Map` stores the key `-0` as `0`, while the path names it by `String(key)`, "0"
 # for both.
+# fingerprint: 951addd31ad5b539
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: typeof key === "number" => true in if (typeof key !== "string" && !(typeof key === "number" & … `Map`'s key is a string or an integer", pair.elements[0]);
 packages/ferrovue/src/const-decls.ts: UnaryOperator: -0 => +0 in entries.set(Object.is(key, -0) ? 0 : key, evaluate(home, pair.elements[1], `${path}_${String(key)}`, null));
 
 # const-decls.ts, `computedKey`: a constant that is not a scalar has no `js`, so the type tests that
 # follow fail for it.
+# fingerprint: 66665c5e36bd2564
 packages/ferrovue/src/const-decls.ts: ConditionalExpression: c.k === "scalar" => true in if (c.k === "scalar" && (typeof c.js === "string" || typeof c.js === "number")) return String(c.js);
 
 # const-values.ts, `scalarVal`: the code of a value typed `null` is never written: every reader of
 # one (text, attributes, `:class`, `:style`, `?:`, `??`, `===`, `String()`, template literals, a
 # `computed`, a child's prop, a `.ts` function's argument) tests `nothing()` and writes `None`,
 # `"null"` or nothing from the type.
+# fingerprint: 8f6ac010742d11d5
 packages/ferrovue/src/const-values.ts: StringLiteral: "None" => "" in if (js === null) return { code: "None", ty: NULL };
 
 # constants.ts, `symVal` and `unified`: the code of a value typed `null` or `undefined` is never
@@ -617,16 +700,19 @@ packages/ferrovue/src/const-values.ts: StringLiteral: "None" => "" in if (js ===
 # `String()`, template literals, a `computed`, a child's prop, a `.ts` function's argument) tests
 # `nothing()` and writes `None`, `"null"` or nothing from the type, `unified` writes "None" itself
 # for such an arm, and a symbol `none` reaches `symVal` only as an arm of a choice.
+# fingerprint: 4476c856f58110b3
 packages/ferrovue/src/constants.ts: StringLiteral: "None" => "" in if (sym.k === "none") return { code: "None", ty: UNDEF };
 packages/ferrovue/src/constants.ts: StringLiteral: "None" => "" in return { ty: arms[0]!.ty, codes: arms.map(() => "None") };
 packages/ferrovue/src/constants.ts: ArrowFunction: () => "None" => () => undefined in return { ty: arms[0]!.ty, codes: arms.map(() => "None") };
 
 # const-values.ts, `scalarVal`: the line before returns for every safe integer that is not a float,
 # so on the last line the condition is always false.
+# fingerprint: 8d80670f02725ddf
 packages/ferrovue/src/const-values.ts: ConditionalExpression: !float && Number.isSafeInteger(js) => false in return numberVal(js, !float && Number.isSafeInteger(js));
 
 # const-values.ts, `scalarTy`: it is never given `null`: `listVal` refuses a list with `null` before it
 # (FV0209), `fieldLiteral` returns for `null` before it, and `itemStruct` leaves `null` out.
+# fingerprint: 49fcabb30619fdf5
 packages/ferrovue/src/const-values.ts: ConditionalExpression: js === null => false in if (js === null) return NULL;
 
 # const-values.ts, `constVal`: the cache only saves work: `listVal` built again writes the same code
@@ -634,6 +720,7 @@ packages/ferrovue/src/const-values.ts: ConditionalExpression: js === null => fal
 # FV0212 stays silent), `itemStruct` sets the same struct under the same name and file (so FV0220
 # stays silent), and `reachType` runs once per name. No caller mutates the value, and the only map
 # keyed by a type (`HINTS` in enums.ts) is filled from type aliases.
+# fingerprint: 3766337b5d98e2b4
 packages/ferrovue/src/const-values.ts: ConditionalExpression: done => false in if (done) return done;
 packages/ferrovue/src/const-values.ts: CallExpression: vals.set(c, val); => ; in vals.set(c, val);
 
@@ -642,6 +729,7 @@ packages/ferrovue/src/const-values.ts: CallExpression: vals.set(c, val); => ; in
 # recorded is always another list. `structLifetime` reads the component it is given only to look up
 # structs, and the fields of a list's struct are scalars or structs whose home is "types", which it
 # looks up in `ctx.typeStructs` whatever the component's name, module and file.
+# fingerprint: 48c0b890b7b82c5b
 packages/ferrovue/src/const-values.ts: ConditionalExpression: c.typed !== null => true in if (c.typed !== null) reachType(c.typed);
 packages/ferrovue/src/const-values.ts: ConditionalExpression: owner.of !== c => true in if (owner && owner.of !== c) fail(c.home, "FV0212", `a con … n Rust comes from ${owner.file} too; rename one`, c.node);
 packages/ferrovue/src/const-values.ts: StringLiteral: "types" => "" in const life = structLifetime(st, blankComponent("types", "types", "types", ctx.typeStructs)) ? "<'static>" : "";
@@ -654,6 +742,7 @@ packages/ferrovue/src/const-values.ts: StringLiteral: "types" => "" in const lif
 # scalar has no `js`, so it is not `null`, and `scalarTy` of it is a float: a float field then takes
 # `plain`, and the test `v.k !== "scalar"` refuses it with the same FV0215; each of the two tests is
 # implied by the other.
+# fingerprint: 36a841c523793757
 packages/ferrovue/src/const-values.ts: ConditionalExpression: none === "either" => false in if (v === undefined) return none === "undefined" || none = … (c.home, "FV0213", `this object needs \`${f.js}\``, node);
 packages/ferrovue/src/const-values.ts: StringLiteral: "either" => "" in if (v === undefined) return none === "undefined" || none = … (c.home, "FV0213", `this object needs \`${f.js}\``, node);
 packages/ferrovue/src/const-values.ts: ConditionalExpression: v.k === "scalar" => true in if (v.k === "scalar" && v.js === null) return none === "nu … js}\` in a constant list's object is not \`null\``, node);
@@ -664,15 +753,18 @@ packages/ferrovue/src/const-values.ts: ConditionalExpression: v.k !== "scalar" =
 
 # const-values.ts, `fieldLiteral`: an integer field's value is a safe integer, which `numberVal` writes
 # as `<digits>i64`, with `i64` once and at the end; a float's code has no `i64`.
+# fingerprint: c42c73d89c27daeb
 packages/ferrovue/src/const-values.ts: Regex: /i64$/ => /i64/ in const code = def !== undefined ? variantPath(TYPES_HOME, d … want.k === "int").code.replace(/i64$/, "") : String(v.js);
 
 # const-values.ts, `TYPES_HOME`: it is handed only to `variantPath`, which reads its `module` alone, so
 # its name and file change nothing.
+# fingerprint: 2a966cbb4e276b0c
 packages/ferrovue/src/const-values.ts: StringLiteral: "types" => "" in const TYPES_HOME = blankComponent("types", "types", "types");
 packages/ferrovue/src/const-values.ts: StringLiteral: "types" => "" in const TYPES_HOME = blankComponent("types", "types", "types");
 
 # const-values.ts, `pascal` and `rustConstName`: an empty word becomes an empty string, so leaving it
 # in joins the same name; `snake` writes `r#` only before a whole keyword.
+# fingerprint: 2926e248ab8446b9
 packages/ferrovue/src/const-values.ts: MethodExpression: path .split(/_|(?=[A-Z][a-z])/) .filter(Boolean) => path.split(/_|(?=[A-Z][a-z])/) in return path
 packages/ferrovue/src/const-values.ts: Regex: /^r#/ => /r#/ in .map((w) => (/^[A-Z0-9]+$/.test(w) ? w : snake(w).replace(/^r#/, "").toUpperCase()))
 
@@ -682,6 +774,7 @@ packages/ferrovue/src/const-values.ts: Regex: /^r#/ => /r#/ in .map((w) => (/^[A
 # helpers and concatenation as `&*format!(…)`. A string value has no `num`, and a value without
 # `num` has no code `undefinedi64`, so with the type or `num` test made true or joined by `||` the
 # comparison of the code still decides.
+# fingerprint: 4bba9707da1c277c
 packages/ferrovue/src/constants.ts: ConditionalExpression: key.ty.k === "str" => true in const fixed = key.ty.k === "str" && /^"[^"\\]*"$/.test(key … ned && key.code === `${key.num}i64` ? key.num : undefined;
 packages/ferrovue/src/constants.ts: Regex: /^"[^"\\]*"$/ => /^"[^"\\]*"/ in const fixed = key.ty.k === "str" && /^"[^"\\]*"$/.test(key … ned && key.code === `${key.num}i64` ? key.num : undefined;
 packages/ferrovue/src/constants.ts: ConditionalExpression: key.ty.k === "int" && key.num !== undefined => true in const fixed = key.ty.k === "str" && /^"[^"\\]*"$/.test(key … ned && key.code === `${key.num}i64` ? key.num : undefined;
@@ -699,6 +792,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: v.num !== undefined =
 # rest as a choice, `short` is read only by `step`, and the result is a value. The key "" of the
 # absent arm is in the last group of the `match`, the one `matchOver` writes as `_` for a key that
 # is no enum, so the key is never written.
+# fingerprint: fbf103bf5cff6d8e
 packages/ferrovue/src/constants.ts: StringLiteral: "pick" => "" in if (found.test !== "true" && literals === undefined) retur … one", short: false }] }, { comp: s.comp, node: n, what });
 packages/ferrovue/src/constants.ts: StringLiteral: "" => "Stryker was here!" in if (found.test !== "true" && literals === undefined) retur … one", short: false }] }, { comp: s.comp, node: n, what });
 packages/ferrovue/src/constants.ts: BooleanLiteral: false => true in if (found.test !== "true" && literals === undefined) retur … one", short: false }] }, { comp: s.comp, node: n, what });
@@ -707,6 +801,7 @@ packages/ferrovue/src/constants.ts: BooleanLiteral: false => true in return symV
 
 # constants.ts, `staticKey`: a constant that is not a scalar has no `js`, so the type tests that
 # follow fail for it.
+# fingerprint: 4c692a750b86863f
 packages/ferrovue/src/constants.ts: ConditionalExpression: named.sym.c.k === "scalar" => true in if (named?.sym.k === "const" && named.sym.c.k === "scalar" … med.sym.c.js === "number")) return String(named.sym.c.js);
 
 # constants.ts, `constOf`: Vue writes `$setup` and `_ctx` only as the object of a plain member read,
@@ -717,6 +812,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: named.sym.c.k === "sc
 # that name. `pathOf` writes a path that starts with a name, never with a dot. Only string and
 # integer types carry literals (`literalTy`). The narrowed values are keyed by path strings, so
 # `null` finds none.
+# fingerprint: 8e471a3a70369229
 packages/ferrovue/src/constants.ts: ConditionalExpression: n.property.type === "StringLiteral" => true in const name: string | undefined = n.computed ? (n.property. … iteral" ? n.property.value : undefined) : n.property.name;
 packages/ferrovue/src/constants.ts: ConditionalExpression: n.property.type === "StringLiteral" => false in const name: string | undefined = n.computed ? (n.property. … iteral" ? n.property.value : undefined) : n.property.name;
 packages/ferrovue/src/constants.ts: EqualityOperator: n.property.type === "StringLiteral" => n.property.type !== "StringLiteral" in const name: string | undefined = n.computed ? (n.property. … iteral" ? n.property.value : undefined) : n.property.name;
@@ -733,6 +829,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: whole !== null => tru
 # literal, and gives that float its `num`; its other codes are `f64::NAN`, `f64::INFINITY`,
 # `f64::NEG_INFINITY` and `std::f64::consts::…`, with or without `-`, none of which ends in `f64` or
 # starts with a digit, and no code of another type ends in `f64`.
+# fingerprint: c9caf04220abfc52
 packages/ferrovue/src/constants.ts: ConditionalExpression: v.ty.k === "float" && v.num !== undefined => true in const fixed = v.ty.k === "str" && /^"[^"\\]*"$/.test(v.cod … .test(v.code) ? String(v.num) : floatConst(s, n.property);
 packages/ferrovue/src/constants.ts: LogicalOperator: v.ty.k === "float" && v.num !== undefined => v.ty.k === "float" || v.num !== undefined in const fixed = v.ty.k === "str" && /^"[^"\\]*"$/.test(v.cod … .test(v.code) ? String(v.num) : floatConst(s, n.property);
 packages/ferrovue/src/constants.ts: ConditionalExpression: v.ty.k === "float" => true in const fixed = v.ty.k === "str" && /^"[^"\\]*"$/.test(v.cod … .test(v.code) ? String(v.num) : floatConst(s, n.property);
@@ -744,6 +841,7 @@ packages/ferrovue/src/constants.ts: Regex: /^-?[0-9.e+-]+f64$/ => /^-?[0-9.e+-]+
 # `toLowerCase()`, the keys `mappedKey` maps, as a `string` without literals (`formatted` and the
 # string methods in strings.ts), so wherever it finds a key, `keys` is undefined and the type a
 # string.
+# fingerprint: db9a0f27d4139806
 packages/ferrovue/src/constants.ts: ConditionalExpression: keys === undefined && v.ty.k === "str" => true in const mapped = keys === undefined && v.ty.k === "str" ? mappedKey(s, n.property) : null;
 packages/ferrovue/src/constants.ts: LogicalOperator: keys === undefined && v.ty.k === "str" => keys === undefined || v.ty.k === "str" in const mapped = keys === undefined && v.ty.k === "str" ? mappedKey(s, n.property) : null;
 packages/ferrovue/src/constants.ts: ConditionalExpression: keys === undefined => true in const mapped = keys === undefined && v.ty.k === "str" ? mappedKey(s, n.property) : null;
@@ -756,6 +854,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: v.ty.k === "str" => t
 # value. With every literal in it, `into` is never null, as `intoEnum` parses the string as it
 # renders where no branch gives a member. A key that has a `variant` already is of that enum, and
 # the variant `into` writes for it matches the same members.
+# fingerprint: 4d282e6e0477992b
 packages/ferrovue/src/constants.ts: ConditionalExpression: v.variant === undefined => true in const home = v.variant === undefined && v.asEnum?.of === v.code ? v.asEnum.home : undefined;
 packages/ferrovue/src/constants.ts: ConditionalExpression: v.ty.k !== "str" => false in if (home === undefined || v.ty.k !== "str" || keys === und … of k === "string" && home.literals.includes(k))) return v;
 packages/ferrovue/src/constants.ts: MethodExpression: keys.every((k) => typeof k === "string" && home.literals.includes(k)) => keys.some(k => typeof k === "string" && home.literals.includes(k)) in if (home === undefined || v.ty.k !== "str" || keys === und … of k === "string" && home.literals.includes(k))) return v;
@@ -766,12 +865,14 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: variant === null => f
 
 # constants.ts, `floatConst`: a node that is not a name has no `name`, and neither `s.locals` nor
 # `s.consts` holds the key `undefined`.
+# fingerprint: abeb7ad2f718dca7
 packages/ferrovue/src/constants.ts: ConditionalExpression: n.type === "Identifier" => true in const c = n.type === "Identifier" && !s.locals.has(n.name) ? s.consts.get(n.name) : undefined;
 
 # constants.ts, `mappedKey`: ferrovue and Vue parse without Babel's `createParenthesizedExpressions`,
 # Vue parses a template's expressions without TypeScript, and setup and functions refuse `!`
 # (FV0625) and `toUpperCase()` or `toLowerCase()` with arguments (FV0602) when `expr` reads the
 # whole key, before `mappedKey` is called.
+# fingerprint: 46d1964482b2f19e
 packages/ferrovue/src/constants.ts: ConditionalExpression: inner.type === "ParenthesizedExpression" || inner.type === "TSNonNullExpression" => false in while (inner.type === "ParenthesizedExpression" || inner.type === "TSNonNullExpression") inner = inner.expression;
 packages/ferrovue/src/constants.ts: LogicalOperator: inner.type === "ParenthesizedExpression" || inner.type === "TSNonNullExpression" => inner.type === "ParenthesizedExpression" && inner.type === "TSNonNullExpression" in while (inner.type === "ParenthesizedExpression" || inner.type === "TSNonNullExpression") inner = inner.expression;
 packages/ferrovue/src/constants.ts: ConditionalExpression: inner.type === "ParenthesizedExpression" => false in while (inner.type === "ParenthesizedExpression" || inner.type === "TSNonNullExpression") inner = inner.expression;
@@ -782,6 +883,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: inner.arguments.lengt
 
 # constants.ts, `keyOf`: it is given a part of a key `expr` has read whole in the same scope, so
 # `expr` of the part refuses nothing. Only string and integer types carry literals (`literalTy`).
+# fingerprint: 0da696d1f93b71a2
 packages/ferrovue/src/constants.ts: BlockStatement: { if (e instanceof GenError) return null; throw e; } => {} in } catch (e) {
 packages/ferrovue/src/constants.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return null;
 packages/ferrovue/src/constants.ts: ConditionalExpression: e instanceof GenError => false in if (e instanceof GenError) return null;
@@ -790,6 +892,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: v.ty.k !== "str" && v
 # constants.ts, `step`: `constOf` gives `step` a symbol that `objectLike` accepts, so a constant is
 # an object; a symbol `none` reaches `step` only as the arm of a choice, with the key that chose it
 # in `path`, since no expression stands for `undefined` itself.
+# fingerprint: 93e217f007a70828
 packages/ferrovue/src/constants.ts: StringLiteral: "" => "Stryker was here!" in const where = path.length ? `, as it is for the key ${quoted(path)}` : "";
 packages/ferrovue/src/constants.ts: StringLiteral: "FV0204" => "" in if (sym.c.k !== "object") return fail(s.comp, "FV0204", `\`${base.what}\` has no field \`${key}\``, n);
 packages/ferrovue/src/constants.ts: StringLiteral: `\`${base.what}\` has no field \`${key}\`` => `` in if (sym.c.k !== "object") return fail(s.comp, "FV0204", `\`${base.what}\` has no field \`${key}\``, n);
@@ -799,37 +902,44 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: sym.c.k !== "object" 
 # `bindingOf`, which binds a value marked `slice` with a `let` of its code read by its name, as it
 # binds a match of scalar literals. Only a boolean's code is a bare `true` or `false`; an optional
 # boolean's is `Some(true)` or `None`.
+# fingerprint: 39223fc7fe3575e3
 packages/ferrovue/src/constants.ts: ConditionalExpression: ty.k === "list" => true in const slice = ty.k === "list" ? { slice: true } : {};
 packages/ferrovue/src/constants.ts: ConditionalExpression: ty.k === "bool" => true in if (ty.k === "bool" && codes.every((code) => code === "true" || code === "false")) {
 
 # constants.ts, `symVal`: `picked` is given codes that are not all equal (the line above returns
 # otherwise), and `into` gives distinct literals distinct variants, so there is never one group.
+# fingerprint: efa003fe1e47e50f
 packages/ferrovue/src/constants.ts: ConditionalExpression: groups.length === 1 => false in if (groups.length === 1) return groups[0]![1];
 
 # constants.ts, `symVal`: a list's arms have no literal and are no string, which `nested` needs, so
 # `literals.some` holds of a list.
+# fingerprint: 48b4814a9213f729
 packages/ferrovue/src/constants.ts: ConditionalExpression: ty.k === "list" => false in if (ty.k === "list" || literals.some((l, i) => l === undefined && !nested(arms[i]!))) return { code, ty, ...slice };
 packages/ferrovue/src/constants.ts: StringLiteral: "list" => "" in if (ty.k === "list" || literals.some((l, i) => l === undefined && !nested(arms[i]!))) return { code, ty, ...slice };
 
 # constants.ts, `symVal`: a string arm without a literal is a lookup `symVal` wrote of differing
 # codes, which carries `asEnum` of that code.
+# fingerprint: fa3fabc68841a266
 packages/ferrovue/src/constants.ts: ConditionalExpression: a.asEnum?.of === a.code => true in const nested = (a: Val): boolean => a.ty.k === "str" && a.asEnum?.of === a.code;
 packages/ferrovue/src/constants.ts: OptionalChaining: a.asEnum?.of => a.asEnum.of in const nested = (a: Val): boolean => a.ty.k === "str" && a.asEnum?.of === a.code;
 
 # constants.ts, `symVal`: `valueEnum` gives an enum only where `typeValues` checked every string
 # value against it (FV0228), so `into` of that enum is never null, and without an enum `variant` is
 # null.
+# fingerprint: e5eccc671370b42b
 packages/ferrovue/src/constants.ts: ConditionalExpression: typed !== undefined => true in if (typed !== undefined && variant !== null) return { code … bsence(ty) : null), variant, asEnum: { of: code, into } };
 packages/ferrovue/src/constants.ts: LogicalOperator: typed !== undefined && variant !== null => typed !== undefined || variant !== null in if (typed !== undefined && variant !== null) return { code … bsence(ty) : null), variant, asEnum: { of: code, into } };
 packages/ferrovue/src/constants.ts: ConditionalExpression: variant !== null => true in if (typed !== undefined && variant !== null) return { code … bsence(ty) : null), variant, asEnum: { of: code, into } };
 
 # constants.ts, `valueEnum`: a nested lookup's arm has no `c`, and `WeakMap.get(undefined)` is
 # `undefined`, as for an arm that is no constant.
+# fingerprint: 52a2230fd250c6eb
 packages/ferrovue/src/constants.ts: ConditionalExpression: a.k === "const" => true in const own = a.k === "const" ? VALUE_ENUMS.get(a.c) : undefined;
 
 # constants.ts, `unified`: integer arms make `numbers` true before the list of kinds is read. Only a
 # list's code starts with `[`; a string's starts with a quote, and the other codes with a digit,
 # `-`, a name, `Some(`, `None` or `match`.
+# fingerprint: d0bb5a8d7ae504f5
 packages/ferrovue/src/constants.ts: StringLiteral: "int" => "" in if (!(numbers || (same && ["str", "int", "bool", "list"].includes(first.k)))) {
 packages/ferrovue/src/constants.ts: ConditionalExpression: of.k === "list" => true in if (of.k === "list") code = code.startsWith("[") ? `&${code}[..]` : code;
 
@@ -838,6 +948,7 @@ packages/ferrovue/src/constants.ts: ConditionalExpression: of.k === "list" => tr
 # undefined leaves `def` undefined. Where `named`, of at least two keys (one group having returned
 # above), has fewer keys than the enum has members and one outside it, a member is missing from
 # `named`, its arm is null, and so is `overVariants`.
+# fingerprint: ff50e72a6240e4dd
 packages/ferrovue/src/constants.ts: ConditionalExpression: sym.on.variant !== undefined && sym.on.ty.k !== "opt" => true in const def = sym.on.variant !== undefined && sym.on.ty.k !== "opt" ? enumOf(sym.on.ty) : undefined;
 packages/ferrovue/src/constants.ts: LogicalOperator: sym.on.variant !== undefined && sym.on.ty.k !== "opt" => sym.on.variant !== undefined || sym.on.ty.k !== "opt" in const def = sym.on.variant !== undefined && sym.on.ty.k !== "opt" ? enumOf(sym.on.ty) : undefined;
 packages/ferrovue/src/constants.ts: ConditionalExpression: sym.on.variant !== undefined => true in const def = sym.on.variant !== undefined && sym.on.ty.k !== "opt" ? enumOf(sym.on.ty) : undefined;
@@ -848,6 +959,7 @@ packages/ferrovue/src/constants.ts: MethodExpression: named.every((k) => def.lit
 # expr.ts, `refuseClientOnly`: it is called with `n` the name `local` reads (an `Identifier` named
 # `local`), or a member or a call, which have no `name` equal to `local` and no `fvName`; only a
 # renamed `Identifier` carries `fvName`, and `n` is never absent.
+# fingerprint: 2086f43491145a42
 packages/ferrovue/src/expr.ts: ConditionalExpression: n?.type === "Identifier" && n.name === local => true in const name: string = n?.type === "Identifier" && n.name === local ? (n.fvName ?? local) : local;
 packages/ferrovue/src/expr.ts: LogicalOperator: n?.type === "Identifier" && n.name === local => n?.type === "Identifier" || n.name === local in const name: string = n?.type === "Identifier" && n.name === local ? (n.fvName ?? local) : local;
 packages/ferrovue/src/expr.ts: ConditionalExpression: n?.type === "Identifier" => true in const name: string = n?.type === "Identifier" && n.name === local ? (n.fvName ?? local) : local;
@@ -856,6 +968,7 @@ packages/ferrovue/src/expr.ts: OptionalChaining: n?.type => n.type in const name
 
 # expr.ts, `refuseClientOnly`: the place where a refused name is read is a node of Vue's code or
 # of a script, each of which has a line and a column, so no part of the place is `undefined`.
+# fingerprint: 973569ea411fb305
 packages/ferrovue/src/expr.ts: MethodExpression: [at.file, at.line, at.column].filter((p) => p !== undefined) => [at.file, at.line, at.column] in const what = `${cause.what} (${reader(s)} as \`${name}\` a … e, at.column].filter((p) => p !== undefined).join(":")})`;
 packages/ferrovue/src/expr.ts: ConditionalExpression: p !== undefined => true in const what = `${cause.what} (${reader(s)} as \`${name}\` a … e, at.column].filter((p) => p !== undefined).join(":")})`;
 
@@ -863,6 +976,7 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: p !== undefined => true in
 # set with the name in `functions` of the same scope (`declared` and the imports in script.ts,
 # `moduleOf`, `letIn`); a call stops before the test, so it is read only for a name outside
 # `functions`, whose reason neither starts nor ends with those words.
+# fingerprint: 95a04b697a19e347
 packages/ferrovue/src/expr.ts: MethodExpression: why.startsWith("it is a function") => why.endsWith("it is a function") in : called || why.startsWith("it is a function") ? twinHelp( … {COMPUTE_IN_RUST}, or read it only from an event handler`;
 
 # expr.ts, `refuseClientOnly`: every refusal `refusedBy` holds is raised while setup and the
@@ -870,23 +984,28 @@ packages/ferrovue/src/expr.ts: MethodExpression: why.startsWith("it is a functio
 # or copied from one with its location (script.ts, functions.ts); the refusals with no location,
 # FV0308 and FV0309 in rust.ts and FV1107 in context.ts, are raised while types are written and the
 # configuration is read. So `cause.at` is never null.
+# fingerprint: 21d0e0fdc401e6e4
 packages/ferrovue/src/expr.ts: OptionalChaining: cause.at?.file => cause.at.file in if (cause.at?.file !== s.comp.file) e.readAt = at;
 
 # expr.ts, `describeTy`: `int` falls through to `float`, which returns the same "a number".
+# fingerprint: 4c48714971ca3510
 packages/ferrovue/src/expr.ts: ConditionalExpression: case "int": return "a number"; => case "int": in case "int":
 
 # expr.ts, `describeTy`: the description of a type an optional holds starts with "a " or "an ", or
 # is "`undefined`", "`null`" or "the CSS module `name`", none of which holds "a " or "an " after
 # its start, so the first match is at the start.
+# fingerprint: ff542242aa46f335
 packages/ferrovue/src/expr.ts: Regex: /^an? / => /an? / in return `an optional ${describeTy(ty.of).replace(/^an? /, "")}`;
 
 # expr.ts, `describeTy`: every plugin with `values` hooks (CSS modules, dates, the router) defines
 # `describe`.
+# fingerprint: d964b6c345edd06a
 packages/ferrovue/src/expr.ts: OptionalChaining: p.values?.describe?.(ty) => p.values?.describe(ty) in return claim((p) => p.values?.describe?.(ty)) ?? "a value of another kind";
 
 # expr.ts, `fieldVal`: `dflt` is set only on optional props (component.ts skips each field that is
 # not `opt`), so a field with a default is optional, a field that is not optional has no literal,
 # and `rustStr` never returns `undefined`.
+# fingerprint: 8054048b11fd3aec
 packages/ferrovue/src/expr.ts: ConditionalExpression: f.dflt === undefined => false in const literal = f.dflt === undefined ? undefined : def.literals.find((l) => rustStr(l) === f.dflt);
 packages/ferrovue/src/expr.ts: ConditionalExpression: f.ty.k !== "opt" => false in const variant = f.ty.k !== "opt" ? place : literal !== und … e}.unwrap_or(${variantPath(comp, def, literal)})` : place;
 packages/ferrovue/src/expr.ts: ConditionalExpression: f.ty.k === "opt" => true in const read = f.ty.k === "opt" && literal !== undefined ? f.ty.of : f.ty;
@@ -895,6 +1014,7 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: f.ty.k === "opt" => true i
 
 # expr.ts, `fieldVal`: an optional `html` field falls to the last line of the `opt` case, which
 # writes the same `.as_ref()`.
+# fingerprint: 47bbe8b1f9a653ce
 packages/ferrovue/src/expr.ts: ConditionalExpression: f.ty.of.k === "html" => false in if (f.ty.of.k === "html") return { code: `${place}.as_ref()`, ty: f.ty };
 packages/ferrovue/src/expr.ts: StringLiteral: "html" => "" in if (f.ty.of.k === "html") return { code: `${place}.as_ref()`, ty: f.ty };
 
@@ -902,6 +1022,7 @@ packages/ferrovue/src/expr.ts: StringLiteral: "html" => "" in if (f.ty.of.k === 
 # joined type of a `?:`, which holds the absence of one branch) are strings, numbers, booleans or
 # optionals; `holdsNothing` has refused a value that may be absent where the type is not optional,
 # and a type that is not optional has no `of`, so `sameTy(v.ty, want.of)` is false.
+# fingerprint: ba2d6ec534c8289b
 packages/ferrovue/src/expr.ts: ConditionalExpression: want.k === "opt" => true in if (want.k === "opt" && nothing(v.ty)) return "None";
 packages/ferrovue/src/expr.ts: ConditionalExpression: want.k === "opt" => true in if (want.k === "opt" && v.ty.k === "opt" && sameTy(v.ty.of, want.of)) return v.code;
 packages/ferrovue/src/expr.ts: ConditionalExpression: want.k === "opt" => true in if (want.k === "opt" && sameTy(v.ty, want.of)) return `Some(${bare(v.code)})`;
@@ -911,27 +1032,32 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: want.k === "opt" => true i
 # writes when it is compiled, so the component that imports the type is refused with FV0512 first
 # and every component that uses it is left unchecked. `from` is then the importer, which the
 # search finds first, and each mutant gives `from` too.
+# fingerprint: c5dade139496fd97
 packages/ferrovue/src/expr.ts: LogicalOperator: [from, ...ctx.components.values()].find((comp) => comp.vueTypeImports.has(key)) ?? from => [from, ...ctx.components.values()].find(comp => comp.vueTypeImports.has(key)) && from in const importer = [from, ...ctx.components.values()].find((comp) => comp.vueTypeImports.has(key)) ?? from;
 packages/ferrovue/src/expr.ts: ArrayDeclaration: [from, ...ctx.components.values()] => [] in const importer = [from, ...ctx.components.values()].find((comp) => comp.vueTypeImports.has(key)) ?? from;
 packages/ferrovue/src/expr.ts: ArrowFunction: (comp) => comp.vueTypeImports.has(key) => () => undefined in const importer = [from, ...ctx.components.values()].find((comp) => comp.vueTypeImports.has(key)) ?? from;
 
 # members.ts, `slotsObject`: a member that is not a name has no `name`, so its `owner` is
 # `undefined`, which is neither `_ctx` nor `$setup`.
+# fingerprint: 3d4b77ab91020cdb
 packages/ferrovue/src/members.ts: ConditionalExpression: n.object.type !== "Identifier" => false in if (n.type !== "MemberExpression" || n.computed || n.object.type !== "Identifier") return null;
 
 # members.ts, `slotsObject`: Vue writes a `<script setup>` binding as `$setup.name`, and `useSlots()`
 # is bound only in `<script setup>`, so a slots binding is never read as `_ctx.name`.
+# fingerprint: 65029fca55ce3b4c
 packages/ferrovue/src/members.ts: ConditionalExpression: owner === "_ctx" => false in return (owner === "$setup" || owner === "_ctx") && s.slotsBindings.has(name) ? name : null;
 packages/ferrovue/src/members.ts: StringLiteral: "_ctx" => "" in return (owner === "$setup" || owner === "_ctx") && s.slotsBindings.has(name) ? name : null;
 
 # expr.ts, `typedBy`: only the translation of `.map()` reads `fvTyped` (`itemsOf` in lists.ts),
 # and a call whose callee is computed is not translated as a list method.
+# fingerprint: e4c16eab253ecfbc
 packages/ferrovue/src/expr.ts: ConditionalExpression: n.callee.type === "MemberExpression" && !n.callee.computed && n.callee.property.name === "map" => true in return n.callee.type === "MemberExpression" && !n.callee.c … ...n, fvTyped: t, ...(from ? { fvFrom: from } : {}) } : n;
 packages/ferrovue/src/expr.ts: ConditionalExpression: n.callee.property.name === "map" => true in return n.callee.type === "MemberExpression" && !n.callee.c … ...n, fvTyped: t, ...(from ? { fvFrom: from } : {}) } : n;
 
 # expr.ts, `typedBy`, `objectish`, `stated`, `asText` and `shown`: no parser the compiler or Vue
 # runs is given `createParenthesizedExpressions`, and the compiler builds no
 # `ParenthesizedExpression`, so no node is one.
+# fingerprint: 597abcd8187f12d0
 packages/ferrovue/src/expr.ts: ConditionalExpression: case "ParenthesizedExpression": return { ...n, expression: typedBy(n.expression, t, arrays, from) }; => case "ParenthesizedExpression": in case "ParenthesizedExpression":
 packages/ferrovue/src/expr.ts: ObjectLiteral: { ...n, expression: typedBy(n.expression, t, arrays, from) } => {} in return { ...n, expression: typedBy(n.expression, t, arrays, from) };
 packages/ferrovue/src/expr.ts: StringLiteral: "ParenthesizedExpression" => "" in case "ParenthesizedExpression":
@@ -947,54 +1073,65 @@ packages/ferrovue/src/expr.ts: StringLiteral: "ParenthesizedExpression" => "" in
 # expr.ts, `statedTy`: `home` differs from `s.comp` only where it is `fvFrom` or `typesFrom`, both
 # set only to a `.ts` module's home, whose structs are `ctx.typeStructs`; a component's structs
 # are its own.
+# fingerprint: 7a54b2525b1ccb69
 packages/ferrovue/src/expr.ts: LogicalOperator: home.structs === ctx.typeStructs && home !== s.comp => home.structs === ctx.typeStructs || home !== s.comp in return home.structs === ctx.typeStructs && home !== s.comp ? markHome(ty, "types") : ty;
 packages/ferrovue/src/expr.ts: ConditionalExpression: home.structs === ctx.typeStructs => true in return home.structs === ctx.typeStructs && home !== s.comp ? markHome(ty, "types") : ty;
 packages/ferrovue/src/expr.ts: ConditionalExpression: home !== s.comp => true in return home.structs === ctx.typeStructs && home !== s.comp ? markHome(ty, "types") : ty;
 
 # expr.ts, `stated`: a qualified type name (`A.B`) has no `name` to equal "const".
+# fingerprint: f1fccfb0060f9d4e
 packages/ferrovue/src/expr.ts: ConditionalExpression: t.typeName.type === "Identifier" => true in if (t.type === "TSTypeReference" && t.typeName.type === "I … const" && !t.typeParameters) return expr(s, n.expression);
 
 # expr.ts, `structTyped`: an array literal given another type than a struct or a list of structs is
 # read by `stated` as written, where it is not empty, no tuple and no list of structs, so giving
 # it the type changes nothing.
+# fingerprint: 4824d993fb9b0c87
 packages/ferrovue/src/expr.ts: ConditionalExpression: ty.k === "struct" || (ty.k === "list" && ty.of.k === "struct") => true in return ty.k === "struct" || (ty.k === "list" && ty.of.k === "struct");
 packages/ferrovue/src/expr.ts: ConditionalExpression: ty.of.k === "struct" => true in return ty.k === "struct" || (ty.k === "list" && ty.of.k === "struct");
 
 # logical.ts, `notBooleans`: both callers pass the type of the right side, which is set wherever they
 # are reached (`right` by the callback of `narrowing`, as for `&&` and `||` below, and `b` by
 # `expr`), so `ty` is never undefined.
+# fingerprint: 45711798768c6e76
 packages/ferrovue/src/logical.ts: StringLiteral: "" => "Stryker was here!" in const what = `\`${n.operator}\` is supported between boole … ty ? `, and its ${side} side is ${describeTy(ty)}` : ""}`;
 packages/ferrovue/src/logical.ts: ConditionalExpression: ty !== undefined => true in const absent = ty !== undefined && (ty.k === "opt" || nothing(ty));
 
 # logical.ts, `alwaysTruthy`: a type carries an empty list of literals only where `ownKeyPresence`
 # makes a presence that does not test truth, which `whenAbsent` never reads; every other list of
 # literals has a member.
+# fingerprint: 99598950b08c47ca
 packages/ferrovue/src/logical.ts: ConditionalExpression: literals.length > 0 => true in if (literals !== undefined && literals.length > 0) return literals.every((l) => l !== "" && l !== 0);
 packages/ferrovue/src/logical.ts: EqualityOperator: literals.length > 0 => literals.length >= 0 in if (literals !== undefined && literals.length > 0) return literals.every((l) => l !== "" && l !== 0);
 
 # logical.ts, `alwaysTruthy`: `truthy` writes the code it is given into an expression and returns
 # "true" for the same types whatever the code.
+# fingerprint: e6fd232745259d85
 packages/ferrovue/src/logical.ts: StringLiteral: "v" => "" in return truthy({ code: "v", ty }) === "true";
 
 # logical.ts, `whenAbsent`: it is called for an `&&` whose presence is not negated, and the branch
 # before it returns for every such `&&` whose presence does not test truth.
+# fingerprint: c43ce4c77caecda2
 packages/ferrovue/src/logical.ts: ConditionalExpression: !p.truthy => false in if (!p.truthy) return null;
 
 # logical.ts, `whenAbsent`: a presence that tests truth and picks no value is the tested value's
 # own (narrowing.ts, `presence`; the router's tests no truth), which is optional, so `whole` is.
+# fingerprint: 70e7a9d12847bb0b
 packages/ferrovue/src/logical.ts: ConditionalExpression: whole.k === "opt" => true in if (!alwaysTruthy(whole.k === "opt" ? whole.of : p.of)) return null;
 
 # logical.ts, `whenAbsent`: the `undefined` or `null` it makes is the alternate of a `?:` that keeps
 # the location of the `&&`; translating it never refuses, and the `?:` is located by its own
 # position.
+# fingerprint: 259e74e5e75cceea
 packages/ferrovue/src/logical.ts: ObjectLiteral: { loc: left.loc, __fv: left.__fv, start: left.start, end: left.end } => {} in const at = { loc: left.loc, __fv: left.__fv, start: left.start, end: left.end };
 
 # members.ts, `indexed`: the getter is tested only against names starting with `getUTC`, `getTime` or
 # `valueOf`, which "Stryker was here!" does not.
+# fingerprint: 0c82e757331be1f6
 packages/ferrovue/src/members.ts: StringLiteral: "" => "Stryker was here!" in const getter = key.type === "CallExpression" && key.callee … llee.computed ? (key.callee.property.name as string) : "";
 
 # members.ts, `indexed`: `undefined >= 0` is false, and `picked` calls the function for computed
 # lists only where `list.iter` is set, which the condition excludes.
+# fingerprint: f35efee4b5358b87
 packages/ferrovue/src/members.ts: ConditionalExpression: i.num !== undefined => true in if (i.num !== undefined && i.num >= 0 && list.iter === und … = 0 ? `${l}.first()` : `${l}.get(${i.num})`), (it) => it);
 packages/ferrovue/src/members.ts: ArrowFunction: (it) => it => () => undefined in if (i.num !== undefined && i.num >= 0 && list.iter === und … = 0 ? `${l}.first()` : `${l}.get(${i.num})`), (it) => it);
 
@@ -1003,15 +1140,18 @@ packages/ferrovue/src/members.ts: ArrowFunction: (it) => it => () => undefined i
 # `.to_owned()`, `format!`, `.join`). `asCow` gives another form only for a `?:` of temporaries, a
 # field of an owned struct and an `unwrap_or` falling back to a `Cow`, which no link of a chain
 # yields.
+# fingerprint: e8582dd6b01a6991
 packages/ferrovue/src/members.ts: StringLiteral: `std::borrow::Cow::<str>::Owned(${atom(cow)}.into_owned())` => `` in return cow.startsWith("std::borrow::Cow::<str>::Owned(") ? … td::borrow::Cow::<str>::Owned(${atom(cow)}.into_owned())`;
 packages/ferrovue/src/members.ts: StringLiteral: "std::borrow::Cow::<str>::Owned(" => "" in return cow.startsWith("std::borrow::Cow::<str>::Owned(") ? … td::borrow::Cow::<str>::Owned(${atom(cow)}.into_owned())`;
 
 # members.ts, `chainHint`: `snakeWords` names a local whose hint is empty "value".
+# fingerprint: 932ac58517602356
 packages/ferrovue/src/members.ts: StringLiteral: "value" => "" in return "value";
 
 # members.ts, `optionalChain`: babel parses every link of a chain down to the one marked `optional`
 # as an `OptionalMemberExpression` or an `OptionalCallExpression`, and the compiler builds no
 # chain, so the walk never meets another node or the end.
+# fingerprint: b6e3c2867af12c25
 packages/ferrovue/src/members.ts: StringLiteral: "FV0625" => "" in if (link?.type !== "OptionalMemberExpression" && link?.typ …  `this optional chain is not supported ${placeIn(s)}`, n);
 packages/ferrovue/src/members.ts: StringLiteral: `this optional chain is not supported ${placeIn(s)}` => `` in if (link?.type !== "OptionalMemberExpression" && link?.typ …  `this optional chain is not supported ${placeIn(s)}`, n);
 packages/ferrovue/src/members.ts: ConditionalExpression: link?.type !== "OptionalMemberExpression" && link?.type !== "OptionalCallExpression" => false in if (link?.type !== "OptionalMemberExpression" && link?.typ …  `this optional chain is not supported ${placeIn(s)}`, n);
@@ -1021,28 +1161,33 @@ packages/ferrovue/src/members.ts: OptionalChaining: link?.type => link.type in i
 # members.ts, `optionalChain`: the hole is bound in a scope of its own for the rest of its chain,
 # which alone reads it, and a chain in that rest binds its own hole in a scope of its own, so the
 # name is never read where another hole has it.
+# fingerprint: 3fc2c6657f6a6735
 packages/ferrovue/src/members.ts: StringLiteral: `fv$o${k}` => `` in const hole: N = { ...link.object, type: "Identifier", name: `fv$o${k}` };
 
 # members.ts, `optionalChain`: no field type is `undefined` or `null` (FV0316), and no member or
 # method a chain reads gives a type that is only absent, so the rest of a chain is never
 # `nothing`.
+# fingerprint: 7a5660102bd50a29
 packages/ferrovue/src/members.ts: ObjectLiteral: { code: "None", ty: UNDEF } => {} in if (nothing(inner.ty)) return { code: "None", ty: UNDEF };
 packages/ferrovue/src/members.ts: StringLiteral: "None" => "" in if (nothing(inner.ty)) return { code: "None", ty: UNDEF };
 packages/ferrovue/src/members.ts: ConditionalExpression: nothing(inner.ty) => false in if (nothing(inner.ty)) return { code: "None", ty: UNDEF };
 
 # members.ts, `optionalChain` and `lengthOf`: only list values carry `iter` (`computed`, the
 # blocks of `letIn` and a `?:` of lists).
+# fingerprint: 98232c1dd29e845e
 packages/ferrovue/src/members.ts: ConditionalExpression: inner.ty.k === "list" => true in if (inner.ty.k === "list" && inner.iter !== undefined) return heldBy(over(collected(inner), false), opt(inner.ty));
 packages/ferrovue/src/members.ts: ConditionalExpression: base.ty.k === "list" => true in if (base.ty.k === "list" && base.iter !== undefined) return computedLength(base.iter);
 
 # members.ts, `optionalChain`: a list, record or struct the rest of a chain reads without `iter` is a
 # field of the hole (`fieldVal` writes `name.field…`), which the pattern matches.
+# fingerprint: 049936ec03f69ae0
 packages/ferrovue/src/members.ts: StringLiteral: `^${name}(?:\\.[\\w#]+)+$` => `` in const place = ["list", "record", "struct"].includes(inner. … & new RegExp(`^${name}(?:\\.[\\w#]+)+$`).test(inner.code);
 
 # expr.ts, `literalOf` and `identifierOf`, `byOption`'s absent member, and members.ts,
 # `optionalChain`, `null`, `undefined` and an absent base of `?.`: the code of a value typed `null`
 # or `undefined` is never written: each place that takes such a value tests its type with `nothing`
 # and writes its own `None`, `"null"` or `"undefined"`.
+# fingerprint: f178dc291d352473
 packages/ferrovue/src/members.ts: StringLiteral: "None" => "" in if (nothing(base.ty)) return { code: "None", ty: UNDEF };
 packages/ferrovue/src/expr.ts: StringLiteral: "None" => "" in return { code: "None", ty: NULL };
 packages/ferrovue/src/expr.ts: StringLiteral: "None" => "" in if (n.name === "undefined") return { code: "None", ty: UNDEF };
@@ -1050,30 +1195,36 @@ packages/ferrovue/src/expr.ts: StringLiteral: "None" => "" in const one: Val = l
 
 # expr.ts, `asText`: `expr` throws only `GenError` for any input; another error is a fault of the
 # compiler.
+# fingerprint: d68fcee7cb0617b7
 packages/ferrovue/src/expr.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return n;
 
 # expr.ts, `asText`: `formatted` reads a quasi's `value.cooked` and no other part of it.
+# fingerprint: 7c665f1492425531
 packages/ferrovue/src/expr.ts: StringLiteral: "TemplateElement" => "" in const quasi = { type: "TemplateElement", value: { raw: "", cooked: "" }, ...at };
 packages/ferrovue/src/expr.ts: StringLiteral: "" => "Stryker was here!" in const quasi = { type: "TemplateElement", value: { raw: "", cooked: "" }, ...at };
 packages/ferrovue/src/expr.ts: BooleanLiteral: true => false in const written: N = { type: "TemplateLiteral", quasis: [quasi, { ...quasi, tail: true }], expressions: [n], ...at };
 
 # expr.ts, `asText`: `== null` of a value that is never absent is false, so the `?:` it builds
 # gives `written` with the same code.
+# fingerprint: 506e4636f4f62ba7
 packages/ferrovue/src/expr.ts: ConditionalExpression: v.ty.k !== "opt" => false in if (v.ty.k !== "opt") return written;
 
 # expr.ts, `shown`: a refusal other than FV0623 comes from the test or a branch, which `asText`
 # keeps as written, so translating the `?:` again raises the same refusal; another error is
 # rethrown by `asText`, and a node that is not a `?:` is rethrown at once.
+# fingerprint: fee7173ec81f4e3f
 packages/ferrovue/src/expr.ts: ConditionalExpression: !(e instanceof GenError) || e.code !== "FV0623" => false in if (!(e instanceof GenError) || e.code !== "FV0623") throw e;
 packages/ferrovue/src/expr.ts: LogicalOperator: !(e instanceof GenError) || e.code !== "FV0623" => !(e instanceof GenError) && e.code !== "FV0623" in if (!(e instanceof GenError) || e.code !== "FV0623") throw e;
 packages/ferrovue/src/expr.ts: ConditionalExpression: e.code !== "FV0623" => false in if (!(e instanceof GenError) || e.code !== "FV0623") throw e;
 
 # expr.ts, `shown`: `asText` of a node that is not a `?:` gives the node itself where translating
 # it fails, so the second translation throws the same refusal.
+# fingerprint: cb5bd525a6f38e01
 packages/ferrovue/src/expr.ts: ConditionalExpression: inner.type !== "ConditionalExpression" => false in if (inner.type !== "ConditionalExpression") throw e;
 
 # members.ts, `lengthOf`: `Object.entries(r)` is `r.iter()` (lists.ts), whose length the
 # general case writes as `r.len()` with the bound of a count, as this one does.
+# fingerprint: c4a9107ff8bb1d72
 packages/ferrovue/src/members.ts: ConditionalExpression: isObjectCall(n.object, "entries") && n.object.arguments.length === 1 => false in if (isObjectCall(n.object, "entries") && n.object.arguments.length === 1) {
 packages/ferrovue/src/members.ts: StringLiteral: "entries" => "" in if (isObjectCall(n.object, "entries") && n.object.arguments.length === 1) {
 packages/ferrovue/src/members.ts: ConditionalExpression: r.ty.k === "record" => false in if (r.ty.k === "record") return { code: `${atom(r.code)}.len() as i64`, ty: INT, upTo: COUNT };
@@ -1082,16 +1233,19 @@ packages/ferrovue/src/members.ts: StringLiteral: "record" => "" in if (r.ty.k ==
 
 # members.ts, `computedLength`: `.*` with the `s` flag matches from the start, so the first match
 # starts at 0 with or without `^`.
+# fingerprint: 784b1e24c6e1bdd0
 packages/ferrovue/src/members.ts: Regex: /^(.*)\.into_iter\(\)$/s => /(.*)\.into_iter\(\)$/s in const vec = /^(.*)\.into_iter\(\)$/s.exec(iter)?.[1];
 packages/ferrovue/src/members.ts: Regex: /^(.*)\.(?:into_)?iter\(\)$/s => /(.*)\.(?:into_)?iter\(\)$/s in const held = /^(.*)\.(?:into_)?iter\(\)$/s.exec(mapped)?.[1];
 
 # members.ts, `computedLength`: the items of a computed list start with an expression, never with
 # `.map(`, so `.map(` is never at 0.
+# fingerprint: 1afe92eb1546e074
 packages/ferrovue/src/members.ts: EqualityOperator: at > 0 => at >= 0 in while (at > 0 && !enclosed(iter.slice(at + 4))) at = iter.indexOf(".map(", at + 1);
 packages/ferrovue/src/members.ts: EqualityOperator: at > 0 => at >= 0 in const mapped = at > 0 ? iter.slice(0, at) : iter;
 
 # members.ts, `computedLength`: the line is reached only where `vec` is defined, the other case
 # having returned.
+# fingerprint: 058ed6d433a214e4
 packages/ferrovue/src/members.ts: StringLiteral: `${atom(iter)}.count() as i64` => `` in return { code: vec !== undefined ? `${atom(vec)}.len() as i64` : `${atom(iter)}.count() as i64`, ty: INT, upTo: COUNT };
 packages/ferrovue/src/members.ts: ConditionalExpression: vec !== undefined => true in return { code: vec !== undefined ? `${atom(vec)}.len() as i64` : `${atom(iter)}.count() as i64`, ty: INT, upTo: COUNT };
 
@@ -1100,40 +1254,49 @@ packages/ferrovue/src/members.ts: ConditionalExpression: vec !== undefined => tr
 # `.iter()` with or without `into_`, so it writes the same `.len()` with the same bound. No
 # `.map(` in such a list is followed only by its arguments, the list ending in `.into_iter()`,
 # so the search for one leaves the list whole.
+# fingerprint: 5f4be87404d30b30
 packages/ferrovue/src/members.ts: Regex: /^(.*)\.into_iter\(\)$/s => /^(.)\.into_iter\(\)$/s in const vec = /^(.*)\.into_iter\(\)$/s.exec(iter)?.[1];
 packages/ferrovue/src/members.ts: ConditionalExpression: vec === undefined => true in if (vec === undefined) {
 
 # operators.ts, `plus`: `+` hands `formatted` two strings or numbers, which no check there
 # refuses, and `meet` has checked the pair just before, so its name is in no message.
+# fingerprint: 46a002c240d8f2dd
 packages/ferrovue/src/operators.ts: StringLiteral: "`+`" => "" in const joined = formatted(comp, [a, b], n, "`+`");
 
 # operators.ts, `plus`: `annotatedStr` returns a value with no `variant` as it is, so calling it
 # whatever the test gives returns the same value.
+# fingerprint: d8401e597ea5e0fb
 packages/ferrovue/src/operators.ts: ConditionalExpression: joined.variant !== undefined => true in return joined.variant !== undefined ? annotatedStr(joined, STR) : joined;
 
 # operators.ts, `arithmeticOrOrder`: only a literal has a `value`, and a literal that is not an
 # integer is a float, which makes `int` false.
+# fingerprint: f39ecaf53870901f
 packages/ferrovue/src/operators.ts: LogicalOperator: n.right.type === "NumericLiteral" && Number.isInteger(n.right.value) => n.right.type === "NumericLiteral" || Number.isInteger(n.right.value) in const intDivisor = n.right.type === "NumericLiteral" && Number.isInteger(n.right.value) && n.right.value !== 0;
 packages/ferrovue/src/operators.ts: ConditionalExpression: n.right.type === "NumericLiteral" => true in const intDivisor = n.right.type === "NumericLiteral" && Number.isInteger(n.right.value) && n.right.value !== 0;
 
 # members.ts, `memberOf`: the property of a member read without brackets is a name, or a private
 # name `#x`, which has no `name`, so it is not `length`.
+# fingerprint: 4cfa2454c80e8258
 packages/ferrovue/src/members.ts: ConditionalExpression: n.property.type === "Identifier" => true in if (!n.computed && n.property.type === "Identifier" && n.property.name === "length") {
 
 # members.ts, `namedMember`: an object that is not a name has no `name`, so `scopedMember`
 # reaches its `default` and returns null, as the test does.
+# fingerprint: 933a25003e330eaf
 packages/ferrovue/src/members.ts: ConditionalExpression: n.object.type === "Identifier" => true in const scoped = n.object.type === "Identifier" ? scopedMember(s, n, prop) : null;
 
 # members.ts, `namedMember`: an object that is not a name has no `name`, which `BUILTINS` does not
 # hold.
+# fingerprint: 732137b6ea844916
 packages/ferrovue/src/members.ts: ConditionalExpression: n.object.type === "Identifier" => true in if (n.object.type === "Identifier" && BUILTINS.has(n.objec … etup.has(n.object.name)) return builtinMember(s, n, prop);
 
 # members.ts, `refValue`: an object that is not a name has no `name`, which `refs` does not hold.
+# fingerprint: 140616c690e7b61f
 packages/ferrovue/src/members.ts: ConditionalExpression: o.type !== "Identifier" => false in if (o.type !== "Identifier" || !s.refs.has(o.name) || s.locals.has(o.name)) return false;
 
 # members.ts, `refValue`: a member read without brackets has a name for its property, which has
 # no `value`, and `.value` returned on the line before; only a string literal has the `value`
 # "value".
+# fingerprint: c744b689ffcea19e
 packages/ferrovue/src/members.ts: ConditionalExpression: n.property.type === "StringLiteral" => true in if (n.computed && n.property.type === "StringLiteral" && n.property.value === "value") return false;
 packages/ferrovue/src/members.ts: ConditionalExpression: n.computed && n.property.type === "StringLiteral" => true in if (n.computed && n.property.type === "StringLiteral" && n.property.value === "value") return false;
 packages/ferrovue/src/members.ts: LogicalOperator: n.computed && n.property.type === "StringLiteral" => n.computed || n.property.type === "StringLiteral" in if (n.computed && n.property.type === "StringLiteral" && n.property.value === "value") return false;
@@ -1141,6 +1304,7 @@ packages/ferrovue/src/members.ts: LogicalOperator: n.computed && n.property.type
 # members.ts, `computedMember`, `$setup["name"]`: Vue writes `$setup["name"]` only where it resolves a
 # component or a directive by its name (`resolveSetupReference`), which `renderChild`, the dynamic
 # components and `directiveProps` read without `expr`; a member that is not a name has no `name`.
+# fingerprint: b448c4e6f82994ec
 packages/ferrovue/src/members.ts: ConditionalExpression: n.property.type === "StringLiteral" => true in if (n.object.type === "Identifier" && n.object.name === "$setup" && n.property.type === "StringLiteral") {
 packages/ferrovue/src/members.ts: EqualityOperator: n.property.type === "StringLiteral" => n.property.type !== "StringLiteral" in if (n.object.type === "Identifier" && n.object.name === "$setup" && n.property.type === "StringLiteral") {
 packages/ferrovue/src/members.ts: StringLiteral: "StringLiteral" => "" in if (n.object.type === "Identifier" && n.object.name === "$setup" && n.property.type === "StringLiteral") {
@@ -1155,12 +1319,14 @@ packages/ferrovue/src/members.ts: StringLiteral: "$setup" => "" in if (n.object.
 
 # members.ts, `entryAt`, `[…]` of a pair: only a numeric literal has an integer `value`, and babel
 # parses `-1` as a unary expression, so a numeric literal is never negative.
+# fingerprint: e33be9ba53646645
 packages/ferrovue/src/members.ts: ConditionalExpression: n.property.type !== "NumericLiteral" => false in if (n.property.type !== "NumericLiteral" || !Number.isInteger(n.property.value) || n.property.value < 0) {
 packages/ferrovue/src/members.ts: ConditionalExpression: n.property.value < 0 => false in if (n.property.type !== "NumericLiteral" || !Number.isInteger(n.property.value) || n.property.value < 0) {
 
 # members.ts, `computedMember`, `[…]` of a tuple: only a numeric literal has a numeric `value`,
 # `Number.isInteger` is false for anything that is not a number, and babel parses `-1` as a unary
 # expression, so a numeric literal is never negative.
+# fingerprint: f31d924694a39c89
 packages/ferrovue/src/members.ts: ConditionalExpression: n.property.type === "NumericLiteral" => true in const at: unknown = n.property.type === "NumericLiteral" ? n.property.value : undefined;
 packages/ferrovue/src/members.ts: ConditionalExpression: typeof at !== "number" => false in if (typeof at !== "number" || !Number.isInteger(at) || at < 0 || at >= parts) {
 packages/ferrovue/src/members.ts: ConditionalExpression: at < 0 => false in if (typeof at !== "number" || !Number.isInteger(at) || at < 0 || at >= parts) {
@@ -1168,42 +1334,34 @@ packages/ferrovue/src/members.ts: ConditionalExpression: at < 0 => false in if (
 # members.ts, `fieldByKey`: a key known as a literal is a quoted string, which has no `variant`, so
 # falling through to the test of `def` returns null as the `catch` does; `fieldVal` throws only
 # `GenError`s, another error being a fault of the compiler.
+# fingerprint: 6062188a44fcb85e
 packages/ferrovue/src/members.ts: BlockStatement: { if (e instanceof GenError) return null; throw e; } => {} in } catch (e) {
 packages/ferrovue/src/members.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return null;
 
 # members.ts, `fieldByKey`: a value with a `variant` has the type of a generated enum, and a string
 # of such a type has its `variant` (template.ts, `binding`), so the first test holds wherever the
 # second does.
+# fingerprint: aeb42dc23ec08d39
 packages/ferrovue/src/members.ts: ConditionalExpression: k.variant !== undefined => true in const def = k.variant !== undefined && k.ty.k === "str" ? enumOf(k.ty) : undefined;
 
 # members.ts, `fieldByKey`: `fieldVal` writes `&*place` for a string field alone, so no other
 # field's code starts with `&*`.
+# fingerprint: fd214b6b0caae5dd
 packages/ferrovue/src/members.ts: ConditionalExpression: f.ty.k === "str" => true in const arm = (f: Val): string => (f.ty.k === "str" && f.cod … ::ops::Deref::deref(&${f.code.slice(2)})` : bare(f.code));
 
 # members.ts, `fieldByKey`: `overVariants` gives null only for a key with no `variant`, an
 # optional key or an arm that is null; `def` is set only for a `variant` of a string and `arm`
 # always gives code, so the `match` after `??` is never written.
+# fingerprint: fff86b0ea8da77ca
 packages/ferrovue/src/members.ts: StringLiteral: `match ${k.variant} { ${kept.map((l, i) => `${variantPath(s.comp, def, l)} => ${arm(fields[i]!)}`).join(", ")} }` => `` in const code = overVariants(s.comp, k, kept, (l) => arm(fiel … h(s.comp, def, l)} => ${arm(fields[i]!)}`).join(", ")} }`;
 packages/ferrovue/src/members.ts: ArrowFunction: (l, i) => `${variantPath(s.comp, def, l)} => ${arm(fields[i]!)}` => () => undefined in const code = overVariants(s.comp, k, kept, (l) => arm(fiel … h(s.comp, def, l)} => ${arm(fields[i]!)}`).join(", ")} }`;
 packages/ferrovue/src/members.ts: StringLiteral: `${variantPath(s.comp, def, l)} => ${arm(fields[i]!)}` => `` in const code = overVariants(s.comp, k, kept, (l) => arm(fiel … h(s.comp, def, l)} => ${arm(fields[i]!)}`).join(", ")} }`;
 packages/ferrovue/src/members.ts: StringLiteral: ", " => "" in const code = overVariants(s.comp, k, kept, (l) => arm(fiel … h(s.comp, def, l)} => ${arm(fields[i]!)}`).join(", ")} }`;
 
-# members.ts, `contextMember`, `_ctx.name`: Vue writes `_ctx.name` only for a name no binding
-# declares, and a prop is declared by `defineProps`, which Vue's bindings hold, so it writes
-# `$props.name`; on `$setup` the test stops at the first part.
-packages/ferrovue/src/members.ts: ConditionalExpression: f.js === prop => false in if (n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop)) {
-packages/ferrovue/src/members.ts: BlockStatement: { return fieldVal(comp, "props", { k: "struct", name: "Props" }, prop, n); } => {} in if (n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop)) {
-packages/ferrovue/src/members.ts: StringLiteral: "props" => "" in return fieldVal(comp, "props", { k: "struct", name: "Props" }, prop, n);
-packages/ferrovue/src/members.ts: ObjectLiteral: { k: "struct", name: "Props" } => {} in return fieldVal(comp, "props", { k: "struct", name: "Props" }, prop, n);
-packages/ferrovue/src/members.ts: StringLiteral: "struct" => "" in return fieldVal(comp, "props", { k: "struct", name: "Props" }, prop, n);
-packages/ferrovue/src/members.ts: StringLiteral: "Props" => "" in return fieldVal(comp, "props", { k: "struct", name: "Props" }, prop, n);
-packages/ferrovue/src/members.ts: ConditionalExpression: n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop) => false in if (n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop)) {
-packages/ferrovue/src/members.ts: ArrowFunction: (f) => f.js === prop => () => undefined in if (n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop)) {
-packages/ferrovue/src/members.ts: StringLiteral: "_ctx" => "" in if (n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop)) {
-
 # logical.ts, `byPresence`: `narrowing` calls the callback that sets `right` before it
 # returns, so `right` is set whenever the test and the refusal after it are reached, and an error
 # in the right side leaves before them.
+# fingerprint: 7d30c2b8f8cc9f2a
 packages/ferrovue/src/logical.ts: OptionalChaining: right?.ty => right.ty in if (right?.ty.k === "bool") return { code, ty: BOOL };
 packages/ferrovue/src/logical.ts: OptionalChaining: right?.ty => right.ty in return notBooleans(comp, n, BOOL, right?.ty);
 
@@ -1211,6 +1369,7 @@ packages/ferrovue/src/logical.ts: OptionalChaining: right?.ty => right.ty in ret
 # so the type tests before it decide nothing for them. `truthy` of `v` writes `v.is_some()` or
 # `v.is_some_and(…)` for an optional and `v` for a boolean, and literal sets (`literalTy`) belong
 # to string and integer types only.
+# fingerprint: 7bf14f2d7e9723a7
 packages/ferrovue/src/logical.ts: ConditionalExpression: a.ty.k !== "opt" => true in if (n.operator !== "??" && a.ty.k !== "opt" && !nothing(a. … y)) return n.operator === "&&" ? expr(right, n.right) : a;
 packages/ferrovue/src/logical.ts: StringLiteral: "opt" => "" in if (n.operator !== "??" && a.ty.k !== "opt" && !nothing(a. … y)) return n.operator === "&&" ? expr(right, n.right) : a;
 packages/ferrovue/src/logical.ts: ConditionalExpression: a.ty.k !== "bool" => true in if (n.operator !== "??" && a.ty.k !== "opt" && !nothing(a. … y)) return n.operator === "&&" ? expr(right, n.right) : a;
@@ -1218,10 +1377,12 @@ packages/ferrovue/src/logical.ts: StringLiteral: "bool" => "" in if (n.operator 
 
 # logical.ts, `listNullish`: `untypedEmpty(b)` holds only of a list, and `sameTy(a.ty.of, b.ty)` with
 # `a.ty.of` a list makes `b` a list, so the rest of the condition implies `b.ty.k === "list"`.
+# fingerprint: e7a7805d3a20a26b
 packages/ferrovue/src/logical.ts: ConditionalExpression: b.ty.k === "list" => true in if (a.ty.of.k === "list" && b.ty.k === "list" && (untypedE …  || (sameTy(a.ty.of, b.ty) && !b.code.startsWith("[")))) {
 
 # logical.ts, `listNullish`: only `enumListVal` gives a value `enums`, with the type of a list or of an
 # optional list, and `a` is optional where this line is reached, so `a.ty.of` is a list.
+# fingerprint: 6555732f38bfe6b9
 packages/ferrovue/src/logical.ts: ConditionalExpression: a.ty.of.k === "list" => true in if (a.enums !== undefined && a.ty.of.k === "list" && untyp … unwrap_or(&[])`, a.ty.of, a.enums.def), ...loneOf(a, b) };
 
 # logical.ts, `sameList`: the location given to the `!= null` test built for an optional list and
@@ -1229,12 +1390,14 @@ packages/ferrovue/src/logical.ts: ConditionalExpression: a.ty.of.k === "list" =>
 # and `n.left`, `checkNullTest` returns for `!=`, and `!=` of a list type raises no FV0620 (only
 # dates and query values are described), so every refusal there is located at `n.left`, the
 # branches or `n` itself.
+# fingerprint: b6fb4a7f1a304436
 packages/ferrovue/src/logical.ts: ObjectLiteral: { loc: n.loc, __fv: n.__fv, start: n.start, end: n.end } => {} in const at = { loc: n.loc, __fv: n.__fv, start: n.start, end: n.end };
 
 # logical.ts, `fallbackOf` and `widenedInto`: `fallback` is undefined and `both` false whenever
 # `def` is undefined, `knownLiteral` only reads `b`, and an enum's literals are strings, so
 # `def.literals.includes(undefined)` is false: each mutant takes the branch exactly where the
 # original does.
+# fingerprint: 719eb1d622522581
 packages/ferrovue/src/logical.ts: ConditionalExpression: def === undefined => false in const fallback = def === undefined ? undefined : knownLiteral(b);
 packages/ferrovue/src/logical.ts: LogicalOperator: def !== undefined && fallback !== undefined => def !== undefined || fallback !== undefined in if (def !== undefined && fallback !== undefined && def.literals.includes(fallback)) {
 packages/ferrovue/src/logical.ts: ConditionalExpression: def !== undefined => true in if (def !== undefined && fallback !== undefined && def.literals.includes(fallback)) {
@@ -1244,6 +1407,7 @@ packages/ferrovue/src/logical.ts: ConditionalExpression: def === undefined => fa
 # logical.ts, `widenedInto`: `widened` is undefined wherever `def` is, whatever `both` is.
 # `sameFallback` reads `widened` only where `sameTy(a.ty.of, b.ty)`, and `a.ty.of` is not optional,
 # so neither is `b` where `both` matters.
+# fingerprint: db1ce213beac6829
 packages/ferrovue/src/logical.ts: ConditionalExpression: def !== undefined && b.ty.k !== "opt" => true in const both = def !== undefined && b.ty.k !== "opt" && b.variant !== undefined && exactlyEnum(b);
 packages/ferrovue/src/logical.ts: LogicalOperator: def !== undefined && b.ty.k !== "opt" => def !== undefined || b.ty.k !== "opt" in const both = def !== undefined && b.ty.k !== "opt" && b.variant !== undefined && exactlyEnum(b);
 packages/ferrovue/src/logical.ts: ConditionalExpression: def !== undefined => true in const both = def !== undefined && b.ty.k !== "opt" && b.variant !== undefined && exactlyEnum(b);
@@ -1253,14 +1417,17 @@ packages/ferrovue/src/logical.ts: StringLiteral: "opt" => "" in const both = def
 # logical.ts, `widenedInto`: with `fallback` defined, `b` is that literal, and `intoEnum` of a
 # literal is `variantPath` of it where `into` holds it; where it does not, `some` is null and so is
 # the result.
+# fingerprint: 32a902366c531424
 packages/ferrovue/src/logical.ts: ConditionalExpression: fallback === undefined => true in const other = fallback === undefined ? intoEnum(comp, b, into, node) : variantPath(comp, into, fallback);
 
 # expr.ts, `exprOf`: `s.narrowed` is keyed by the paths `pathOf` gives, which are strings, so
 # `get(null)` finds nothing.
+# fingerprint: eea5115196f54a8c
 packages/ferrovue/src/expr.ts: ConditionalExpression: path !== null => true in if (path !== null) {
 
 # expr.ts, `byVariant` and `byOption`: an arm translates an expression, which throws only
 # `GenError`s; any other error is a bug of the compiler.
+# fingerprint: 129da70f1b8cf67a
 packages/ferrovue/src/expr.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return null;
 packages/ferrovue/src/expr.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return null;
 packages/ferrovue/src/expr.ts: ConditionalExpression: e instanceof GenError => true in if (e instanceof GenError) return null;
@@ -1270,12 +1437,14 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: e instanceof GenError => t
 # `sameChoice`, `eitherAbsent` and `widenedInto` have checked for a string or a variant, by
 # `homeVariant` and `nested` after a test for a string, and by `over`, whose arms give null for a
 # branch that is no string.
+# fingerprint: 20822cb322b062bc
 packages/ferrovue/src/expr.ts: ConditionalExpression: (v.ty.k === "opt" ? v.ty.of : v.ty).k !== "str" => false in if ((v.ty.k === "opt" ? v.ty.of : v.ty).k !== "str") return v;
 
 # expr.ts, `byVariant`: `from` is undefined where `narrowed` is null and where the narrowed value is
 # of no generated enum. A value with a `variant` has the type of a generated enum, and a value of
 # such a type has its `variant` (template.ts, `binding`), so each test holds exactly where the
 # others do.
+# fingerprint: fe5efe2b949c27a5
 packages/ferrovue/src/expr.ts: ConditionalExpression: from === undefined => false in if (narrowed === null || from === undefined || narrowed.v.variant === undefined) return v;
 packages/ferrovue/src/expr.ts: LogicalOperator: narrowed === null || from === undefined => narrowed === null && from === undefined in if (narrowed === null || from === undefined || narrowed.v.variant === undefined) return v;
 packages/ferrovue/src/expr.ts: ConditionalExpression: narrowed === null => false in if (narrowed === null || from === undefined || narrowed.v.variant === undefined) return v;
@@ -1286,6 +1455,7 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: narrowed.v.variant === und
 # where `v` is, since a `?:` or `||` with an optional side is optional, and a `||` or `&&` whose
 # left side is optional goes to `byOption`. `intoEnum` of a value that is not a string gives null,
 # as the test does.
+# fingerprint: cadd5fc3d6c2b8d2
 packages/ferrovue/src/expr.ts: ConditionalExpression: (taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" || (taken.ty.k === "opt" && !optional) => false in if ((taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" || (taken.ty.k === "opt" && !optional)) return null;
 packages/ferrovue/src/expr.ts: LogicalOperator: (taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" || (taken.ty.k === "opt" && !optional) => (taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" && taken.ty.k === "opt" && !optional in if ((taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" || (taken.ty.k === "opt" && !optional)) return null;
 packages/ferrovue/src/expr.ts: ConditionalExpression: (taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" => false in if ((taken.ty.k === "opt" ? taken.ty.of : taken.ty).k !== "str" || (taken.ty.k === "opt" && !optional)) return null;
@@ -1301,6 +1471,7 @@ packages/ferrovue/src/expr.ts: StringLiteral: "opt" => "" in if ((taken.ty.k ===
 # absent, which a member takes (a test every member answers alike is known and folded), and whose
 # arm gives null; a non-optional `v` is a string, so each branch is one, and a string's literals
 # are strings.
+# fingerprint: 26929aeb100df9b4
 packages/ferrovue/src/expr.ts: ConditionalExpression: optional => false in if (optional) return null;
 packages/ferrovue/src/expr.ts: ConditionalExpression: taken.ty.k === "str" => true in const literals = taken.ty.k === "str" ? literalsOf(taken.ty) : undefined;
 packages/ferrovue/src/expr.ts: ConditionalExpression: typeof literals[0] === "string" => true in return literals?.length === 1 && typeof literals[0] === "string" ? pick(literals[0]) : null;
@@ -1310,18 +1481,21 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: typeof literals[0] === "st
 # expr.ts, `byVariant` and `byOption`, `over`: `over` is asked by a table read whose key has
 # literals, and a branch with none gives the `?:` none, whose read is refused (FV0222) first, so
 # every branch has its literals.
+# fingerprint: e64b2b29b5100f40
 packages/ferrovue/src/expr.ts: OptionalChaining: literals?.length => literals.length in return literals?.length === 1 && typeof literals[0] === "string" ? pick(literals[0]) : null;
 packages/ferrovue/src/expr.ts: OptionalChaining: literals?.length => literals.length in return literals?.length === 1 && typeof literals[0] === "string" ? pick(literals[0]) : null;
 
 # expr.ts, `byOption`: each branch is read with the tested value narrowed to one member that takes
 # it, or to absence, where the translation of `v` read it with the value narrowed to all the
 # members that take it, and refused nothing, so no arm raises a refusal.
+# fingerprint: 5042427d44208d5a
 packages/ferrovue/src/expr.ts: BlockStatement: { if (e instanceof GenError) return null; throw e; } => {} in } catch (e) {
 packages/ferrovue/src/expr.ts: ConditionalExpression: e instanceof GenError => false in if (e instanceof GenError) return null;
 
 # logical.ts, `sameFallback` and `orSame`, and conditional.ts, `choiceOf`: `isTemporary` is false
 # for a type other than a string and `isCast` is false for a type other than an integer, so the type
 # tests they follow are implied (at `||`, `sameTy` makes `a` a float whenever `b` is one).
+# fingerprint: 7b02c87124224b57
 packages/ferrovue/src/logical.ts: ConditionalExpression: b.ty.k === "str" => true in if (a.ty.of.k === "str" && b.ty.k === "str" && isTemporary(b)) {
 packages/ferrovue/src/logical.ts: ConditionalExpression: b.ty.k === "int" => true in if (a.ty.of.k === "int" && b.ty.k === "int" && isCast(b))  … nwrap_or(${bare(asF64(b))})`, b.at ?? refusalAt(comp, n));
 packages/ferrovue/src/logical.ts: ConditionalExpression: a.ty.k === "int" => true in if (a.ty.k === "int" && (isCast(a) || isCast(b))) return i … bare(asF64(b))} } }`, a.at ?? b.at ?? refusalAt(comp, n));
@@ -1332,43 +1506,35 @@ packages/ferrovue/src/conditional.ts: ConditionalExpression: a.ty.k === "str" =>
 # whole code where `bare` removes them; no integer or float is written so (the parenthesised
 # forms, `around`'s owned blocks and `ownedField`'s places, are structs, lists and optionals, and
 # an `if` is handled branch by branch by both).
+# fingerprint: 5ab99fa047cec9cf
 packages/ferrovue/src/logical.ts: ConditionalExpression: a.ty.k === "str" => true in const otherwise = a.ty.k === "str" ? strArg(b.code) : bare(b.code);
 
 # logical.ts, `combined`: the `??` and date block and the `||` block each return, so only `&&`
 # reaches this line.
+# fingerprint: 3abfc2e9b5c2cb63
 packages/ferrovue/src/logical.ts: ConditionalExpression: n.operator === "&&" => true in if (n.operator === "&&" && a.ty.k === "bool" && b.ty.k === "bool") return boolOf(logical(a.code, "&&", b.code));
-
-# operators.ts, `equality`: reading both sides and asking `refuseEquality` before the null test
-# changes nothing. Reading a node writes the same code each time (local names come from paths),
-# the null literal of a null test reads without error, the dates plugin's `refuseEquality`, the
-# only one, returns where one side is `null` or `undefined` and otherwise raises the FV1809 it
-# raises a few lines later before any other refusal there (`meet` reads strings only, the typeof
-# and router tests return earlier), and the sides are read left to right both times.
-packages/ferrovue/src/operators.ts: ConditionalExpression: n.operator !== "===" && n.operator !== "!==" => true in if (n.operator !== "===" && n.operator !== "!==" && !test) {
-packages/ferrovue/src/operators.ts: LogicalOperator: n.operator !== "===" && n.operator !== "!==" && !test => n.operator !== "===" && n.operator !== "!==" || !test in if (n.operator !== "===" && n.operator !== "!==" && !test) {
-packages/ferrovue/src/operators.ts: LogicalOperator: n.operator !== "===" && n.operator !== "!==" => n.operator !== "===" || n.operator !== "!==" in if (n.operator !== "===" && n.operator !== "!==" && !test) {
-packages/ferrovue/src/operators.ts: ConditionalExpression: n.operator !== "===" => true in if (n.operator !== "===" && n.operator !== "!==" && !test) {
-packages/ferrovue/src/operators.ts: StringLiteral: "===" => "" in if (n.operator !== "===" && n.operator !== "!==" && !test) {
-packages/ferrovue/src/operators.ts: ConditionalExpression: n.operator !== "!==" => true in if (n.operator !== "===" && n.operator !== "!==" && !test) {
-packages/ferrovue/src/operators.ts: StringLiteral: "!==" => "" in if (n.operator !== "===" && n.operator !== "!==" && !test) {
 
 # operators.ts, `equality`: the router's `equality`, the only plugin with one, answers only `typeof
 # x === "string"`, which `typeofCompare` takes first and returns above, so `whole` is null here.
+# fingerprint: 20849d9d9e768898
 packages/ferrovue/src/operators.ts: ArrowFunction: (p) => p.equality?.(s, n) => () => undefined in const whole = claim((p) => p.equality?.(s, n));
 packages/ferrovue/src/operators.ts: ConditionalExpression: whole => false in if (whole) return whole;
 
 # operators.ts, `nullTested` and `equalNothing`: every plugin with `values` hooks (CSS modules,
 # dates, the router) defines `describe`.
+# fingerprint: bdadce8d25074004
 packages/ferrovue/src/operators.ts: OptionalChaining: p.values?.describe?.(v.ty) => p.values?.describe(v.ty) in if (!test.strict && claim((p) => p.values?.describe?.(v.ty)) === undefined) {
 packages/ferrovue/src/operators.ts: OptionalChaining: p.values?.describe?.(other) => p.values?.describe(other) in const opaque = nothing(other) ? undefined : claim((p) => p.values?.describe?.(other));
 
 # operators.ts, `strictEquality`: `meet` gives every mode other than `order`, `join` and `search` the
 # rule of `equal`, and its message reads `what` alone.
+# fingerprint: f321c89148e3b542
 packages/ferrovue/src/operators.ts: StringLiteral: "equal" => "" in if (strish(a.ty) && strish(b.ty)) meet(comp, a, b, `\`${n.operator}\``, n, "equal");
 
 # operators.ts, `scalarsEqual`: for a type that is not optional `t.of` is undefined, and
 # `sameTy(undefined, t)` compares `JSON.stringify(undefined)`, undefined, with a string, so it is
 # false as the original's type test is.
+# fingerprint: 71e29d3daef2fe6c
 packages/ferrovue/src/operators.ts: ConditionalExpression: a.ty.k === "opt" => true in if (a.ty.k === "opt" && sameTy(a.ty.of, b.ty) && scalar(b.ty)) return binary(a.code, "==", `Some(${bare(b.code)})`);
 packages/ferrovue/src/operators.ts: LogicalOperator: b.ty.k === "opt" && sameTy(b.ty.of, a.ty) => b.ty.k === "opt" || sameTy(b.ty.of, a.ty) in if (b.ty.k === "opt" && sameTy(b.ty.of, a.ty) && scalar(a.ty)) return binary(`Some(${bare(a.code)})`, "==", b.code);
 packages/ferrovue/src/operators.ts: ConditionalExpression: b.ty.k === "opt" => true in if (b.ty.k === "opt" && sameTy(b.ty.of, a.ty) && scalar(a.ty)) return binary(`Some(${bare(a.code)})`, "==", b.code);
@@ -1376,16 +1542,19 @@ packages/ferrovue/src/operators.ts: ConditionalExpression: b.ty.k === "opt" => t
 # conditional.ts, `knownBranch`: `expr` raises a `GenError` for every refusal; another exception is a
 # defect of the compiler, and the tests that read each expression as the chosen branch would show
 # it.
+# fingerprint: 24a0e0c8386d7e63
 packages/ferrovue/src/conditional.ts: ConditionalExpression: !(e instanceof GenError) => false in if (!(e instanceof GenError)) throw e;
 
 # conditional.ts, `knownBranch`: a value with an enum's type and no `variant` is a `?:` or a
 # fallback of such values, which `annotatedStr` returns as it is, and the other branch is read
 # under `trying`, its refusal returning `chosen`.
+# fingerprint: c07c8712febbc5f4
 packages/ferrovue/src/conditional.ts: ConditionalExpression: chosen.variant !== undefined => true in const held = chosen.variant !== undefined && chosen.ty.k === "str" ? enumOf(chosen.ty) : undefined;
 
 # conditional.ts, `besideOther`: `typedEmpty` of a list of `undefined` asks `localTy` for the Rust
 # type of `undefined`, which raises FV0309, and the `catch` below returns `chosen`, the original's
 # answer.
+# fingerprint: 2b61d58e78797433
 packages/ferrovue/src/conditional.ts: ConditionalExpression: other.ty.of.k !== "undef" => true in return other.ty.k === "list" && other.ty.of.k !== "undef" ? typedEmpty(comp, other.ty.of) : chosen;
 packages/ferrovue/src/conditional.ts: StringLiteral: "undef" => "" in return other.ty.k === "list" && other.ty.of.k !== "undef" ? typedEmpty(comp, other.ty.of) : chosen;
 
@@ -1393,22 +1562,26 @@ packages/ferrovue/src/conditional.ts: StringLiteral: "undef" => "" in return oth
 # `occurrences` finds no `Stryker was here!` in Rust code, and by `choose`, which returns before
 # reading it. With a test, only the narrowed branch is compiled in the scope that binds the fresh
 # name, so two branches whose code is equal never hold it.
+# fingerprint: d0eefa128f96a1aa
 packages/ferrovue/src/conditional.ts: StringLiteral: "" => "Stryker was here!" in const name = p ? fresh("n", jsHint(p.path)) : "";
 packages/ferrovue/src/conditional.ts: ConditionalExpression: !name || !occurrences(a.code, name) => true in if (sameTy(a.ty, b.ty) && neverEmpty(a.ty) === neverEmpty( … b.code && (!name || !occurrences(a.code, name))) return a;
 
 # conditional.ts, `branches`: `fieldVal` writes a child's props read from a field as `&place`, and a
 # child's props held otherwise are a name with no field, so no child's code matches the pattern
 # and `placed` leaves it as it is either way.
+# fingerprint: 4de604ade3a33d9e
 packages/ferrovue/src/conditional.ts: StringLiteral: "child" => "" in const placed = (v: Val): Val => (["struct", "child", "reco … w#]+)+$/.test(v.code) ? { ...v, code: `&${v.code}` } : v);
 
 # conditional.ts, `chooser`: `present` is a branch's code under `bare`; besides `Some(…)` the
 # compiler writes no value as four characters followed by one bracketed group that closes at its
 # end, so the test passes the same codes.
+# fingerprint: 0651b5cca336aafc
 packages/ferrovue/src/conditional.ts: StringLiteral: "Some(" => "" in if (absent === "None" && present.startsWith("Some(") && en … (p.option)}.map(|${name}| ${bare(present.slice(5, -1))})`;
 
 # conditional.ts, `choiceOf`: a list of `undefined` is only the empty array literal (each method of it
 # is refused with FV0804, `[...[]]` is `[]`), so two such branches have the same code and `?:`
 # returns the first above.
+# fingerprint: b22842fe273283d7
 packages/ferrovue/src/conditional.ts: ConditionalExpression: a.ty.of.k !== "undef" => true in if (sameTy(a.ty, b.ty) && a.ty.k === "list" && a.ty.of.k !== "undef") return listChoice(c);
 packages/ferrovue/src/conditional.ts: StringLiteral: "undef" => "" in if (sameTy(a.ty, b.ty) && a.ty.k === "list" && a.ty.of.k !== "undef") return listChoice(c);
 
@@ -1418,12 +1591,14 @@ packages/ferrovue/src/conditional.ts: StringLiteral: "undef" => "" in if (sameTy
 # (`symVal` of string literals, `??` of an enum's value and a literal, and the two `?:` here).
 # Neither branch is optional where `both` is chosen, and where `parts` is, each branch is
 # `undefined` or a string, so `of` is a string.
+# fingerprint: 6657af41cb71dcc6
 packages/ferrovue/src/conditional.ts: ConditionalExpression: a.ty.k === "str" => true in const both = a.ty.k === "str" && exactlyEnum(a) && exactlyEnum(b) ? [a, b] : null;
 packages/ferrovue/src/conditional.ts: ConditionalExpression: of.k === "str" => true in const parts = of.k === "str" && [a, b].every((v) => nothing(v.ty) || exactlyEnum(v)) ? [a, b] : null;
 
 # conditional.ts, `eitherAbsent`: the `held` and temporary values are strings or optional strings
 # (`isTemporary` needs a string, `held` is set only on an optional string), and the other branch
 # has the same base or none, so `optStr` holds of both whenever the rest of the condition does.
+# fingerprint: 90611656c9cf9477
 packages/ferrovue/src/conditional.ts: ConditionalExpression: nothing(v.ty) || (v.ty.k === "opt" && v.ty.of.k === "str") || v.ty.k === "str" => true in const optStr = (v: Val) => nothing(v.ty) || (v.ty.k === "opt" && v.ty.of.k === "str") || v.ty.k === "str";
 packages/ferrovue/src/conditional.ts: ConditionalExpression: v.ty.of.k === "str" => true in const optStr = (v: Val) => nothing(v.ty) || (v.ty.k === "opt" && v.ty.of.k === "str") || v.ty.k === "str";
 packages/ferrovue/src/conditional.ts: ConditionalExpression: optStr(a) && optStr(b) => true in if (optStr(a) && optStr(b) && (isTemporary(a) || isTemporary(b) || a.held !== undefined || b.held !== undefined)) {
@@ -1432,12 +1607,14 @@ packages/ferrovue/src/conditional.ts: LogicalOperator: optStr(a) && optStr(b) =>
 # conditional.ts, `eitherAbsent`: where the two types are equal they are optional (the line above
 # takes the rest), `ty` is the same option, `coerce` returns each code unchanged, and `joinTy` of
 # the two options is that type.
+# fingerprint: e006765fb89c7607
 packages/ferrovue/src/conditional.ts: ConditionalExpression: sameTy(a.ty, b.ty) => false in if (sameTy(a.ty, b.ty)) return { code: choose(a.code, b.code), ty: joinTy(a.ty, b.ty), ...lone };
 
 # expr.ts, `unsupported`: a scope without `within` is a template's, where Vue's parser refuses
 # `await` outside an async function (FV0002) and the list methods refuse an async callback by its
 # shape (FV0805, FV0829, FV0830), so `await` reaches this line only inside a `computed`, a
 # function or the setup.
+# fingerprint: 8d2cf8824fa58a95
 packages/ferrovue/src/expr.ts: ConditionalExpression: s.within !== undefined => true in if (n.type === "AwaitExpression" && s.within !== undefined) {
 
 # conditional.ts, `ownedChoice`: one branch is owned, and an owned value is a struct, a list or an
@@ -1445,6 +1622,7 @@ packages/ferrovue/src/expr.ts: ConditionalExpression: s.within !== undefined => 
 # `??` and `?:` of them), so `of` is never null and `ty` is an optional, a struct or a list; `own`
 # returns for an optional and a struct before the list lines, so `ty.k === "list"` holds where
 # they are read.
+# fingerprint: 54be19317154d7ab
 packages/ferrovue/src/conditional.ts: ConditionalExpression: of === null => false in if (of === null || (ba !== null && bb !== null && !sameTy(ba, bb))) return null;
 packages/ferrovue/src/conditional.ts: ConditionalExpression: ty.k !== "opt" && ty.k !== "struct" && ty.k !== "list" => false in if (ty.k !== "opt" && ty.k !== "struct" && ty.k !== "list") return null;
 packages/ferrovue/src/conditional.ts: ConditionalExpression: ty.k === "list" => true in if (ty.k === "list") return v.owned ? v.code : empty(v) ?  … !== undefined ? collected(v) : `${atom(v.code)}.to_vec()`;
@@ -1453,15 +1631,18 @@ packages/ferrovue/src/conditional.ts: ConditionalExpression: ty.k === "list" => 
 # members.ts, `ownedField`: `fieldVal` raises FV0604 for every type other than a struct with a
 # message of the field and the type, so passing the base's code, `fv` or nothing raises the same
 # refusal, and the code `fieldVal` returns for a struct is discarded.
+# fingerprint: a0c5ced7492e118d
 packages/ferrovue/src/members.ts: ConditionalExpression: base.ty.k !== "struct" => false in if (base.ty.k !== "struct") return fieldVal(comp, base.code, base.ty, js, n);
 packages/ferrovue/src/members.ts: StringLiteral: "fv" => "" in fieldVal(comp, "fv", base.ty, js, n);
 
 # members.ts, `ownedField`: its one caller marks the field it returns as cut wherever the base is and
 # the field is a string, a struct, a list or an optional, the types this line marks.
+# fingerprint: 7d92bef21f2bd7e3
 packages/ferrovue/src/members.ts: ObjectLiteral: { lone: true as const } => {} in const lone = base.lone ? { lone: true as const } : {};
 
 # dynamic.ts, `RESERVED_TAGS`: `isHTMLTag` is false for `slot` and `component`, so `element` refuses
 # them with FV0419 by its first test.
+# fingerprint: b0f4c80ae961e2e1
 packages/ferrovue/src/dynamic.ts: StringLiteral: "slot" => "" in const RESERVED_TAGS = new Set(["template", "slot", "component", "textarea"]);
 packages/ferrovue/src/dynamic.ts: StringLiteral: "component" => "" in const RESERVED_TAGS = new Set(["template", "slot", "component", "textarea"]);
 
@@ -1471,6 +1652,7 @@ packages/ferrovue/src/dynamic.ts: StringLiteral: "component" => "" in const RESE
 # with `_scopeId` after it in a slot, and no expression of a template stands as a statement. Once
 # the statement calls `_ssrRenderVNode`, its second argument is that `_createVNode` call and the
 # first argument of it that `_resolveDynamicComponent` call, so every later test passes.
+# fingerprint: 57434a26d8dd1e71
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: vnode?.type === "CallExpression" && vnode.callee.type === "Identifier" && vnode.callee.name === "_createVNode" => true in const resolved = vnode?.type === "CallExpression" && vnode … allee.name === "_createVNode" ? vnode.arguments[0] : null;
 packages/ferrovue/src/dynamic.ts: LogicalOperator: vnode?.type === "CallExpression" && vnode.callee.type === "Identifier" && vnode.callee.name === "_createVNode" => vnode?.type === "CallExpression" && vnode.callee.type === "Identifier" || vnode.callee.name === "_createVNode" in const resolved = vnode?.type === "CallExpression" && vnode … allee.name === "_createVNode" ? vnode.arguments[0] : null;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: vnode?.type === "CallExpression" && vnode.callee.type === "Identifier" => true in const resolved = vnode?.type === "CallExpression" && vnode … allee.name === "_createVNode" ? vnode.arguments[0] : null;
@@ -1491,11 +1673,13 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: resolved.callee.name !=
 # dynamic.ts, `unwrap`: no AST the compiler reads holds a `ParenthesizedExpression`: Vue's
 # compileScript and every Babel parse of the compiler leave `createParenthesizedExpressions` off, so
 # Babel records parentheses in `extra.parenthesized` and the type is never matched.
+# fingerprint: 8711d87c07e41893
 packages/ferrovue/src/dynamic.ts: StringLiteral: "ParenthesizedExpression" => "" in while (n && ["TSAsExpression", "TSSatisfiesExpression", "T … enthesizedExpression"].includes(n.type)) n = n.expression;
 
 # dynamic.ts, `declared`, `destructuredProp` and `tableOf`: `prepareDynamic` records
 # every component's setup before anything reads it, so the fallback list is never read; a string in
 # it has no `type`, which each loop skips.
+# fingerprint: 13d4ba990d6ce630
 packages/ferrovue/src/dynamic.ts: ArrayDeclaration: [] => ["Stryker was here"] in for (const st of setupAsts.get(s.comp) ?? []) {
 packages/ferrovue/src/dynamic.ts: ArrayDeclaration: [] => ["Stryker was here"] in for (const st of setupAsts.get(s.comp) ?? []) {
 packages/ferrovue/src/dynamic.ts: ArrayDeclaration: [] => ["Stryker was here"] in for (const st of setupAsts.get(s.comp) ?? []) {
@@ -1504,6 +1688,7 @@ packages/ferrovue/src/dynamic.ts: ArrayDeclaration: [] => ["Stryker was here"] i
 # `_resolveDynamicComponent`, a part of it, the value a `ref` or `computed` is given, an object a
 # member is read on or the first argument of `_ssrRenderComponent`. Vue and `setupSource` give each,
 # so it is never undefined.
+# fingerprint: 908bc5167d4f7a9f
 packages/ferrovue/src/dynamic.ts: OptionalChaining: n?.type => n.type in if (n?.type === "MemberExpression" && n.object.type === "I … n.object.name === "$setup" || n.object.name === "_ctx")) {
 packages/ferrovue/src/dynamic.ts: OptionalChaining: n?.type => n.type in return n?.type === "Identifier" ? n.name : null;
 packages/ferrovue/src/dynamic.ts: OptionalChaining: n?.type => n.type in if (n?.type === "MemberExpression" && !n.computed && n.property.type === "Identifier") {
@@ -1520,6 +1705,7 @@ packages/ferrovue/src/dynamic.ts: OptionalChaining: n?.type => n.type in const n
 # named `undefined`, so each test fails as the type test before it would. `setupName` returning
 # `undefined` in place of `null` finds no child, declaration, table or destructured prop either, so
 # its callers end in the same refusal.
+# fingerprint: 48c81883fba4491b
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.object.type === "Identifier" => true in if (n?.type === "MemberExpression" && n.object.type === "I … n.object.name === "$setup" || n.object.name === "_ctx")) {
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n?.type === "Identifier" => true in return n?.type === "Identifier" ? n.name : null;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: d.id.type === "Identifier" => true in for (const d of st.declarations) if (d.id.type === "Identifier" && d.id.name === name) return d;
@@ -1538,6 +1724,7 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.callee.type === "Iden
 # A callee that is not a name has no `name`. Vue writes `_createVNode(_resolveDynamicComponent(…))`
 # as the second argument of `_ssrRenderVNode` alone: a call of another name has no such argument,
 # and `dynamicOf` gives null for it at the next test.
+# fingerprint: 59d1b2e2c8266599
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: st?.type === "ExpressionStatement" => true in const c = st?.type === "ExpressionStatement" ? st.expression : null;
 packages/ferrovue/src/dynamic.ts: OptionalChaining: st?.type => st.type in const c = st?.type === "ExpressionStatement" ? st.expression : null;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: c.callee.type !== "Identifier" => false in if (c?.type !== "CallExpression" || c.callee.type !== "Identifier" || c.callee.name !== "_ssrRenderVNode") return null;
@@ -1547,6 +1734,7 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: c.callee.name !== "_ssr
 # sets and `loc` a source location of positions and names, so walking them finds no
 # `_ssrRenderVNode` and no picked node. An array walked by its entries visits the same items, and
 # no array is a picked node.
+# fingerprint: 126410267c765d7d
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: Array.isArray(x) => false in if (Array.isArray(x)) {
 packages/ferrovue/src/dynamic.ts: BlockStatement: { x.forEach(find); return; } => {} in if (Array.isArray(x)) {
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: key !== "loc" && key !== "__fv" => true in for (const [key, v] of Object.entries(x)) if (key !== "loc" && key !== "__fv") find(v);
@@ -1564,10 +1752,12 @@ packages/ferrovue/src/dynamic.ts: StringLiteral: "__fv" => "" in for (const [key
 
 # dynamic.ts, `expanded`: `find` walks each node's keys in the order babel sets them, which for the
 # statements and calls of Vue's SSR code is their order in the source, so `inner` is already sorted.
+# fingerprint: f8b0f161182432fb
 packages/ferrovue/src/dynamic.ts: MethodExpression: inner.sort((a, b) => a.start - b.start) => inner in inner.sort((a, b) => a.start - b.start);
 
 # dynamic.ts, `prepareDynamic`: `outletsOf` finds an outlet only at an `_ssrRenderSlot` call, so a
 # template without one gives none, and an empty set in `vnodeSlots` answers as no set does.
+# fingerprint: 7e79f6cfb0e8cbdd
 packages/ferrovue/src/dynamic.ts: StringLiteral: "_ssrRenderSlot" => "" in if (!p.picks.size && !p.code.includes("_ssrRenderSlot")) continue;
 
 # dynamic.ts, `propOf`, `tableOf`, `entry`, `pickOf` and `outletsOf`: a `null` or `undefined` key
@@ -1575,6 +1765,7 @@ packages/ferrovue/src/dynamic.ts: StringLiteral: "_ssrRenderSlot" => "" in if (!
 # `ctx.constDecls`, `children` and `byName` hold no such key; `s.components.has(undefined)` is
 # false; `s.comp.models` holds no key `null`; and `slotAsVnodes` of no child reads a `WeakMap` that
 # holds no `undefined`. Each function returns what the test returns.
+# fingerprint: 1501b33ce27812b6
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: name === null => false in return name === null ? null : (destructuredProp(s, name) ?? s.comp.models.get(name) ?? null);
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: name === null => false in if (name === null || s.locals.has(name)) return null;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: child !== undefined => true in if (child !== undefined && s.components.has(child)) {
@@ -1586,11 +1777,13 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: child !== undefined => 
 # dynamic.ts, `setupName`: Vue reads a setup binding by a computed key only as `$setup["Name"]`,
 # with a string literal; a template's own `$setup` or `_ctx` is no binding and is read as
 # `_ctx.$setup`.
+# fingerprint: 7bcb5c623736d7e4
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.property.type === "StringLiteral" => true in return n.computed ? (n.property.type === "StringLiteral" ? n.property.value : null) : n.property.name;
 
 # dynamic.ts, `propOf`: a member read without brackets names its property with an identifier in
 # Vue's code and in a setup's expressions; a private name `#x` is read only inside a class body,
 # which `computed` and `ref` bodies hold no member of.
+# fingerprint: 4161a42e4f7982df
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.property.type === "Identifier" => true in if (n?.type === "MemberExpression" && !n.computed && n.property.type === "Identifier") {
 
 # dynamic.ts, `setupName` and `propOf`: Vue writes `_ctx.` only before a name `<script setup>` does
@@ -1598,6 +1791,7 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.property.type === "Id
 # turns into `$props.x`, and every import, declaration and child is bound and read as `$setup.x`. The names left are those of `declare const`, which has no value, and of type
 # imports, which `tableOf` skips, so reading such a name as a setup name or not ends in the same
 # FV0418.
+# fingerprint: 657a8ae5fff16025
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.object.name === "_ctx" => false in if (n?.type === "MemberExpression" && n.object.type === "I … n.object.name === "$setup" || n.object.name === "_ctx")) {
 packages/ferrovue/src/dynamic.ts: StringLiteral: "_ctx" => "" in if (n?.type === "MemberExpression" && n.object.type === "I … n.object.name === "$setup" || n.object.name === "_ctx")) {
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: o.name === "_ctx" => false in if (o.type === "Identifier" && (o.name === "$props" || o.n … t && !s.locals.has(o.name)))) return own(n.property.name);
@@ -1607,15 +1801,18 @@ packages/ferrovue/src/dynamic.ts: StringLiteral: "_ctx" => "" in if (o.type === 
 # name, only for a prop. `templateAst` turns the second into the first, which `propOf` reads before
 # `pickOf` looks for a table, and a setup binding named `$props` is read as `$setup.$props`, so `$props` is
 # never the object of a table read.
+# fingerprint: ee61748c74ef2c3c
 packages/ferrovue/src/dynamic.ts: StringLiteral: "$props" => "" in if (n?.type === "MemberExpression" && !(n.object.type ===  … & ["$setup", "_ctx", "$props"].includes(n.object.name))) {
 
 # dynamic.ts, `destructuredProp`: FV0108 refuses a rest element in destructured props when the
 # component is read, so every property of the pattern is an `ObjectProperty`.
+# fingerprint: 57dd7b2a4a738ace
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: p.type !== "ObjectProperty" => false in if (p.type !== "ObjectProperty") continue;
 
 # dynamic.ts, `element`: `isHTMLTag` holds no name with a dash, so `camelize(tag)` is `tag` and each
 # of the first two equalities holds when the other does; `replace` without the `g` flag replaces the
 # first match of `/./` as of `/^./`, the first character.
+# fingerprint: 9d0acaba112723bd
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: self === tag => false in if (!isHTMLTag(tag) || RESERVED_TAGS.has(tag) || self ===  … === camelize(tag).replace(/^./, (c) => c.toUpperCase())) {
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: self === camelize(tag) => false in if (!isHTMLTag(tag) || RESERVED_TAGS.has(tag) || self ===  … === camelize(tag).replace(/^./, (c) => c.toUpperCase())) {
 packages/ferrovue/src/dynamic.ts: Regex: /^./ => /./ in if (!isHTMLTag(tag) || RESERVED_TAGS.has(tag) || self ===  … === camelize(tag).replace(/^./, (c) => c.toUpperCase())) {
@@ -1624,12 +1821,14 @@ packages/ferrovue/src/dynamic.ts: Regex: /^./ => /./ in if (!isHTMLTag(tag) || R
 # a table's value, or the prop a match reads. A node with no place in the component is the string
 # literal Vue writes for a static `is`, or a table's value in an imported file; the others are in
 # the component's script or a bound attribute, which `placeOf` locates.
+# fingerprint: 6ee69e50ea1127b9
 packages/ferrovue/src/dynamic.ts: OptionalChaining: n?.type => n.type in const at = placeOf(s.comp, n).line === undefined && n?.typ …  (isAttribute(s.comp, (value) => value === tag) ?? n) : n;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n?.type === "StringLiteral" => true in const at = placeOf(s.comp, n).line === undefined && n?.typ …  (isAttribute(s.comp, (value) => value === tag) ?? n) : n;
 
 # dynamic.ts, `fieldLiterals`: a prop's type holds the literals `typescript.ts` reads from a union,
 # strings for a string type and numbers for an integer type, and a union of both is no string type.
 # A type that is no string holds no string literal, and a string type's literals are all strings.
+# fingerprint: 2b35894217958794
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: (ty.k === "opt" ? ty.of : ty).k === "str" => true in return (ty.k === "opt" ? ty.of : ty).k === "str" && litera … => typeof l === "string") ? (literals as string[]) : null;
 packages/ferrovue/src/dynamic.ts: MethodExpression: literals.every((l) => typeof l === "string") => literals.some(l => typeof l === "string") in return (ty.k === "opt" ? ty.of : ty).k === "str" && litera … => typeof l === "string") ? (literals as string[]) : null;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: typeof l === "string" => true in return (ty.k === "opt" ? ty.of : ty).k === "str" && litera … => typeof l === "string") ? (literals as string[]) : null;
@@ -1637,19 +1836,23 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: typeof l === "string" =
 # dynamic.ts, `tableOf`: `exportedConst` reads `ctx.constDecls`, which holds `const` declarators and
 # `enum` declarations; an `enum` has no `init`, so `objectEntries` finds no object and `tableOf` returns `null` as the test
 # does.
+# fingerprint: 97bd59bbd655961d
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: d.node.type !== "VariableDeclarator" => false in if (!d || d.node.type !== "VariableDeclarator") return null;
 
 # dynamic.ts, `tableOf`: `ctx.constDecls` is filled only by `readTypeFile`, which sets `home.source`
 # first.
+# fingerprint: 7fa1ad0bb839836d
 packages/ferrovue/src/dynamic.ts: StringLiteral: "" => "Stryker was here!" in const body: N[] = parseJs(d.home.source ?? "", { sourceType: "module", plugins: ["typescript"] }).program.body;
 
 # dynamic.ts, `pickOf`: `renderPick`, `choicesOf` and `same` test a pick for `"one"` and `"if"`
 # alone, and read any other kind as a match.
+# fingerprint: ee270d305b0728c6
 packages/ferrovue/src/dynamic.ts: StringLiteral: "match" => "" in return { k: "match", on, arms: keys.map((key) => [key, { k: "one", choice: element(s, key, n) }]) };
 packages/ferrovue/src/dynamic.ts: StringLiteral: "match" => "" in return { k: "match", on, arms: keys.map((k) => [k, { k: "one", choice: entry(s, table, k, n) }]) };
 
 # dynamic.ts, `same` and `renderPick`: `pickOf` builds the arms of a match as `{ k: "one" }` each,
 # so the kind tests always pass.
+# fingerprint: e3a8ffe247b0d1a3
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: a.k === "one" && b.k === "one" => true in return a.k === "one" && b.k === "one" && JSON.stringify(a.choice) === JSON.stringify(b.choice);
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: a.k === "one" => true in return a.k === "one" && b.k === "one" && JSON.stringify(a.choice) === JSON.stringify(b.choice);
 packages/ferrovue/src/dynamic.ts: LogicalOperator: a.k === "one" && b.k === "one" => a.k === "one" || b.k === "one" in return a.k === "one" && b.k === "one" && JSON.stringify(a.choice) === JSON.stringify(b.choice);
@@ -1658,11 +1861,13 @@ packages/ferrovue/src/dynamic.ts: ConditionalExpression: arm.k === "one" => true
 
 # dynamic.ts, `ownScopeId`: the scoped-styles plugin, always registered, gives template options for
 # every component.
+# fingerprint: 36fdfd6b9cf17dbc
 packages/ferrovue/src/dynamic.ts: OptionalChaining: options?.scoped => options.scoped in return options?.scoped ? options.id : null;
 
 # dynamic.ts, `defaultSlot`, `renderChoice` and `outletsOf`: the slots argument Vue writes for
 # `_createVNode` and `_ssrRenderComponent` is always given (`null` when there are none), and a slots
 # object holds only `ObjectProperty`s with a key: `_createSlots`, the one other form, is a call.
+# fingerprint: d49102631ef637ce
 packages/ferrovue/src/dynamic.ts: OptionalChaining: p.key?.value => p.key.value in ? { ...d.slots, properties: d.slots.properties.filter((p: N) => ["_", ...takes].includes(p.key?.name ?? p.key?.value)) }
 packages/ferrovue/src/dynamic.ts: OptionalChaining: prop.key?.value => prop.key.value in const name = prop.key?.name ?? prop.key?.value;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: p.type === "ObjectProperty" => true in return slots.properties.find((p: N) => p.type === "ObjectP … (p.key.name ?? p.key.value) === "default")?.value ?? null;
@@ -1674,24 +1879,28 @@ packages/ferrovue/src/dynamic.ts: OptionalChaining: prop.key?.name => prop.key.n
 # `_ssrRenderVNode` in every slot function and in no other place, and `s.sid` is set only in a
 # slot's content (`renderChild`), so outside a slot it is `null`: a scope id the call does not pass
 # changes no output, and inside one the argument is always `_scopeId`.
+# fingerprint: 563b8eb94a20736d
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: d.sid?.type === "Identifier" && d.sid.name === "_scopeId" => true in const slotted = d.sid?.type === "Identifier" && d.sid.name === "_scopeId" ? s.sid : null;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: d.sid.name === "_scopeId" => true in const slotted = d.sid?.type === "Identifier" && d.sid.name === "_scopeId" ? s.sid : null;
 packages/ferrovue/src/dynamic.ts: ArrayDeclaration: [] => ["Stryker was here"] in const args = [target, d.props ?? { type: "NullLiteral", ...at }, slots, d.parent, ...(d.sid ? [d.sid] : [])];
 
 # dynamic.ts, `renderElement`: `isVoidTag` of the `{ code }` of a match is false, and `renderPick`
 # writes a match of tags only when no tag is void.
+# fingerprint: d964e7b7b626a72c
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: typeof tag === "string" => true in if (typeof tag === "string" && isVoidTag(tag)) return;
 
 # dynamic.ts, `renderChoice`: `renderChild` and the `component` hooks of the router and twins read
 # the target by its object's `name` and its property's `value`, never their types; the client-only
 # hook tests the object's type, for a `<ClientOnly>` local, which a `.vue` import a choice names
 # never is.
+# fingerprint: 76e1da44c23bebfd
 packages/ferrovue/src/dynamic.ts: StringLiteral: "Identifier" => "" in const target = { type: "MemberExpression", computed: true, … e: "StringLiteral", value: choice.local, ...at }, ...at };
 packages/ferrovue/src/dynamic.ts: StringLiteral: "StringLiteral" => "" in const target = { type: "MemberExpression", computed: true, … e: "StringLiteral", value: choice.local, ...at }, ...at };
 
 # dynamic.ts, `renderChoice` and `expanded`: Vue's compiler-ssr writes `_createVNode` with the
 # component, the props and the slots, each `null` when there are none, and `_ssrRenderVNode` with
 # `_parent`, so none of them is undefined.
+# fingerprint: 19f9653b8ec75595
 packages/ferrovue/src/dynamic.ts: ObjectLiteral: { type: "NullLiteral", ...at } => {} in : (d.slots ?? { type: "NullLiteral", ...at });
 packages/ferrovue/src/dynamic.ts: StringLiteral: "NullLiteral" => "" in : (d.slots ?? { type: "NullLiteral", ...at });
 packages/ferrovue/src/dynamic.ts: ObjectLiteral: { type: "NullLiteral", ...at } => {} in const args = [target, d.props ?? { type: "NullLiteral", ...at }, slots, d.parent, ...(d.sid ? [d.sid] : [])];
@@ -1701,11 +1910,13 @@ packages/ferrovue/src/dynamic.ts: OptionalChaining: d.slots?.type => d.slots.typ
 
 # dynamic.ts, `renderChoice`: `callWith` skips the `_` key of a slots object, so dropping it changes
 # nothing.
+# fingerprint: 86fd65a18a72fadd
 packages/ferrovue/src/dynamic.ts: StringLiteral: "_" => "" in ? { ...d.slots, properties: d.slots.properties.filter((p: N) => ["_", ...takes].includes(p.key?.name ?? p.key?.value)) }
 
 # dynamic.ts, `renderPick`: the value a match reads is a prop, through `$props.x`, `props.x` or a
 # destructured name, which `expr` reads as a field of `props` (or with `unwrap_or` of its default)
 # and never as a constant or a literal, so `known` gives `undefined` and the branch is never taken.
+# fingerprint: 0c3f821d31583eb4
 packages/ferrovue/src/dynamic.ts: BlockStatement: { const value = JSON.parse(v.code) as string; const arm =  …  ?? p.arms.at(-1)!; renderPick(s, e, arm[1], d); return; } => {} in if (v.ty.k === "str" && k !== undefined) {
 packages/ferrovue/src/dynamic.ts: LogicalOperator: p.arms.find(([key]) => key === value) ?? p.arms.at(-1)! => p.arms.find(([key]) => key === value) && p.arms.at(-1)! in const arm = p.arms.find(([key]) => key === value) ?? p.arms.at(-1)!;
 packages/ferrovue/src/dynamic.ts: ArrowFunction: ([key]) => key === value => () => undefined in const arm = p.arms.find(([key]) => key === value) ?? p.arms.at(-1)!;
@@ -1722,6 +1933,7 @@ packages/ferrovue/src/dynamic.ts: StringLiteral: "str" => "" in if (v.ty.k === "
 # dynamic.ts, `renderPick`: the keys of a match are every literal of the prop's type, which are the
 # literals of its enum, so `last` adds no pattern and writes what `pattern` writes; a prop typed by
 # one literal is a string, and its match has one group, which `renderPick` renders with no `match`.
+# fingerprint: 4eafa7988bf9c281
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: i === groups.length - 1 => true in const head = (keys: string[], i: number): string => (i === groups.length - 1 ? last(keys) : pattern(keys));
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: i === groups.length - 1 => false in const head = (keys: string[], i: number): string => (i === groups.length - 1 ? last(keys) : pattern(keys));
 packages/ferrovue/src/dynamic.ts: EqualityOperator: i === groups.length - 1 => i !== groups.length - 1 in const head = (keys: string[], i: number): string => (i === groups.length - 1 ? last(keys) : pattern(keys));
@@ -1729,34 +1941,41 @@ packages/ferrovue/src/dynamic.ts: ArithmeticOperator: groups.length - 1 => group
 
 # dynamic.ts, `refuseContentDirectives`: only an element node has a `tag`, and a component holding a
 # `<component :is>` has a template, which Vue parses into `templateAst`.
+# fingerprint: c15ccfe3d5c59fc5
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: n.type === 1 => true in if (n.type === 1 && n.tag === "component") {
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: comp.templateAst => true in if (comp.templateAst) visit(comp.templateAst);
 
 # dynamic.ts, `renderChoice`: a component is chosen only through a bound `:is` (a static `is` names
 # a tag, and FV0419 refuses one naming a component), whose expression the template's source map
 # places inside that directive, so `directiveOwner` finds its element.
+# fingerprint: 8fa934190f0594e0
 packages/ferrovue/src/dynamic.ts: ObjectLiteral: { loc: d.at.loc, __fv: d.at.__fv } => {} in const at = owner ? { loc: templateAt(owner).loc, __fv: "source" } : { loc: d.at.loc, __fv: d.at.__fv };
 
 # dynamic.ts, `templateAt`: `locate` reads a node's `loc` and `__fv`, never its `type`, and
 # `renderChoice` keeps only the `loc`.
+# fingerprint: 248f7682150b46c2
 packages/ferrovue/src/dynamic.ts: StringLiteral: "VueTemplate" => "" in return { type: "VueTemplate", loc: { start: { line: n.loc. … ine, column: n.loc.start.column - 1 } }, __fv: "source" };
 
 # dynamic.ts, `outletsOf`: a string among the outlets has no `vnode` and no `name`, so it adds no
 # slot name and matches no outlet in the checks for FV0919 and FV0920.
+# fingerprint: 9c51593fa545ffda
 packages/ferrovue/src/dynamic.ts: ArrayDeclaration: [] => ["Stryker was here"] in const outlets: Outlet[] = [];
 
 # dynamic.ts, `outletsOf`: the `_` key of a slots object holds a number (the slots' flags), in which
 # there is no outlet to walk.
+# fingerprint: d58790f75d03173c
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: name === "_" => false in const as = name === "_" ? null : mode(name);
 packages/ferrovue/src/dynamic.ts: StringLiteral: "_" => "" in const as = name === "_" ? null : mode(name);
 
 # dynamic.ts, `outletsOf`: walking an array by `Object.entries` visits its items in order, as the
 # loop does.
+# fingerprint: eaa322fe771a901b
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: Array.isArray(n) => false in if (Array.isArray(n)) {
 packages/ferrovue/src/dynamic.ts: BlockStatement: { for (const x of n) walk(x, vnode); return; } => {} in if (Array.isArray(n)) {
 
 # dynamic.ts, `outletsOf`: props are expressions of the template, `_attrs` or `_mergeProps` of them,
 # which never hold `_ssrRenderSlot` or a `<component :is>` statement.
+# fingerprint: 1a1264b033c21311
 packages/ferrovue/src/dynamic.ts: CallExpression: walk(d.props, vnode); => ; in walk(d.props, vnode);
 packages/ferrovue/src/dynamic.ts: CallExpression: walk(n.arguments[1], vnode); => ; in walk(n.arguments[1], vnode);
 
@@ -1764,16 +1983,19 @@ packages/ferrovue/src/dynamic.ts: CallExpression: walk(n.arguments[1], vnode); =
 # `byName.get(undefined)` finds no component and the mode still tests `"tag" in c`; an `undefined`
 # among `imports` names no component, so `prune`, the walk over `takes`, the order of output and
 # `stringInject` pass over it.
+# fingerprint: 5f9b2ddd2eadce1c
 packages/ferrovue/src/dynamic.ts: StringLiteral: "tag" => "" in const child = "tag" in c ? undefined : byName.get(c.child);
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: !("tag" in c) => true in for (const c of choices) if (!("tag" in c)) r.comp.imports.add(c.child);
 packages/ferrovue/src/dynamic.ts: StringLiteral: "tag" => "" in for (const c of choices) if (!("tag" in c)) r.comp.imports.add(c.child);
 
 # dynamic.ts, `outletsOf`: Vue writes `_ssrRenderSlot` with the slots and the slot's name as its
 # first two arguments, so the second is never undefined.
+# fingerprint: f50d992b8daf7a21
 packages/ferrovue/src/dynamic.ts: OptionalChaining: n.arguments[1]?.type => n.arguments[1].type in if (n.type === "CallExpression" && n.callee.type === "Iden … RenderSlot" && n.arguments[1]?.type === "StringLiteral") {
 
 # dynamic.ts, `outletsOf`: `loc`, `start`, `end` and `__fv` hold positions and an origin, never a
 # node, so walking them finds nothing.
+# fingerprint: 8f6b5e4f3a6e3d1f
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: key !== "loc" && key !== "start" && key !== "end" && key !== "__fv" => true in for (const [key, v] of Object.entries(n)) if (key !== "loc … start" && key !== "end" && key !== "__fv") walk(v, vnode);
 packages/ferrovue/src/dynamic.ts: LogicalOperator: key !== "loc" && key !== "start" && key !== "end" && key !== "__fv" => key !== "loc" && key !== "start" && key !== "end" || key !== "__fv" in for (const [key, v] of Object.entries(n)) if (key !== "loc … start" && key !== "end" && key !== "__fv") walk(v, vnode);
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: key !== "loc" && key !== "start" && key !== "end" => true in for (const [key, v] of Object.entries(n)) if (key !== "loc … start" && key !== "end" && key !== "__fv") walk(v, vnode);
@@ -1792,53 +2014,64 @@ packages/ferrovue/src/dynamic.ts: StringLiteral: "__fv" => "" in for (const [key
 # dynamic.ts, `expanded`: the text is parsed again by `flowOf` (scoped ids) and `attrsFlow` alone,
 # which read calls and names and no positions, and the statements parse alike with or without a
 # newline between them.
+# fingerprint: d6628570774e8c98
 packages/ferrovue/src/dynamic.ts: StringLiteral: "\n" => "" in .join("\n");
 
 # dynamic.ts, `expanded`: `find` collects the inner choices in source order, as Babel orders a
 # node's fields, and V8's sort keeps an array's order when the comparator says each later item
 # follows the one before it.
+# fingerprint: 7223d59baeaa3d0d
 packages/ferrovue/src/dynamic.ts: ArithmeticOperator: a.start - b.start => a.start + b.start in inner.sort((a, b) => a.start - b.start);
 packages/ferrovue/src/dynamic.ts: ArrowFunction: (a, b) => a.start - b.start => () => undefined in inner.sort((a, b) => a.start - b.start);
 
 # dynamic.ts, `expanded`: `text` reads what `find` collects only for a node that is not a choice
 # itself, and for a choice it returns the choice's calls first, so `find` stopping at the node it
 # starts from changes nothing.
+# fingerprint: 052aa6a343cb084a
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: x !== n => true in if (x !== n && p.picks.has(x)) {
 
 # dynamic.ts, `prepareDynamic`: walking an array by `Object.entries` visits its items in order, as
 # `forEach` does, and `dynamicOf` of an array is null.
+# fingerprint: 984e22d154516a2a
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: Array.isArray(n) => false in if (Array.isArray(n)) {
 packages/ferrovue/src/dynamic.ts: BlockStatement: { n.forEach(visit); return; } => {} in if (Array.isArray(n)) {
 
 # dynamic.ts, `prepareDynamic`: `outletsOf` records an outlet only at a `_ssrRenderSlot` call, so a
 # component whose code holds none has no outlets whether it is skipped or walked, and the empty set
 # walking it leaves in `vnodeSlots` answers `slotAsVnodes` as a missing one does.
+# fingerprint: e268d666ccf8169b
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: !p.picks.size && !p.code.includes("_ssrRenderSlot") => false in if (!p.picks.size && !p.code.includes("_ssrRenderSlot")) continue;
 packages/ferrovue/src/dynamic.ts: BooleanLiteral: !p.picks.size => p.picks.size in if (!p.picks.size && !p.code.includes("_ssrRenderSlot")) continue;
 
 # dynamic.ts, `prepareDynamic`: an error other than a `GenError` swallowed here comes again when the
 # component is generated, where `dynamicComponent` runs the same `pickOf` on the same node.
+# fingerprint: af894da7bc12ec20
 packages/ferrovue/src/dynamic.ts: BlockStatement: { if (!(e instanceof GenError)) throw e; } => {} in } catch (e) {
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: !(e instanceof GenError) => false in if (!(e instanceof GenError)) throw e;
 
 # borrows.ts, `bindsHeld` and `listHeld`: `.*` at the start matches from the text's first character, so the leftmost match starts there with `^` or without it.
+# fingerprint: e70452085feb6392
 packages/ferrovue/src/borrows.ts: Regex: /^(.*)\.as_(?:ref|deref)\(\)$/s => /(.*)\.as_(?:ref|deref)\(\)$/s in const place = /^(.*)\.as_(?:ref|deref)\(\)$/s.exec(option)?.[1];
 packages/ferrovue/src/borrows.ts: Regex: /^(.*)\.collect::<Vec<_>>\(\)$/s => /(.*)\.collect::<Vec<_>>\(\)$/s in const chain = /^(.*)\.collect::<Vec<_>>\(\)$/s.exec(init)?.[1];
 
 # borrows.ts, `borrowsHeld`: `root` gives a position past the chain's first character or -1, so a negative `at` never enters the loop and fails the end test, and 0 never occurs.
+# fingerprint: 54ca31cf425eafb2
 packages/ferrovue/src/borrows.ts: EqualityOperator: at >= 0 => at > 0 in while (at >= 0 && at < chain.length) {
 packages/ferrovue/src/borrows.ts: ConditionalExpression: at >= 0 => true in while (at >= 0 && at < chain.length) {
 
 # borrows.ts, `root`: `ctx.held` holds no entry for `undefined`, so the test of `local` changes nothing.
+# fingerprint: 6bd1155e845cb241
 packages/ferrovue/src/borrows.ts: ConditionalExpression: local !== undefined => true in if (local !== undefined && ctx.held.get(local) === "items" … th(KEPT, local.length)) return local.length + KEPT.length;
 
 # borrows.ts, `root`: a root of 1 in place of -1 starts the loop at the chain's second character, which is a letter of a place or `v::` of a call, never a `.` that starts a call, so the chain still fails.
+# fingerprint: b310b70b5e2bd96c
 packages/ferrovue/src/borrows.ts: UnaryOperator: -1 => +1 in if (place !== undefined) return chain.startsWith(".iter()", place.length) ? place.length + ".iter()".length : -1;
 packages/ferrovue/src/borrows.ts: UnaryOperator: -1 => +1 in if (end < 0) return -1;
 packages/ferrovue/src/borrows.ts: UnaryOperator: -1 => +1 in if (chain.startsWith(".into_iter()", end + 1)) return given.every(plainArg) ? end + 1 + ".into_iter()".length : -1;
 packages/ferrovue/src/borrows.ts: UnaryOperator: -1 => +1 in return given.length && borrowsHeld(given[0]!) && given.sli … y((a) => plainArg(a) || a.startsWith("|")) ? end + 1 : -1;
 
 # borrows.ts, `root`: `closing` fails only on a bracket or quote left open, and the brackets of an array or call it has closed hold none, so `splitArgs` never meets one, and a failed `closing` leaves no `.iter()` or `.into_iter()` at position 0 for the tests after it.
+# fingerprint: ca9a43056f9355fc
 packages/ferrovue/src/borrows.ts: ArrayDeclaration: [] => ["Stryker was here"] in const elems = end < 0 ? [] : splitArgs(chain.slice(1, end));
 packages/ferrovue/src/borrows.ts: ConditionalExpression: end < 0 => false in const elems = end < 0 ? [] : splitArgs(chain.slice(1, end));
 packages/ferrovue/src/borrows.ts: EqualityOperator: end < 0 => end <= 0 in const elems = end < 0 ? [] : splitArgs(chain.slice(1, end));
@@ -1848,42 +2081,51 @@ packages/ferrovue/src/borrows.ts: ArrayDeclaration: [] => ["Stryker was here"] i
 packages/ferrovue/src/borrows.ts: ConditionalExpression: i < 0 => false in if (i < 0) return [];
 
 # borrows.ts, `borrowedArg`: what `plainArg` accepts is a place, a whole literal or a number, which holds no bracket, so the call's `(` always closes at the last character.
+# fingerprint: 725d582a5b2ec1ee
 packages/ferrovue/src/borrows.ts: ConditionalExpression: closing(arg, BORROWED.length - 1) === arg.length - 1 => true in return arg.startsWith(BORROWED) && closing(arg, BORROWED.l … rg.length - 1 && plainArg(arg.slice(BORROWED.length, -1));
 
 # borrows.ts, `plainArg`: a bare place is never the argument of a call `root` reads: generated code hands the runtime `&place` or `&*place`, and a bare place as a list's item fails the `.iter()` the array test asks for.
+# fingerprint: 94eb0495834fe36e
 packages/ferrovue/src/borrows.ts: ConditionalExpression: place !== arg => true in if (place !== arg && heldPlace(place) === place) return true;
 
 # borrows.ts, `splitArgs`: past the text's end `ch` is `undefined`, which no test matches; no argument `plainArg` accepts holds a character literal, so one split apart still fails.
+# fingerprint: d28f9b077c60cfbe
 packages/ferrovue/src/borrows.ts: EqualityOperator: i < text.length => i <= text.length in for (let i = 0; i < text.length; i++) {
 packages/ferrovue/src/borrows.ts: ConditionalExpression: ch === "'" => false in if (ch === '"' || ch === "'") i = literalEnd(text, i);
 packages/ferrovue/src/borrows.ts: StringLiteral: "'" => "" in if (ch === '"' || ch === "'") i = literalEnd(text, i);
 
 # strings.ts, `unitCursor`: the code of a string the compiler writes ends in `&props.<path>` only when
 # it is that path: a string it builds is a `format!`, a call or a block, each ending in `)` or `}`.
+# fingerprint: d6526b871f3241c9
 packages/ferrovue/src/strings.ts: Regex: /^&props((?:\.[a-z_][a-z0-9_]*)+)$/ => /&props((?:\.[a-z_][a-z0-9_]*)+)$/ in const path = /^&props((?:\.[a-z_][a-z0-9_]*)+)$/.exec(strArg(target.code))?.[1];
 
 # flat.ts, `flattened`: only an identifier has a `name`, so `given.name === "undefined"` alone
 # tells `undefined` apart, and `given.name === "Infinity"` alone `Infinity`.
+# fingerprint: 0dd0a679fa794d41
 packages/ferrovue/src/flat.ts: ConditionalExpression: given.type === "Identifier" => true in if (given !== undefined && !(given.type === "Identifier" && given.name === "undefined")) {
 packages/ferrovue/src/flat.ts: ConditionalExpression: given.type === "Identifier" => true in depth = given.type === "NumericLiteral" ? Math.trunc(given …  "Infinity" && !s.locals.has("Infinity") ? Infinity : NaN;
 
 # flat.ts, `flattened` and `flatMapped`: every description `describeTy` gives an item that can
 # reach these messages starts with "a " or "an ", so the first match is at the start.
+# fingerprint: 3495d323058c85a4
 packages/ferrovue/src/flat.ts: Regex: /^an? / => /an? / in fail(comp, "FV0834", `\`.flat()\` makes a list of strings, … s are ${describeTy(innermost).replace(/^an? /, "")}s`, n);
 packages/ferrovue/src/flat.ts: Regex: /^an? / => /an? / in fail(comp, "FV0834", `\`.flatMap()\` makes a list of strin … describeTy(out.ty.of).replace(/^an? /, "")}s`}`, fn.body);
 
 # flat.ts, `flatMapped`: only an integer carries `f64`, and `RISKS_NEGATIVE_ZERO` does not match
 # the text `undefined`, so a value that is no integer, or has no `f64`, is never made a float.
+# fingerprint: 271822f54643e2c9
 packages/ferrovue/src/flat.ts: ConditionalExpression: out.ty.k === "int" => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/flat.ts: ConditionalExpression: out.ty.k === "int" && out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/flat.ts: ConditionalExpression: out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/flat.ts: LogicalOperator: out.ty.k === "int" && out.f64 !== undefined => out.ty.k === "int" || out.f64 !== undefined in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 
 # object-calls.ts, `objectCall`: a record's values are never records (FV0317), so no `of` is one.
+# fingerprint: 754db50573528a96
 packages/ferrovue/src/object-calls.ts: StringLiteral: "record" => "" in const values = of.k === "str" ? `.values().map(|v| ${COW}: … ord"].includes(of.k) ? ".values()" : ".values().copied()";
 
 # destructuring.ts, `entryPart`: only `bindEntry` calls it, with the pair of an `Object.entries()`,
 # and with the index of one of at most two parts, as it refuses a pattern of more first.
+# fingerprint: 3387d9845b119f99
 packages/ferrovue/src/destructuring.ts: ConditionalExpression: v.ty.k !== "entry" => false in if (v.ty.k !== "entry") throw new Error("a pair's part read from a value that is not a pair");
 packages/ferrovue/src/destructuring.ts: StringLiteral: "a pair's part read from a value that is not a pair" => "" in if (v.ty.k !== "entry") throw new Error("a pair's part read from a value that is not a pair");
 packages/ferrovue/src/destructuring.ts: ConditionalExpression: i !== 1 => false in if (i !== 1) return { code: "None", ty: UNDEF };
@@ -1892,29 +2134,35 @@ packages/ferrovue/src/destructuring.ts: StringLiteral: "None" => "" in if (i !==
 
 # destructuring.ts, `entryPart`: a pair is `lone` only when its record is, and a record is a prop,
 # whose keys and strings serde reads as whole UTF-8, never cut through a surrogate pair.
+# fingerprint: df77be93da16f180
 packages/ferrovue/src/destructuring.ts: ObjectLiteral: { lone: true as const } => {} in const lone = v.lone ? { lone: true as const } : {};
 
 # destructuring.ts, `tupleParts`: `lookupStruct` finds no struct for a type that is none, which has no name, and finds
 # one for every struct type the compiler made.
+# fingerprint: 4ea787fae81cba59
 packages/ferrovue/src/destructuring.ts: ConditionalExpression: ty.k !== "struct" => false in if (ty.k !== "struct") return null;
 packages/ferrovue/src/destructuring.ts: ConditionalExpression: st !== undefined => true in return st !== undefined && isTuple(st) ? st.fields.length : null;
 
 # list-calls.ts, `sameItem`: `meet` refuses only strings that may hold half a surrogate pair, or a
 # literal holding U+FFFD; no value of another type is `lone` or a string literal. `how` names the
 # test `meet` makes, and "equal" is the one it makes for any `how` it does not name.
+# fingerprint: e28ad306f610828a
 packages/ferrovue/src/list-calls.ts: ConditionalExpression: of.k === "str" => true in if (of.k === "str") meet(s.comp, target, x, `\`.${method}()\``, n, "equal");
 packages/ferrovue/src/list-calls.ts: StringLiteral: "equal" => "" in if (of.k === "str") meet(s.comp, target, x, `\`.${method}()\``, n, "equal");
 
 # list-calls.ts, `computedListMethod`: `listCall`, its one caller, has passed only a list.
+# fingerprint: ac19e3b92b85e40c
 packages/ferrovue/src/list-calls.ts: ConditionalExpression: target.ty.k !== "list" => false in if (target.ty.k !== "list") return null;
 
 # list-calls.ts, `computedListMethod`: a list may hold half a surrogate pair only when its items are
 # strings: a list of another type made from such strings is made anew, without `lone`.
+# fingerprint: 0e6db86e97c9eb73
 packages/ferrovue/src/list-calls.ts: ConditionalExpression: of.k === "str" => true in if (of.k === "str" && target.lone && (!parted || sep.lone) … V0706", lonely("`.join()` with no literal separator"), n);
 
 # reduce.ts, `reduced`: only an integer carries `f64`, and `RISKS_NEGATIVE_ZERO` does not match the
 # text `undefined`, so a value that is no integer, or has no `f64`, never makes the accumulator a
 # float, and a function that gives one never widens it.
+# fingerprint: 09ed1438512f600c
 packages/ferrovue/src/reduce.ts: ConditionalExpression: init.ty.k === "int" && init.f64 !== undefined => true in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
 packages/ferrovue/src/reduce.ts: LogicalOperator: init.ty.k === "int" && init.f64 !== undefined => init.ty.k === "int" || init.f64 !== undefined in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
 packages/ferrovue/src/reduce.ts: ConditionalExpression: init.ty.k === "int" => true in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
@@ -1926,25 +2174,30 @@ packages/ferrovue/src/reduce.ts: ConditionalExpression: out.f64 !== undefined =>
 
 # reduce.ts, `reduced`: a property `seen` never set reads as `undefined`, which is as false as
 # `false`.
+# fingerprint: 632ed65defbd7726
 packages/ferrovue/src/reduce.ts: ObjectLiteral: { wider: false, loner: false, wide: false } => {} in const seen = { wider: false, loner: false, wide: false };
 
 # reduce.ts, `reduced`: `ownedString` compares the accumulator's name with a value's code only to
 # take `&*acc` back as `acc`, and no initial value's code is `&*` and that name: an empty one, as
 # here, or any other.
+# fingerprint: 48fe4555dafa9a8f
 packages/ferrovue/src/reduce.ts: StringLiteral: "" => "Stryker was here!" in const start = accTy.k === "str" ? ownedString(init, "") : accTy.k === "float" ? bare(asF64(init)) : bare(init.code);
 
 # destructuring.ts, `bindEntry`: an object pattern of the key, part 0, is refused by the test of the
 # part's type as well, as the key is a string.
+# fingerprint: 01b4653502e252b0
 packages/ferrovue/src/destructuring.ts: ConditionalExpression: i !== 1 => false in if (x.type !== "ObjectPattern" || i !== 1 || (part.ty.k !== "struct" && part.ty.k !== "child")) refuse(x);
 
 # object-calls.ts, `objectCall`: the code of a list with no type is never written. Each method of a
 # list refuses one, `?:` gives it the type of its other branch as an empty slice of its own, and its
 # `.length` is the number 0.
+# fingerprint: fb0c5e413789dd5c
 packages/ferrovue/src/object-calls.ts: StringLiteral: "[]" => "" in return keys.length ? { code: `[${keys.map(rustStr).join(", …  keys) } } : { code: "[]", ty: { k: "list", of: UNDEF } };
 
 # calls.ts, `looseEqual`: Vue's `_ssrLooseEqual` always takes two arguments, so `args[1]` is never
 # absent; and the model of a `v-model` is a prop or state, never a string that may hold half of a
 # surrogate pair, so `meet` refuses nothing there whatever it names.
+# fingerprint: 9f88eb0124326a16
 packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in const written = args[1]?.type === "NullLiteral" ? "null" : … pe === "StringLiteral" ? (args[1].value as string) : null;
 packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in const written = args[1]?.type === "NullLiteral" ? "null" : … pe === "StringLiteral" ? (args[1].value as string) : null;
 packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in if (args[1]?.type === "NullLiteral" && a.ty.k === "str") return boolOf(binary(a.code, "==", '"null"'));
@@ -1955,12 +2208,14 @@ packages/ferrovue/src/calls.ts: StringLiteral: "equal" => "" in meet(s.comp, a, 
 # calls.ts, `includeBooleanAttr`: a known value is written from its `konst`, which gives the same
 # answer as `truthy` and as the string branch (`!!v || v === ""`), and the code of a known `true` is
 # never read.
+# fingerprint: fa7a05c3fe3fae65
 packages/ferrovue/src/calls.ts: ConditionalExpression: a.konst !== undefined => false in if (a.konst !== undefined) return a;
 packages/ferrovue/src/calls.ts: StringLiteral: "true" => "" in if (a.ty.k === "str" || a.ty.k === "html") return { code: "true", ty: BOOL, konst: true };
 
 # calls.ts, `memberCall` and `literalReceiverCall`: a receiver that is no identifier has no name a
 # static, setup or global call matches, so the named path also returns null; only `$setup.M`, a
 # member, holds a constant map in a template, and an array literal is a list or refused before.
+# fingerprint: b6964fb4e613a44c
 packages/ferrovue/src/calls.ts: ConditionalExpression: object.type === "Identifier" => true in const named = object.type === "Identifier" ? namedObjectCa … ect.name, method, args, n) : claim((p) => p.call?.(s, n));
 packages/ferrovue/src/calls.ts: ConditionalExpression: object.type === "Identifier" || object.type === "MemberExpression" => true in const map = object.type === "Identifier" || object.type === "MemberExpression" ? constOf(s, object) : null;
 packages/ferrovue/src/calls.ts: ConditionalExpression: object.type === "Identifier" => false in const map = object.type === "Identifier" || object.type === "MemberExpression" ? constOf(s, object) : null;
@@ -1970,6 +2225,7 @@ packages/ferrovue/src/calls.ts: ConditionalExpression: copy.ty.k === "list" => t
 
 # calls.ts, `builtin` and `isObjectCall`: `what` always opens with the global's name; every caller
 # passes a node that exists; and a callee's object that is no identifier has no name `Object`.
+# fingerprint: 8b8f43dfb07d835a
 packages/ferrovue/src/calls.ts: Regex: /^\w+/ => /\w+/ in const name = /^\w+/.exec(what)![0];
 packages/ferrovue/src/calls.ts: OptionalChaining: n?.type => n.type in n?.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed &&
 packages/ferrovue/src/calls.ts: ConditionalExpression: n.callee.object.type === "Identifier" => true in n.callee.object.type === "Identifier" && n.callee.object.name === "Object" && n.callee.property.name === method
@@ -1977,6 +2233,7 @@ packages/ferrovue/src/calls.ts: ConditionalExpression: n.callee.object.type === 
 # calls.ts, `setupCall`: Vue writes `_ctx.name()` only for a name no binding declares, and a prop is
 # declared by `defineProps`, so it writes `$props.name()`; `$setup.name()` names a setup binding, so
 # the test stops at its first part.
+# fingerprint: 51ae6f00b0175c2e
 packages/ferrovue/src/calls.ts: ConditionalExpression: of === "_ctx" => true in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
 packages/ferrovue/src/calls.ts: ConditionalExpression: of === "_ctx" && s.comp.props.fields.some((f) => f.js === method) => false in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
 packages/ferrovue/src/calls.ts: EqualityOperator: of === "_ctx" => of !== "_ctx" in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
@@ -1985,31 +2242,37 @@ packages/ferrovue/src/calls.ts: ConditionalExpression: f.js === method => false 
 packages/ferrovue/src/calls.ts: StringLiteral: "_ctx" => "" in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
 
 # numbers.ts, `isCast`: only an integer has an `f64`, so the kind is `int` whenever `f64` is set.
+# fingerprint: 19ba7fb4f1f3622e
 packages/ferrovue/src/numbers.ts: MethodExpression: v.code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`) => v.code.endsWith(`${REFUSALS}.keep(fv::render::try_int(`) in return v.ty.k === "int" && v.f64 !== undefined && (v.num = … code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`));
 packages/ferrovue/src/numbers.ts: ConditionalExpression: v.ty.k === "int" => true in return v.ty.k === "int" && v.f64 !== undefined && (v.num = … code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`));
 
 # numbers.ts, `floatLiteral` and `numberVal`: a number that is not finite and not `NaN` is never 0,
 # and no Rust constant is 0, so `>` and `>=` agree on it, and `<` and `<=`. `String(-0)` is `0`, so an
 # integer `-0` written as `0i64` or `-0i64` gives the same page.
+# fingerprint: b00b0f427dfdc434
 packages/ferrovue/src/numbers.ts: EqualityOperator: x > 0 => x >= 0 in if (!Number.isFinite(x)) return x > 0 ? "f64::INFINITY" : "f64::NEG_INFINITY";
 packages/ferrovue/src/numbers.ts: EqualityOperator: x < 0 => x <= 0 in if (constant !== undefined) return { code: x < 0 ? `-${constant}` : constant, ty: FLOAT, num: x };
 packages/ferrovue/src/numbers.ts: ConditionalExpression: x === 0 => false in return { code: `${x === 0 ? 0 : x}i64`, ty: INT, f64: floatLiteral(x), num: x };
 
 # numbers.ts, `arithmetic`: a bound that is `undefined` makes the sum `NaN`, which `<= 2 ** 53` is
 # never, so the two `!== undefined` checks change nothing.
+# fingerprint: 59d9d8d7d47cd1bb
 packages/ferrovue/src/numbers.ts: ConditionalExpression: ab !== undefined => true in if (int && (op === "+" || op === "-") && ab !== undefined && bb !== undefined && ab + bb <= 2 ** 53) {
 packages/ferrovue/src/numbers.ts: ConditionalExpression: bb !== undefined => true in if (int && (op === "+" || op === "-") && ab !== undefined && bb !== undefined && ab + bb <= 2 ** 53) {
 
 # numbers.ts, `negatedOrder`: only a binary expression has an operator `FLIPPED` holds.
+# fingerprint: 9450188fec4bd5ec
 packages/ferrovue/src/numbers.ts: LogicalOperator: n.type !== "BinaryExpression" || !(n.operator in FLIPPED) => n.type !== "BinaryExpression" && !(n.operator in FLIPPED) in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
 packages/ferrovue/src/numbers.ts: ConditionalExpression: n.type !== "BinaryExpression" => false in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
 
 # numbers.ts, `exactPower`: `|a| > 1` and `b > 53` give a power beyond 2⁵³, which the check after
 # the `BigInt` refuses too; the early return only spares computing it.
+# fingerprint: 146b1506bc72eb92
 packages/ferrovue/src/numbers.ts: ConditionalExpression: Math.abs(a) > 1 && b > 53 => false in if (Math.abs(a) > 1 && b > 53) return null;
 
 # globals.ts, `stringCall` and `encoded`: `formatted` of one string, or of one boolean, returns that
 # part as it is, and the name it is given is read only to join two parts.
+# fingerprint: c1581a8398d1a1c1
 packages/ferrovue/src/globals.ts: ConditionalExpression: a.ty.k === "bool" => false in if (a.ty.k === "bool") return { code: `if ${condition(a.code)} { "true" } else { "false" }`, ty: asciiTy() };
 packages/ferrovue/src/globals.ts: StringLiteral: "bool" => "" in if (a.ty.k === "bool") return { code: `if ${condition(a.code)} { "true" } else { "false" }`, ty: asciiTy() };
 packages/ferrovue/src/globals.ts: StringLiteral: "`String()`" => "" in return formatted(s.comp, [stringOf(s.comp, a, args[0], "`String()`", "FV0723")], n, "`String()`");
@@ -2017,17 +2280,21 @@ packages/ferrovue/src/globals.ts: ConditionalExpression: a.ty.k === "str" => fal
 packages/ferrovue/src/globals.ts: StringLiteral: "str" => "" in const text = a.ty.k === "str" ? a : formatted(s.comp, [stringOf(s.comp, a, args[0], name, "FV0723")], n, name);
 
 # globals.ts, `parsed`: a radix of 10 or 16 is a numeric literal's value; no other node has one.
+# fingerprint: 37d7147e8e84215f
 packages/ferrovue/src/globals.ts: ConditionalExpression: radix.type === "NumericLiteral" => true in if (radix && !(radix.type === "NumericLiteral" && (radix.value === 10 || radix.value === 16))) {
 
 # globals.ts, `jsonOf`: each translation of an item that ends in `(v)` is a path applied to `v` from
 # its start.
+# fingerprint: 64da601edff91982
 packages/ferrovue/src/globals.ts: Regex: /^([\w:]+)\(v\)$/ => /([\w:]+)\(v\)$/ in const f = /^([\w:]+)\(v\)$/.exec(each)?.[1];
 
 # globals.ts, `mathCall`: a call's arguments have no holes, and `Math.max()` and the others with no
 # argument find no translation in `numericMath` either, so the same refusal follows.
+# fingerprint: 774d9135544f9479
 packages/ferrovue/src/globals.ts: OptionalChaining: a?.type => a.type in if ((method === "max" || method === "min") && args.some((a … = "SpreadElement")) return spreadExtreme(s, method, args);
 packages/ferrovue/src/globals.ts: ConditionalExpression: vals.length > 0 => true in const done = vals.length > 0 && vals.every((v) => isNumber(v.ty)) ? numericMath(s, method, vals, n) : null;
 packages/ferrovue/src/globals.ts: EqualityOperator: vals.length > 0 => vals.length >= 0 in const done = vals.length > 0 && vals.every((v) => isNumber(v.ty)) ? numericMath(s, method, vals, n) : null;
 
 # globals.ts, `extreme`: it reaches `intFromF64` only when an item is a cast, so `find` finds one.
+# fingerprint: 5c151a33f52cca44
 packages/ferrovue/src/globals.ts: OptionalChaining: vals.find(isCast)?.at => vals.find(isCast).at in if (ints) return intFromF64(code, vals.find(isCast)?.at ?? refusalAt(s.comp, n));

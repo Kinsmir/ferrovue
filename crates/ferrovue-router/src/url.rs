@@ -90,7 +90,7 @@ pub(crate) fn split_url<'a>(
     let mut hash = "";
     if let Some(s) = search_pos {
         path = Some(&location[..s]);
-        let end = hash_pos.filter(|&h| h > 0).unwrap_or(location.len());
+        let end = hash_pos.unwrap_or(location.len());
         search = &location[s..end];
     }
     if let Some(h) = hash_pos {

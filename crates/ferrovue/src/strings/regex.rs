@@ -114,7 +114,8 @@ impl Parser<'_> {
             '0' if !self.peek().is_some_and(|u| (0x30..=0x39).contains(&u)) => 0,
             'x' => self.hex(2)?,
             'u' => self.hex(4)?,
-            'b' if in_class => 0x08,
+            // Only in a class: `Parser::parse` reads `\b` outside one as a boundary.
+            'b' => 0x08,
             '-' if in_class => unit,
             '^' | '$' | '\\' | '.' | '*' | '+' | '?' | '(' | ')' | '[' | ']' | '{' | '}' | '|'
             | '/' => unit,
