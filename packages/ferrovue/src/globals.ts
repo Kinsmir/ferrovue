@@ -13,9 +13,10 @@ import { describeTy, expr } from "./expr.ts";
 
 /** Translates a call of one of JavaScript's global functions, or returns null for one it does not know. */
 export function globalCall(s: Scope, name: string, args: N[], n: N, global: boolean): Val | null {
+  // A local or a binding of the script of the same name hides the global, as in JavaScript.
+  if (!global) return null;
   if (name === "Number" && args.length === 1) return numberOf(s, args, n);
   if ((name === "parseInt" && (args.length === 1 || args.length === 2)) || (name === "parseFloat" && args.length === 1)) return parsed(s, name, args);
-  if (!global) return null;
   switch (name) {
     case "String":
       return stringCall(s, args, n);

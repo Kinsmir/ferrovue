@@ -1863,3 +1863,83 @@ packages/ferrovue/src/borrows.ts: StringLiteral: "'" => "" in if (ch === '"' || 
 # strings.ts, `unitCursor`: the code of a string the compiler writes ends in `&props.<path>` only when
 # it is that path: a string it builds is a `format!`, a call or a block, each ending in `)` or `}`.
 packages/ferrovue/src/strings.ts: Regex: /^&props((?:\.[a-z_][a-z0-9_]*)+)$/ => /&props((?:\.[a-z_][a-z0-9_]*)+)$/ in const path = /^&props((?:\.[a-z_][a-z0-9_]*)+)$/.exec(strArg(target.code))?.[1];
+
+# flat.ts, `flattened`: only an identifier has a `name`, so `given.name === "undefined"` alone
+# tells `undefined` apart, and `given.name === "Infinity"` alone `Infinity`.
+packages/ferrovue/src/flat.ts: ConditionalExpression: given.type === "Identifier" => true in if (given !== undefined && !(given.type === "Identifier" && given.name === "undefined")) {
+packages/ferrovue/src/flat.ts: ConditionalExpression: given.type === "Identifier" => true in depth = given.type === "NumericLiteral" ? Math.trunc(given …  "Infinity" && !s.locals.has("Infinity") ? Infinity : NaN;
+
+# flat.ts, `flattened` and `flatMapped`: every description `describeTy` gives an item that can
+# reach these messages starts with "a " or "an ", so the first match is at the start.
+packages/ferrovue/src/flat.ts: Regex: /^an? / => /an? / in fail(comp, "FV0834", `\`.flat()\` makes a list of strings, … s are ${describeTy(innermost).replace(/^an? /, "")}s`, n);
+packages/ferrovue/src/flat.ts: Regex: /^an? / => /an? / in fail(comp, "FV0834", `\`.flatMap()\` makes a list of strin … describeTy(out.ty.of).replace(/^an? /, "")}s`}`, fn.body);
+
+# flat.ts, `flatMapped`: only an integer carries `f64`, and `RISKS_NEGATIVE_ZERO` does not match
+# the text `undefined`, so a value that is no integer, or has no `f64`, is never made a float.
+packages/ferrovue/src/flat.ts: ConditionalExpression: out.ty.k === "int" => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+packages/ferrovue/src/flat.ts: ConditionalExpression: out.ty.k === "int" && out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+packages/ferrovue/src/flat.ts: ConditionalExpression: out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+packages/ferrovue/src/flat.ts: LogicalOperator: out.ty.k === "int" && out.f64 !== undefined => out.ty.k === "int" || out.f64 !== undefined in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
+
+# object-calls.ts, `objectCall`: a record's values are never records (FV0317), so no `of` is one.
+packages/ferrovue/src/object-calls.ts: StringLiteral: "record" => "" in const values = of.k === "str" ? `.values().map(|v| ${COW}: … ord"].includes(of.k) ? ".values()" : ".values().copied()";
+
+# destructuring.ts, `entryPart`: only `bindEntry` calls it, with the pair of an `Object.entries()`,
+# and with the index of one of at most two parts, as it refuses a pattern of more first.
+packages/ferrovue/src/destructuring.ts: ConditionalExpression: v.ty.k !== "entry" => false in if (v.ty.k !== "entry") throw new Error("a pair's part read from a value that is not a pair");
+packages/ferrovue/src/destructuring.ts: StringLiteral: "a pair's part read from a value that is not a pair" => "" in if (v.ty.k !== "entry") throw new Error("a pair's part read from a value that is not a pair");
+packages/ferrovue/src/destructuring.ts: ConditionalExpression: i !== 1 => false in if (i !== 1) return { code: "None", ty: UNDEF };
+packages/ferrovue/src/destructuring.ts: ObjectLiteral: { code: "None", ty: UNDEF } => {} in if (i !== 1) return { code: "None", ty: UNDEF };
+packages/ferrovue/src/destructuring.ts: StringLiteral: "None" => "" in if (i !== 1) return { code: "None", ty: UNDEF };
+
+# destructuring.ts, `entryPart`: a pair is `lone` only when its record is, and a record is a prop,
+# whose keys and strings serde reads as whole UTF-8, never cut through a surrogate pair.
+packages/ferrovue/src/destructuring.ts: ObjectLiteral: { lone: true as const } => {} in const lone = v.lone ? { lone: true as const } : {};
+
+# destructuring.ts, `tupleParts`: `lookupStruct` finds no struct for a type that is none, which has no name, and finds
+# one for every struct type the compiler made.
+packages/ferrovue/src/destructuring.ts: ConditionalExpression: ty.k !== "struct" => false in if (ty.k !== "struct") return null;
+packages/ferrovue/src/destructuring.ts: ConditionalExpression: st !== undefined => true in return st !== undefined && isTuple(st) ? st.fields.length : null;
+
+# list-calls.ts, `sameItem`: `meet` refuses only strings that may hold half a surrogate pair, or a
+# literal holding U+FFFD; no value of another type is `lone` or a string literal. `how` names the
+# test `meet` makes, and "equal" is the one it makes for any `how` it does not name.
+packages/ferrovue/src/list-calls.ts: ConditionalExpression: of.k === "str" => true in if (of.k === "str") meet(s.comp, target, x, `\`.${method}()\``, n, "equal");
+packages/ferrovue/src/list-calls.ts: StringLiteral: "equal" => "" in if (of.k === "str") meet(s.comp, target, x, `\`.${method}()\``, n, "equal");
+
+# list-calls.ts, `computedListMethod`: `listCall`, its one caller, has passed only a list.
+packages/ferrovue/src/list-calls.ts: ConditionalExpression: target.ty.k !== "list" => false in if (target.ty.k !== "list") return null;
+
+# list-calls.ts, `computedListMethod`: a list may hold half a surrogate pair only when its items are
+# strings: a list of another type made from such strings is made anew, without `lone`.
+packages/ferrovue/src/list-calls.ts: ConditionalExpression: of.k === "str" => true in if (of.k === "str" && target.lone && (!parted || sep.lone) … V0706", lonely("`.join()` with no literal separator"), n);
+
+# reduce.ts, `reduced`: only an integer carries `f64`, and `RISKS_NEGATIVE_ZERO` does not match the
+# text `undefined`, so a value that is no integer, or has no `f64`, never makes the accumulator a
+# float, and a function that gives one never widens it.
+packages/ferrovue/src/reduce.ts: ConditionalExpression: init.ty.k === "int" && init.f64 !== undefined => true in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
+packages/ferrovue/src/reduce.ts: LogicalOperator: init.ty.k === "int" && init.f64 !== undefined => init.ty.k === "int" || init.f64 !== undefined in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
+packages/ferrovue/src/reduce.ts: ConditionalExpression: init.ty.k === "int" => true in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
+packages/ferrovue/src/reduce.ts: ConditionalExpression: init.f64 !== undefined => true in let accTy: Ty = init.ty.k === "int" && init.f64 !== undefi … VE_ZERO.test(init.f64) ? FLOAT : ({ k: init.ty.k } as Ty);
+packages/ferrovue/src/reduce.ts: ConditionalExpression: out.ty.k === "int" && out.f64 !== undefined => true in if (out.ty.k === "float" || (out.ty.k === "int" && out.f64 …  && RISKS_NEGATIVE_ZERO.test(out.f64))) seen.wider = true;
+packages/ferrovue/src/reduce.ts: LogicalOperator: out.ty.k === "int" && out.f64 !== undefined => out.ty.k === "int" || out.f64 !== undefined in if (out.ty.k === "float" || (out.ty.k === "int" && out.f64 …  && RISKS_NEGATIVE_ZERO.test(out.f64))) seen.wider = true;
+packages/ferrovue/src/reduce.ts: ConditionalExpression: out.ty.k === "int" => true in if (out.ty.k === "float" || (out.ty.k === "int" && out.f64 …  && RISKS_NEGATIVE_ZERO.test(out.f64))) seen.wider = true;
+packages/ferrovue/src/reduce.ts: ConditionalExpression: out.f64 !== undefined => true in if (out.ty.k === "float" || (out.ty.k === "int" && out.f64 …  && RISKS_NEGATIVE_ZERO.test(out.f64))) seen.wider = true;
+
+# reduce.ts, `reduced`: a property `seen` never set reads as `undefined`, which is as false as
+# `false`.
+packages/ferrovue/src/reduce.ts: ObjectLiteral: { wider: false, loner: false, wide: false } => {} in const seen = { wider: false, loner: false, wide: false };
+
+# reduce.ts, `reduced`: `ownedString` compares the accumulator's name with a value's code only to
+# take `&*acc` back as `acc`, and no initial value's code is `&*` and that name: an empty one, as
+# here, or any other.
+packages/ferrovue/src/reduce.ts: StringLiteral: "" => "Stryker was here!" in const start = accTy.k === "str" ? ownedString(init, "") : accTy.k === "float" ? bare(asF64(init)) : bare(init.code);
+
+# destructuring.ts, `bindEntry`: an object pattern of the key, part 0, is refused by the test of the
+# part's type as well, as the key is a string.
+packages/ferrovue/src/destructuring.ts: ConditionalExpression: i !== 1 => false in if (x.type !== "ObjectPattern" || i !== 1 || (part.ty.k !== "struct" && part.ty.k !== "child")) refuse(x);
+
+# object-calls.ts, `objectCall`: the code of a list with no type is never written. Each method of a
+# list refuses one, `?:` gives it the type of its other branch as an empty slice of its own, and its
+# `.length` is the number 0.
+packages/ferrovue/src/object-calls.ts: StringLiteral: "[]" => "" in return keys.length ? { code: `[${keys.map(rustStr).join(", …  keys) } } : { code: "[]", ty: { k: "list", of: UNDEF } };

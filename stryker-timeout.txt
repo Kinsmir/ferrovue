@@ -68,3 +68,23 @@ packages/ferrovue/src/reduce.ts: AssignmentOperator: ascii &&= !seen.wide => asc
 # flat.ts, `flattened`: an infinite loop on `.flat(Infinity)`. With the loop's body gone the item
 # type never steps inward, so a list of lists stays one and `level < Infinity` always holds.
 packages/ferrovue/src/flat.ts: BlockStatement: { const inner: Ty = of.of; it = `${it}.flat_map(|v| ${inne … v.iter()" : items({ code: "v", ty: of })})`; of = inner; } => {} in for (let level = 0; level < depth && of.k === "list"; level++) {
+
+# strings.ts, `yieldsCow`: an infinite loop over the `.unwrap_or(` of a code. `at` never falls below 0
+# when the search is for the empty string (`lastIndexOf("", 0)` is 0) or moves forward instead of
+# back (`lastIndexOf(x, at + 1)` finds `at` again), and with `at < 0` the loop runs while nothing is
+# found, each search from before 0 finding nothing again.
+packages/ferrovue/src/strings.ts: EqualityOperator: at >= 0 => at < 0 in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
+packages/ferrovue/src/strings.ts: StringLiteral: `${method}(` => `` in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
+packages/ferrovue/src/strings.ts: ArithmeticOperator: at - 1 => at + 1 in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
+
+# strings.ts, `coverage`: an infinite loop. `u` counts down from 0xd800, and is never above 0xdfff.
+packages/ferrovue/src/strings.ts: UpdateOperator: u++ => u-- in for (let u = 0xd800; u <= 0xdfff; u++) if (all.some(Boolea …  ranges.some(([lo, hi]) => lo <= u && u <= hi)) covered++;
+
+# strings.ts, `regexShape`: an infinite loop over the pattern. `at` stops advancing with the body of
+# the loop over the pattern or over a class gone (the class then never reaches its `]`), or moves
+# back over an escape, a quantifier `*`, `+` or `?`, or the `?` of a lazy one, which is read again.
+packages/ferrovue/src/strings.ts: UpdateOperator: at++ => at-- in const c = pattern[at++];
+packages/ferrovue/src/strings.ts: UpdateOperator: at++ => at-- in at++;
+packages/ferrovue/src/strings.ts: BlockStatement: { const c = pattern[at++]!; let zeroWidth = c === "^" || c … d, min: q?.[0] ?? 1, max: q?.[1] ?? 1, greedy: !lazy }); } => {} in while (at < pattern.length) {
+packages/ferrovue/src/strings.ts: BlockStatement: { const u = pattern[at++]; if (u === undefined) return { r … out of order" }; high = end; } ranges.push([low, high]); } => {} in for (;;) {
+packages/ferrovue/src/strings.ts: UpdateOperator: at++ => at-- in at++;
