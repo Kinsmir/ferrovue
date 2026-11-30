@@ -2,13 +2,15 @@
 # (TESTING.md, "Mutation testing"). One per line, as scripts/stryker-survivors.ts names it: the
 # file, the mutator, the text before and after, and the line the mutant starts on, without its
 # number. `pnpm mutants:ts` fails on a timeout not listed here or in stryker-equivalent.txt. Every
-# entry says why its loop never ends.
+# entry says why its loop never ends, and each block's fingerprint is that of the code it was checked
+# against (`pnpm mutants:fingerprints`).
 
 # template.ts, `asVnodes`: an infinite loop. `at` stops advancing through the text, or moves back
 # to where it was: with the loop's body gone, with the end of the text never taken when no `<` is
 # left (`lt` is -1, so `at` returns to 0), with a comment's end searched for before the comment,
 # with an empty tag taken at a `<` that starts none, and with `at` moved back past a tag, an
 # attribute or a character.
+# fingerprint: df209bc91038472c
 packages/ferrovue/src/template.ts: BlockStatement: { const tag = ctx.vnodeTag; if (tag === null) { const lt = … at] === ">") ctx.vnodeTag = null; out += text[at]; at++; } => {} in while (at < text.length) {
 packages/ferrovue/src/template.ts: ConditionalExpression: lt < 0 => false in if (lt < 0) {
 packages/ferrovue/src/template.ts: EqualityOperator: lt < 0 => lt >= 0 in if (lt < 0) {
@@ -23,6 +25,7 @@ packages/ferrovue/src/template.ts: UpdateOperator: at++ => at-- in at++;
 # repeats while a pass adds one, and a pass then always reports a change: with its body gone or
 # `changed` never cleared, with a slot added again whether or not the set holds it, and with the
 # set it added to dropped before the next pass.
+# fingerprint: 1caae1f32ed7d887
 packages/ferrovue/src/dynamic.ts: BlockStatement: { changed = false; for (const p of prepared) { if (!p.pick … ame); changed = true; } } vnodeSlots.set(p.comp, set); } } => {} in for (let changed = true; changed; ) {
 packages/ferrovue/src/dynamic.ts: BooleanLiteral: false => true in changed = false;
 packages/ferrovue/src/dynamic.ts: ConditionalExpression: o.vnode && !set.has(o.name) => true in if (o.vnode && !set.has(o.name)) {
@@ -32,16 +35,19 @@ packages/ferrovue/src/dynamic.ts: CallExpression: vnodeSlots.set(p.comp, set); =
 
 # members.ts, `optionalChain`: an infinite loop. With the loop's body gone, `link` never moves
 # along the chain to its optional link.
+# fingerprint: 4e50998f690c4f16
 packages/ferrovue/src/members.ts: BlockStatement: { link = link.type === "OptionalCallExpression" ? link.cal … this optional chain is not supported ${placeIn(s)}`, n); } => {} in while (!link.optional) {
 
 # members.ts, `computedLength`: an infinite loop. The search for the `.map(` the length is taken
 # before stops advancing: with -1 from `indexOf` kept in the loop (`||` and `true`, which start
 # again from the first `.map(`), and with the next search starting before the match it just found.
+# fingerprint: 13b3b8cc25793b3f
 packages/ferrovue/src/members.ts: LogicalOperator: at > 0 && !enclosed(iter.slice(at + 4)) => at > 0 || !enclosed(iter.slice(at + 4)) in while (at > 0 && !enclosed(iter.slice(at + 4))) at = iter.indexOf(".map(", at + 1);
 packages/ferrovue/src/members.ts: ConditionalExpression: at > 0 => true in while (at > 0 && !enclosed(iter.slice(at + 4))) at = iter.indexOf(".map(", at + 1);
 packages/ferrovue/src/members.ts: ArithmeticOperator: at + 1 => at - 1 in while (at > 0 && !enclosed(iter.slice(at + 4))) at = iter.indexOf(".map(", at + 1);
 
 # borrows.ts, `refsHeld` and `borrowsHeld`: an infinite loop. `at` stops advancing with the loop's body gone, moves back with the call's length taken away, and matches an adapter later in the chain from a position before it, which `closing` sends back to where it was.
+# fingerprint: 0b6563bc6894802b
 packages/ferrovue/src/borrows.ts: BlockStatement: { const call = /^\.(filter|take|skip|rev|take_while|skip_w … false; at = closing(chain, at + call[0].length - 1) + 1; } => {} in while (at < chain.length) {
 packages/ferrovue/src/borrows.ts: Regex: /^\.(filter|take|skip|rev|take_while|skip_while)\(/ => /\.(filter|take|skip|rev|take_while|skip_while)\(/ in const call = /^\.(filter|take|skip|rev|take_while|skip_while)\(/.exec(chain.slice(at));
 packages/ferrovue/src/borrows.ts: ArithmeticOperator: at + call[0].length => at - call[0].length in at = closing(chain, at + call[0].length - 1) + 1;
@@ -52,6 +58,7 @@ packages/ferrovue/src/borrows.ts: ArithmeticOperator: at + call[0].length => at 
 # one pass needs no change goes round again forever: with its body gone, with a `seen` flag set
 # from the start or on every pass (`true`, `||`), with a widening test always taken, and with
 # `lone` or `ascii` never taking the change the pass asked for (`&&=`, `||=`, `seen.wide`).
+# fingerprint: 0b7922f674d9a288
 packages/ferrovue/src/reduce.ts: BlockStatement: { const mark = ctx.narrowCount; const acc = fresh("acc", j …  ? { lone } : {}) }; return { code: folded, ty: accTy }; } => {} in for (;;) {
 packages/ferrovue/src/reduce.ts: BooleanLiteral: false => true in const seen = { wider: false, loner: false, wide: false };
 packages/ferrovue/src/reduce.ts: BooleanLiteral: false => true in const seen = { wider: false, loner: false, wide: false };
@@ -67,22 +74,26 @@ packages/ferrovue/src/reduce.ts: AssignmentOperator: ascii &&= !seen.wide => asc
 
 # flat.ts, `flattened`: an infinite loop on `.flat(Infinity)`. With the loop's body gone the item
 # type never steps inward, so a list of lists stays one and `level < Infinity` always holds.
+# fingerprint: 4bc45dd95f8239b6
 packages/ferrovue/src/flat.ts: BlockStatement: { const inner: Ty = of.of; it = `${it}.flat_map(|v| ${inne … v.iter()" : items({ code: "v", ty: of })})`; of = inner; } => {} in for (let level = 0; level < depth && of.k === "list"; level++) {
 
 # strings.ts, `yieldsCow`: an infinite loop over the `.unwrap_or(` of a code. `at` never falls below 0
 # when the search is for the empty string (`lastIndexOf("", 0)` is 0) or moves forward instead of
 # back (`lastIndexOf(x, at + 1)` finds `at` again), and with `at < 0` the loop runs while nothing is
 # found, each search from before 0 finding nothing again.
+# fingerprint: c02e37eba2dcea08
 packages/ferrovue/src/strings.ts: EqualityOperator: at >= 0 => at < 0 in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
 packages/ferrovue/src/strings.ts: StringLiteral: `${method}(` => `` in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
 packages/ferrovue/src/strings.ts: ArithmeticOperator: at - 1 => at + 1 in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
 
 # strings.ts, `coverage`: an infinite loop. `u` counts down from 0xd800, and is never above 0xdfff.
+# fingerprint: b1d40b4b89ac5db4
 packages/ferrovue/src/strings.ts: UpdateOperator: u++ => u-- in for (let u = 0xd800; u <= 0xdfff; u++) if (all.some(Boolea …  ranges.some(([lo, hi]) => lo <= u && u <= hi)) covered++;
 
 # strings.ts, `regexShape`: an infinite loop over the pattern. `at` stops advancing with the body of
 # the loop over the pattern or over a class gone (the class then never reaches its `]`), or moves
 # back over an escape, a quantifier `*`, `+` or `?`, or the `?` of a lazy one, which is read again.
+# fingerprint: 2125e955bc8cab9e
 packages/ferrovue/src/strings.ts: UpdateOperator: at++ => at-- in const c = pattern[at++];
 packages/ferrovue/src/strings.ts: UpdateOperator: at++ => at-- in at++;
 packages/ferrovue/src/strings.ts: BlockStatement: { const c = pattern[at++]!; let zeroWidth = c === "^" || c … d, min: q?.[0] ?? 1, max: q?.[1] ?? 1, greedy: !lazy }); } => {} in while (at < pattern.length) {

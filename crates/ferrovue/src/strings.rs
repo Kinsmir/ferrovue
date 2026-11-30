@@ -524,7 +524,7 @@ pub fn js_last_index_of_from(s: &str, search: &str, position: f64) -> i64 {
     } else {
         to_integer(position)
     };
-    let start = pos.clamp(0.0, (len - searched) as f64) as usize;
+    let start = pos.clamp(0.0, len as f64) as usize;
     if search.is_empty() {
         return start as i64;
     }
@@ -937,9 +937,6 @@ pub fn try_repeat(s: &str, count: f64) -> Result<String, Refused> {
             ),
         ));
     }
-    if n == 0.0 || s.is_empty() {
-        return Ok(String::new());
-    }
     let units = length(s) as f64 * n;
     if units > MAX_STRING_LENGTH {
         return Err(too_long(units, "`.repeat()`"));
@@ -1206,8 +1203,8 @@ impl JsRegex {
     pub fn split(&self, s: &str, limit: Option<f64>) -> Vec<String> {
         let lim = match limit {
             None => u32::MAX as usize,
-            Some(l) if l.is_finite() => l.trunc().rem_euclid(4_294_967_296.0) as usize,
-            Some(_) => 0,
+            // An infinite or NaN limit gives NaN, which casts to 0, as `ToUint32` gives.
+            Some(l) => l.trunc().rem_euclid(4_294_967_296.0) as usize,
         };
         let text: Vec<u16> = s.encode_utf16().collect();
         let mut out = Vec::new();

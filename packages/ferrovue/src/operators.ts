@@ -78,8 +78,8 @@ function equality(s: Scope, n: N): Val {
   if (n.operator !== "===" && n.operator !== "!==" && !test) {
     const [a, b] = [expr(s, n.left), expr(s, n.right)];
     claim((p) => p.values?.refuseEquality?.(s, a, b, n));
+    fail(comp, "FV0619", `\`${n.operator}\`: \`==\` and \`!=\` compare with \`null\` or \`undefined\` only; use \`===\``, n);
   }
-  if (n.operator !== "===" && n.operator !== "!==" && !test) fail(comp, "FV0619", `\`${n.operator}\`: \`==\` and \`!=\` compare with \`null\` or \`undefined\` only; use \`===\``, n);
   const whole = claim((p) => p.equality?.(s, n));
   if (whole) return whole;
   const byNull = test ? nullTested(s, n, test) : null;

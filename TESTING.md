@@ -671,8 +671,11 @@ cargo mutants -F js_round               # only the mutants whose name matches
 
 A survivor is either a gap, closed by a test, or an **equivalent** mutant: a change that cannot
 alter what the function returns, such as `<` made `<=` where the two sides can never be equal.
-Each equivalent is listed in `.cargo/mutants-equivalent.txt`, without its line and column, under
-a comment saying why it changes nothing. Where the right answer is defined by JavaScript, Vue,
+Each equivalent is listed in `.cargo/mutants-equivalent.txt` under a comment saying why it changes
+nothing: cargo-mutants' name for it without the line and column, then `at line:` and the source line
+the mutant starts on, its spaces collapsed, as `scripts/mutants-keys.sh` writes it. The line tells two
+mutants of the same kind in one function apart, so a new survivor never passes under an entry
+written for another. Where the right answer is defined by JavaScript, Vue,
 vue-router or vue-i18n, the test that closes a gap takes it from them: a vector recorded with
 `pnpm vectors:record`, or a conformance fixture recorded with `pnpm conformance:record`.
 
@@ -754,6 +757,30 @@ as a module named after its modules (`attrs-template`, `constants`, `dynamic`, `
 
 TypeScript 7 has no JavaScript API, so `tsconfigFile` points Stryker's tsconfig rewriting at a
 file that does not exist, and the TypeScript checker is off: vitest strips the types anyway.
+
+### Keeping the lists honest
+
+An entry is only as good as its reason, and a reason is about the code as it was when someone wrote
+it. So every block of the four lists, a comment and the entries it explains, carries a
+`# fingerprint:` line: a hash of its entries and of the source of every function they are in (the
+function cargo-mutants names; for the compiler, the outermost function holding the entry's line, or
+its top-level statement). CI's **Mutant lists** job runs `pnpm mutants:fingerprints` on every pull
+request and fails when a fingerprint no longer matches, naming the block and the functions to read
+again, and when an entry names a mutant the code no longer has. That is how a change to a listed
+function brings its entries back for review within the pull request, not at the next weekly run.
+Once each entry of a block is checked again, and still changes nothing, record it:
+
+```sh
+cargo install cargo-mutants@27.1.0 --locked   # the version the workflows use, which lists the Rust mutants
+pnpm mutants:fingerprints                     # check, as CI does
+pnpm mutants:fingerprints --update            # write the fingerprints of the blocks as they are now
+```
+
+Before listing a mutant, prefer to remove it: a condition that a mutant can change without effect
+is often redundant (a bound already implied, a guard a later check repeats), and dropping it, or
+folding two tests of the same condition into one, leaves no mutant to list. Keep a redundant check
+only where it mirrors the upstream source the code ports (vue-router, unhead) or guards against
+something a caller could change.
 
 ## Performance budgets
 

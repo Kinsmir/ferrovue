@@ -262,10 +262,8 @@ impl Router {
         if b.ends_with('/') {
             b.pop();
         }
-        if let Some(i) = b.find('#')
-            && i > 0
-        {
-            b = b[i..].to_owned();
+        if let Some(i) = b.find('#') {
+            b.drain(..i);
         }
         self.base = b;
         self
@@ -295,9 +293,7 @@ impl Router {
         let search = location
             .find('?')
             .filter(|&s| hash_pos.is_none_or(|h| s < h))
-            .map_or("", |s| {
-                &location[s + 1..hash_pos.filter(|&h| h > 0).unwrap_or(location.len())]
-            });
+            .map_or("", |s| &location[s + 1..hash_pos.unwrap_or(location.len())]);
         Route {
             router: self,
             matched: self.matched(&path),

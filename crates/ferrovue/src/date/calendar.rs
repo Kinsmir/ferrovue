@@ -9,8 +9,11 @@ pub(super) fn v8_day(year: f64, month: f64, date: f64) -> f64 {
         return f64::NAN;
     }
     const DELTA: i64 = 399_999;
-    let days_before =
-        |y: i64| 365 * (y + DELTA) + (y + DELTA) / 4 - (y + DELTA) / 100 + (y + DELTA) / 400;
+    // Shifted by `DELTA` to a positive year, so that the divisions round down.
+    let days_before = |y: i64| {
+        let s = y + DELTA;
+        365 * y + s / 4 - s / 100 + s / 400
+    };
     let mut y = year as i64;
     let mut m = month as i64;
     y += m / 12;

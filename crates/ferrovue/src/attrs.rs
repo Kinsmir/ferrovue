@@ -159,7 +159,7 @@ impl<'a> Attr<'a> {
     fn strict_eq(&self, other: &Attr<'_>) -> bool {
         match (self, other) {
             (Attr::Undefined, Attr::Undefined) => true,
-            (a, b) if a.is_text() && b.is_text() => a.text() == b.text(),
+            (a, b) if a.is_text() => a.text() == b.text(),
             _ => false,
         }
     }

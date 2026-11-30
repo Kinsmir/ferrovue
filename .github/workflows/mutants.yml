@@ -38,7 +38,7 @@ jobs:
           cache-key: mutants
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: cargo-mutants
+          tool: cargo-mutants@27.1.0
       - name: Run cargo-mutants on this shard
         run: |
           cargo mutants -p ferrovue-core -p ferrovue-router -p ferrovue-i18n -p ferrovue --in-place --shard "$SHARD/$SHARDS" --sharding round-robin --timeout 90 --annotations none --cargo-arg="--config=target.'cfg(all())'.runner = ['prlimit', '--as=4294967296', '--']" || status=$?
@@ -46,7 +46,7 @@ jobs:
           touch mutants.out/shard-complete
       - name: Every surviving mutant is a known equivalent
         run: |
-          sed -E 's/^([^:]+):[0-9]+:[0-9]+: /\1: /' mutants.out/missed.txt | sort > "$RUNNER_TEMP/missed.txt"
+          scripts/mutants-keys.sh < mutants.out/missed.txt > "$RUNNER_TEMP/missed.txt"
           grep -v -e '^#' -e '^$' .cargo/mutants-equivalent.txt | sort > "$RUNNER_TEMP/known.txt"
           comm -23 "$RUNNER_TEMP/missed.txt" "$RUNNER_TEMP/known.txt" > "$RUNNER_TEMP/unexplained.txt"
           {
@@ -112,7 +112,7 @@ jobs:
       - name: Every missed and timed-out mutant is listed
         run: |
           shopt -s nullglob
-          reported() { cat /dev/null "$@" | sed -E 's/^([^:]+):[0-9]+:[0-9]+: /\1: /' | sort; }
+          reported() { cat /dev/null "$@" | scripts/mutants-keys.sh; }
           entries() { sed -e '/^#/d' -e '/^$/d' "$1" | sort; }
           section() {
             if [[ -s "$2" ]]; then

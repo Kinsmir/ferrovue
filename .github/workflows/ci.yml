@@ -252,6 +252,27 @@ jobs:
             if (advisories.some((advisory) => advisory.published)) process.exit(1);
           ' "$RUNNER_TEMP/audit.json"
 
+  mutant-lists:
+    name: Mutant lists
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.ts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/pnpm
+      - uses: $/.github/actions/rust
+        with:
+          cache-key: mutants
+          cache: "false"
+      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: cargo-mutants@27.1.0
+      - name: Every block of the mutant lists was checked against the code as it is
+        run: pnpm mutants:fingerprints
+
   rust:
     name: Rust (${{ matrix.toolchain }})
     needs: changes
@@ -532,7 +553,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [changes, typescript, typescript-os, checks, rust, docs-rs, examples, browser, perf]
+    needs: [changes, typescript, typescript-os, checks, mutant-lists, rust, docs-rs, examples, browser, perf]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
