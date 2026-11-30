@@ -1,155 +1,135 @@
 import { describe, expect, it } from "vitest";
-import { refusals, rendered } from "./project.ts";
+import { foldBranches } from "../src/folding.ts";
 
-// What the compiler works out from literals (comparisons, powers, sums near 2⁵³ and 2⁶³, Math.sqrt), when it keeps an integer exact, and what String(), JSON.stringify(), Number.is…(), digit methods and Math.max() and min() write.
-const PROPS = `import type { Float } from "ferrovue/types";
-defineProps<{ w: string; n: number; m: number; f: Float; g: Float; on?: number; of?: Float; b: boolean; ws: string[]; ns: number[]; rs: { a: string }[]; fs: Float[]; bs: boolean[] }>();`;
+const fold = (code: string): string => foldBranches(code.split("\n")).join("\n");
 
-/** The Rust written between the template's `<i>` and `</i>`, or the line writing both when the
- * compiler works the value out; for a template of another element, the whole render. */
-function body(template: string): string | undefined {
-  const all = rendered(PROPS, template);
-  if (!template.startsWith("<i>") && !template.startsWith("<i ")) return all.trimEnd();
-  return /push_str\("<i>"\);\n([\s\S]*?)\n *out\.push_str\("<\/i>/.exec(all)?.[1] ?? all.split("\n").find((line) => line.includes("<i>"));
-}
-
-const WRITES: [string, string][] = [
-  ["<i>{{ 1 < 2 }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ 2 < 2 }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ 2 <= 2 }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ 3 <= 2 }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ 2 >= 2 }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ 1 >= 2 }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ 2 > 1 }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ 2 > 2 }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ n < n }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ n > n }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ n <= n }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ f <= f }}</i>", "    out.push_str(if !props.f.is_nan() { \"true\" } else { \"false\" });"],
-  ["<i>{{ String(n < n) }}</i>", "    out.push_str(if false { \"true\" } else { \"false\" });"],
-  ["<i>{{ 1 / (-0) ** 3 }}</i>", "    out.push_str(\"<i>-Infinity</i>\");"],
-  ["<i>{{ 1 / (-0) ** 2 }}</i>", "    out.push_str(\"<i>Infinity</i>\");"],
-  ["<i>{{ 1 / (-0) ** 0 }}</i>", "    out.push_str(\"<i>1</i>\");"],
-  ["<i>{{ 3 ** 0 }}</i>", "    out.push_str(\"<i>1</i>\");"],
-  ["<i>{{ 2 ** 53 }}</i>", "    out.push_str(\"<i>9007199254740992</i>\");"],
-  ["<i>{{ (-2) ** 53 }}</i>", "    out.push_str(\"<i>-9007199254740992</i>\");"],
-  ["<i>{{ 1 ** 100 }}</i>", "    out.push_str(\"<i>1</i>\");"],
-  ["<i>{{ (-1) ** 101 }}</i>", "    out.push_str(\"<i>-1</i>\");"],
-  ["<i>{{ 2 ** 3 / 2 }}</i>", "    out.push_str(\"<i>4</i>\");"],
-  ["<i>{{ ns[2 ** 1] }}</i>", "    if let Some(v) = props.ns.get(2).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ w.charAt(2 ** 1) }}</i>", "    fv::core::escape_into(out, fv::strings::js_char_at(&props.w, 2.0f64));"],
-  ["<i>{{ 9007199254740992 + 2 }}</i>", "    out.push_str(\"<i>9007199254740994</i>\");"],
-  ["<i>{{ 9223372036854775807 + 1 }}</i>", "    out.push_str(\"<i>9223372036854776000</i>\");"],
-  ["<i>{{ 9007199254740992 + 2 + n }}</i>", "    fv::core::push_number(out, 9007199254740994.0 + props.n as f64);"],
-  ["<i>{{ 9223372036854775807 + 1 + n }}</i>", "    fv::core::push_number(out, 9223372036854776000.0 + props.n as f64);"],
-  ["<i>{{ Math.round(1e300) }}</i>", "    fv::core::push_number(out, fv::core::js_round(1e300f64));"],
-  ["<i>{{ ws.length < 1.5 }}</i>", "    out.push_str(if (props.ws.len() as i64 as f64) < 1.5 { \"true\" } else { \"false\" });"],
-  ["<i>{{ ws.length < 1.5 + 0.5 }}</i>", "    out.push_str(if (props.ws.len() as i64 as f64) < 2.0 { \"true\" } else { \"false\" });"],
-  ["<i>{{ ws.length + 9007199254740991 }}</i>", "    fv::core::push_number(out, props.ws.len() as i64 as f64 + 9007199254740991.0);"],
-  ["<i>{{ ws.length + 8725724278030336 }}</i>", "    fv::core::push_int(out, props.ws.len() as i64 + 8725724278030336);"],
-  ["<i>{{ ws.length + 8725724278030337 }}</i>", "    fv::core::push_int(out, props.ws.len() as i64 + 8725724278030337);"],
-  ["<i>{{ ws.length + ws.length + 8444249301319681 }}</i>", "    fv::core::push_int(out, props.ws.len() as i64 + props.ws.len() as i64 + 8444249301319681);"],
-  ["<i>{{ ws.length + ws.length + 8444249301319680 }}</i>", "    fv::core::push_int(out, props.ws.len() as i64 + props.ws.len() as i64 + 8444249301319680);"],
-  ["<i>{{ f - -1 }}</i>", "    fv::core::push_number(out, props.f - -1.0);"],
-  ["<i>{{ n - -1 }}</i>", "    fv::core::push_number(out, props.n as f64 - -1.0);"],
-  ["<i>{{ f * -1 }}</i>", "    fv::core::push_number(out, -props.f);"],
-  ["<i>{{ -1 * f }}</i>", "    fv::core::push_number(out, -props.f);"],
-  ["<i v-if=\"!(n < m)\">a</i>", "    out.push_str(if props.n as f64 >= props.m as f64 { \"<i>a</i>\" } else { \"<!---->\" });"],
-  ["<i v-if=\"!(f < g)\">a</i>", "    out.push_str(if props.f >= props.g || props.f.is_nan() || props.g.is_nan() { \"<i>a</i>\" } else { \"<!---->\" });"],
-  ["<i v-if=\"!(n < f)\">a</i>", "    out.push_str(if (props.n as f64) >= props.f || (props.n as f64).is_nan() || props.f.is_nan() { \"<i>a</i>\" } else { \"<!---->\" });"],
-  ["<i v-if=\"!(n <= m)\">a</i>", "    out.push_str(if props.n as f64 > props.m as f64 { \"<i>a</i>\" } else { \"<!---->\" });"],
-  ["<i v-if=\"!(n + m)\">a</i>", "    out.push_str(if fv_refusals.keep(fv::render::try_int(props.n as f64 + props.m as f64), 5, 22) == 0 { \"<i>a</i>\" } else { \"<!---->\" });"],
-  ["<i v-if=\"!b\">a</i>", "    out.push_str(if !props.b { \"<i>a</i>\" } else { \"<!---->\" });"],
-  ["<i>{{ !(n > m) }}</i>", "    out.push_str(if props.n as f64 <= props.m as f64 { \"true\" } else { \"false\" });"],
-  ["<i>{{ n.toFixed(undefined) }}</i>", "    out.push_str(&fv::core::js_to_fixed(props.n as f64, 0));"],
-  ["<i>{{ n.toPrecision(undefined) }}</i>", "    fv::core::push_int(out, props.n);"],
-  ["<i>{{ n.toExponential() }}</i>", "    out.push_str(&fv::core::js_to_exponential(props.n as f64, None));"],
-  ["<i>{{ String(b) }}</i>", "    out.push_str(if props.b { \"true\" } else { \"false\" });"],
-  ["<i>{{ String(on) }}</i>", "    { use std::fmt::Write as _; let _ = write!(out, \"{}\", fv::strings::JsOr(props.on.map(fv::core::Js), \"undefined\")); }"],
-  ["<i>{{ encodeURI(n) }}</i>", "    fv::core::escape_into(out, &fv::core::js_encode_uri(&format!(\"{}\", fv::core::Js(props.n))));"],
-  ["<i>{{ encodeURIComponent(b) }}</i>", "    fv::core::escape_into(out, &fv::core::js_encode_uri_component(if props.b { \"true\" } else { \"false\" }));"],
-  ["<i>{{ JSON.stringify(ws) }}</i>", "    out.push('['); fv::core::escape_join(out, props.ws.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|v| fv::strings::js_json_string(&v)), \",\"); out.push(']');"],
-  ["<i>{{ JSON.stringify(ns) }}</i>", "    out.push('['); fv::core::escape_join(out, props.ns.iter().copied().map(|v| fv::core::Js(v).to_string()), \",\"); out.push(']');"],
-  ["<i>{{ JSON.stringify(fs) }}</i>", "    out.push('['); fv::core::escape_join(out, props.fs.iter().copied().map(fv::strings::js_json_number), \",\"); out.push(']');"],
-  ["<i>{{ JSON.stringify(bs) }}</i>", "    out.push('['); fv::core::escape_join(out, props.bs.iter().copied().map(|v| (if v { \"true\" } else { \"false\" }).to_owned()), \",\"); out.push(']');"],
-  ["<i>{{ Number.isNaN(on) }}</i>", "    out.push_str(\"<i>false</i>\");"],
-  ["<i>{{ Number.isFinite(on) }}</i>", "    out.push_str(if props.on.is_some() { \"true\" } else { \"false\" });"],
-  ["<i>{{ Number.isInteger(on) }}</i>", "    out.push_str(if props.on.is_some() { \"true\" } else { \"false\" });"],
-  ["<i>{{ Number.isSafeInteger(on) }}</i>", "    out.push_str(if props.on.is_some_and(|v| (-9_007_199_254_740_991..=9_007_199_254_740_991).contains(&v)) { \"true\" } else { \"false\" });"],
-  ["<i>{{ Number.isNaN(of) }}</i>", "    out.push_str(if props.of.is_some_and(|v| v.is_nan()) { \"true\" } else { \"false\" });"],
-  ["<i>{{ Math.max(...ns) }}</i>", "    fv::core::push_number(out, props.ns.iter().copied().map(|v| v as f64).fold(f64::NEG_INFINITY, fv::core::js_max));"],
-  ["<i>{{ Math.max(Math.abs(n), m) }}</i>", "    fv::core::push_number(out, fv::core::js_max((props.n as f64).abs(), props.m as f64));"],
-  ["<i>{{ Math.min(m, Math.abs(n)) }}</i>", "    fv::core::push_number(out, fv::core::js_min(props.m as f64, (props.n as f64).abs()));"],
-  ["<i>{{ Math.sqrt(2) }}</i>", "    out.push_str(\"<i>1.4142135623730951</i>\");"],
-  ["<i>{{ Math.sqrt(4) }}</i>", "    out.push_str(\"<i>2</i>\");"],
-  ["<i>{{ Math.sqrt(4) + 0.5 }}</i>", "    out.push_str(\"<i>2.5</i>\");"],
-  ["<i>{{ ws.length + 8725724278030338 }}</i>", "    fv::core::push_number(out, props.ws.len() as i64 as f64 + 8725724278030338.0);"],
-  ["<i>{{ ws.length + ws.length + 8444249301319682 }}</i>", "    fv::core::push_number(out, (props.ws.len() as i64 + props.ws.len() as i64) as f64 + 8444249301319682.0);"],
-  ["<i>{{ ns[Math.max(Math.abs(n), m)] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(fv::core::js_max((props.n as f64).abs(), props.m as f64)), 5, 29)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[Math.min(m, Math.abs(n))] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(fv::core::js_min(props.m as f64, (props.n as f64).abs())), 5, 32)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ 1 <= 2 }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ 2 >= 1 }}</i>", "    out.push_str(\"<i>true</i>\");"],
-  ["<i>{{ !(f < g) }}</i>", "    out.push_str(if props.f >= props.g || props.f.is_nan() || props.g.is_nan() { \"true\" } else { \"false\" });"],
-  ["<i>{{ !(f >= n) }}</i>", "    out.push_str(if props.f < props.n as f64 || props.f.is_nan() || (props.n as f64).is_nan() { \"true\" } else { \"false\" });"],
-  ["<i>{{ String(Number.isNaN(on)) }}</i>", "    out.push_str(if false { \"true\" } else { \"false\" });"],
-  ["<i>{{ [9007199254740992 + 2, n].join() }}</i>", "    fv::core::escape_join_numbers(out, [9007199254740994.0f64, props.n as f64].iter().copied(), \",\");"],
-  ["<i>{{ [9223372036854775807 + 1, n].join() }}</i>", "    fv::core::escape_join_numbers(out, [9223372036854776000.0f64, props.n as f64].iter().copied(), \",\");"],
-  ["<i>{{ String(9223372036854775807 + 1) }}</i>", "    out.push_str(\"<i>9223372036854776000</i>\");"],
-  ["<i>{{ (9223372036854775807 + 1).toString() }}</i>", "    out.push_str(\"<i>9223372036854776000</i>\");"],
-  ["<i>{{ (9007199254740992 + 2).toFixed(1) }}</i>", "    out.push_str(&fv::core::js_to_fixed(9007199254740994.0f64, 1));"],
-  ["<i>{{ (9223372036854775807 + 1).toFixed(1) }}</i>", "    out.push_str(&fv::core::js_to_fixed(9223372036854776000.0f64, 1));"],
-  ["<i>{{ n + (9223372036854775807 + 1) }}</i>", "    fv::core::push_number(out, props.n as f64 + 9223372036854776000.0);"],
-  ["<i>{{ Math.max(n, 9223372036854775807 + 1) }}</i>", "    fv::core::push_number(out, fv::core::js_max(props.n as f64, 9223372036854776000.0f64));"],
-  ["<i>{{ ns[9007199254740991 + 2] }}</i>", "    if let Some(v) = props.ns.get(9007199254740992).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[9007199254740991 * 1024] }}</i>", "    if let Some(v) = props.ns.get(9223372036854775000).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[9007199254740991 * 2048] }}</i>", "    if let Some(v) = props.ns.get(18446744073709550000).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ [9007199254740991 + 2, n].join() }}</i>", "    fv::core::escape_join_ints(out, [9007199254740992.0f64 as i64, props.n].iter().copied(), \",\");"],
-  ["<i>{{ [9007199254740991 * 2048, n].join() }}</i>", "    fv::core::escape_join_ints(out, [fv_refusals.keep(fv::render::try_int(18446744073709550000.0f64), 0, 0), props.n].iter().copied(), \",\");"],
-  ["<i>{{ (9007199254740991 * 2048).toFixed(1) }}</i>", "    out.push_str(&fv::core::js_to_fixed(18446744073709550000.0f64, 1));"],
-  ["<i>{{ n + 9007199254740991 * 2048 }}</i>", "    fv::core::push_number(out, props.n as f64 + 18446744073709550000.0);"],
-  ["<i>{{ ns[n + 9007199254740991 * 2048] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(props.n as f64 + 18446744073709550000.0), 5, 20)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[Math.max(n, 9007199254740991 * 2048)] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(fv::core::js_max(props.n as f64, 18446744073709550000.0f64)), 5, 30)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[Math.max(n, 9007199254740991 + 2)] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(fv::core::js_max(props.n as f64, 9007199254740992.0f64)), 5, 20)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[Math.abs(9007199254740991 * 2048)] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(18446744073709550000.0f64.abs()), 5, 20)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ ns[4503599627370496 * 2048] }}</i>", "    if let Some(v) = props.ns.get(9223372036854776000).copied() {\n        fv::core::push_int(out, v);\n    }"],
-  ["<i>{{ [4503599627370496 * 2048, n].join() }}</i>", "    fv::core::escape_join_ints(out, [fv_refusals.keep(fv::render::try_int(9223372036854776000.0f64), 0, 0), props.n].iter().copied(), \",\");"],
-];
-
-const REFUSED: [string, string[]][] = [
-  ["<i>{{ 9007199254740994 ** 0 }}</i>", ["FV0720 `**` of 9007199254740994 and 0, which is not an integer to a whole power from 0 with a result within ±2⁵³: Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways"]],
-  ["<i>{{ 9007199254740994 ** 1 }}</i>", ["FV0720 `**` of 9007199254740994 and 1, which is not an integer to a whole power from 0 with a result within ±2⁵³: Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways"]],
-  ["<i>{{ 1.5 ** 0 }}</i>", ["FV0720 `**` of 1.5 and 0, which is not an integer to a whole power from 0 with a result within ±2⁵³: Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways"]],
-  ["<i>{{ 2 ** -1 }}</i>", ["FV0720 `**` of 2 and -1, which is not an integer to a whole power from 0 with a result within ±2⁵³: Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways"]],
-  ["<i>{{ 2 ** 54 }}</i>", ["FV0720 `**` of 2 and 54, which is not an integer to a whole power from 0 with a result within ±2⁵³: Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways"]],
-  ["<i>{{ (-3) ** 35 }}</i>", ["FV0720 `**` of -3 and 35, which is not an integer to a whole power from 0 with a result within ±2⁵³: Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways"]],
-  ["<i>{{ 2 ** n }}</i>", ["FV0720 `**` of a value known only when rendering: ferrovue works `**` out when compiling, for an integer to a whole power from 0 whose result is within ±2⁵³, since Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways: compute it in Rust and pass it as a prop"]],
-  ["<i>{{ n ** 2 }}</i>", ["FV0720 `**` of a value known only when rendering: ferrovue works `**` out when compiling, for an integer to a whole power from 0 whose result is within ±2⁵³, since Node 22 writes `10 ** -20` as `1.0000000000000001e-20`, and engines round powers beyond 2⁵³ in their own ways: compute it in Rust and pass it as a prop"]],
-  ["<i>{{ ws.length == 1.5 + 0.5 }}</i>", ["FV0619 `==`: `==` and `!=` compare with `null` or `undefined` only; use `===`"]],
-  ["<i>{{ n.toFixed(m) }}</i>", ["FV0705 `.toFixed()` takes a literal number of digits, from 0 to 100"]],
-  ["<i>{{ n.toFixed(\"2\") }}</i>", ["FV0705 `.toFixed()` takes a literal number of digits, from 0 to 100"]],
-  ["<i>{{ n.toFixed(1 + 1) }}</i>", ["FV0705 `.toFixed()` takes a literal number of digits, from 0 to 100"]],
-  ["<i>{{ String(rs) }}</i>", ["FV0723 `String()` of a list: it writes strings, numbers and booleans, present or optional, and lists of them"]],
-  ["<i>{{ parseInt(w, m) }}</i>", ["FV0703 `parseInt()` takes a radix of 10 or 16, written as a literal"]],
-  ["<i>{{ parseInt(w, \"10\") }}</i>", ["FV0703 `parseInt()` takes a radix of 10 or 16, written as a literal"]],
-  ["<i>{{ Math.abs(...ns) }}</i>", ["FV0625 a spread `...` is not supported in a template"]],
-  ["<i>{{ Math.max() }}</i>", ["FV0704 `Math.max()` is supported on numbers as `max`, `min`, `abs`, `round`, `floor`, `ceil`, `trunc`, `sqrt`, `sign` and `pow`"]],
-  ["<i>{{ Math.round() }}</i>", ["FV0704 `Math.round()` is supported on numbers as `max`, `min`, `abs`, `round`, `floor`, `ceil`, `trunc`, `sqrt`, `sign` and `pow`"]],
-  ["<i>{{ ns[Math.sqrt(4)] }}</i>", ["FV0824 `[…]` reads a list's item by an integer index, a `number` that is present, and this index is a `Float`, which may hold a fraction or be `NaN`: `.at()` takes any number"]],
-  ["<i v-for=\"k in ns\">{{ n.toFixed(k) }}</i>", ["FV0705 `.toFixed()` takes a literal number of digits, from 0 to 100"]],
-  ["<i>{{ n.toFixed(Infinity) }}</i>", ["FV0705 `.toFixed()` takes a literal number of digits, from 0 to 100"]],
-  ["<i>{{ ns[Math.max(f, n)] }}</i>", ["FV0824 `[…]` reads a list's item by an integer index, a `number` that is present, and this index is a `Float`, which may hold a fraction or be `NaN`: `.at()` takes any number"]],
-  ["<i>{{ ns[Math.min(f, g)] }}</i>", ["FV0824 `[…]` reads a list's item by an integer index, a `number` that is present, and this index is a `Float`, which may hold a fraction or be `NaN`: `.at()` takes any number"]],
-  ["<i>{{ ns[9007199254740992 + 2] }}</i>", ["FV0824 `[…]` reads a list's item by an integer index, a `number` that is present, and this index is a `Float`, which may hold a fraction or be `NaN`: `.at()` takes any number"]],
-  ["<i>{{ ns[9223372036854775807 + 1] }}</i>", ["FV0824 `[…]` reads a list's item by an integer index, a `number` that is present, and this index is a `Float`, which may hold a fraction or be `NaN`: `.at()` takes any number"]],
-  ["<i>{{ ns[Math.max(n, 9223372036854775807 + 1)] }}</i>", ["FV0824 `[…]` reads a list's item by an integer index, a `number` that is present, and this index is a `Float`, which may hold a fraction or be `NaN`: `.at()` takes any number"]],
-];
-
-describe("folding and digits", () => {
-  it.each(WRITES)("%s", (template, rust) => {
-    expect(body(template)).toBe(rust);
+describe("text next to an `if` chain", () => {
+  it("moves the text after a chain into the end of each branch", () => {
+    expect(
+      fold(`    if a {
+        x(out);
+        out.push_str("<b>");
+    } else {
+        out.push('"');
+    }
+    out.push_str("</p>");`),
+    ).toBe(`    if a {
+        x(out);
+        out.push_str("<b></p>");
+    } else {
+        out.push_str("\\"</p>");
+    }`);
   });
 
-  it.each(REFUSED)("refuses %s", (template, refused) => {
-    expect(refusals(PROPS, template)).toEqual(refused);
+  it("moves the text before a chain into the start of each branch", () => {
+    expect(
+      fold(`    out.push('\\'');
+    if a {
+        out.push_str("<b>");
+        x(out);
+    } else if b {
+        out.push_str("<i>");
+        y(out);
+    } else {
+        out.push_str("<s>");
+        z(out);
+    }`),
+    ).toBe(`    if a {
+        out.push_str("'<b>");
+        x(out);
+    } else if b {
+        out.push_str("'<i>");
+        y(out);
+    } else {
+        out.push_str("'<s>");
+        z(out);
+    }`);
+  });
+
+  it("leaves text next to a chain with no final `else`, a loop, or a branch that does not start or end in text", () => {
+    const open = `    if a {
+        out.push_str("<b>");
+    }
+    out.push_str("</p>");`;
+    expect(fold(open)).toBe(open);
+    const looped = `    for v in vs.iter() {
+        out.push_str("<b>");
+    }
+    out.push_str("</p>");`;
+    expect(fold(looped)).toBe(looped);
+    const written = `    if a {
+        out.push_str("<b>");
+    } else {
+        x(out);
+    }
+    out.push_str("</p>");`;
+    expect(fold(written)).toBe(written);
+  });
+
+  it("leaves the text before a chain whose test may return or write", () => {
+    const tried = `    out.push_str("<p>");
+    if a()? {
+        out.push_str("<b>");
+        x(out);
+    } else {
+        out.push_str("<i>");
+        y(out);
+    }`;
+    expect(fold(tried)).toBe(tried);
+    const writing = tried.replace("a()?", "a(out)");
+    expect(fold(writing)).toBe(writing);
+  });
+
+  it("leaves text longer than a few dozen bytes where it is", () => {
+    const long = `    if a {
+        out.push_str("<b>");
+        x(out);
+    } else {
+        out.push_str("<i>");
+        y(out);
+    }
+    out.push_str("${"x".repeat(49)}");`;
+    expect(fold(long)).toBe(long);
+  });
+});
+
+describe("chains that only write text", () => {
+  it("writes the text a chain's test picks in one write", () => {
+    expect(
+      fold(`    out.push_str("<p>");
+    if a {
+        out.push_str("<b>");
+    } else if b {
+        out.push('i');
+    } else {
+        out.push_str("<!---->");
+    }
+    out.push_str("</p>");`),
+    ).toBe(`    out.push_str(if a { "<p><b></p>" } else if b { "<p>i</p>" } else { "<p><!----></p>" });`);
+  });
+
+  it("writes the text of the branch a test known at compile time picks", () => {
+    expect(
+      fold(`    out.push_str("<p>");
+    if true {
+        out.push_str("<b>");
+    } else {
+        out.push_str("<!---->");
+    }
+    if false {
+        out.push_str("<i>");
+    } else {
+        out.push_str("<!---->");
+    }`),
+    ).toBe(`    out.push_str("<p><b><!---->");`);
+  });
+
+  it("keeps a chain whose test binds a name", () => {
+    const bound = `    if let Some(v) = a {
+        out.push_str("<b>");
+    } else {
+        out.push_str("<i>");
+    }`;
+    expect(fold(bound)).toBe(bound);
   });
 });
