@@ -227,6 +227,31 @@ const hand: HeadCase[] = [
   { defaults: false, calls: [{ head: { meta: [{ name: "a", content: "1" }, { name: "b", content: "2" }] } }, { head: { meta: [{ name: "c", content: "3" }] } }] },
   { defaults: false, calls: [{ head: { link: [["x", "y"]], htmlAttrs: [["z"]] } }] },
   { defaults: false, calls: [{ head: { bodyAttrs: { Foo: "x", "DATA-Y": "y" } } }] },
+  // unhead 3.5: `&` in the root attributes, ASCII-only lowering, HTML whitespace and nesting in
+  // `class` and `style`, a string `type` or `language` of a script, and a script an open comment
+  // holding `<script` would keep from closing.
+  { defaults: false, calls: [{ head: { htmlAttrs: { lang: "a&b &amp; &lt;", class: "x\ty\nz\u000cw\rv  u" }, bodyAttrs: { "data-q": "&", style: { top: 0, left: "0", right: false, bottom: "false" } } } }] },
+  { defaults: false, calls: [{ head: { bodyAttrs: { ÄRIA: "x", "Data-É": "y", ÉA: "z" }, htmlAttrs: { class: ["a", ["b", { c: true, d: 0 }], "e f"], style: ["a: 1", ["b: 2", { c: 3, d: 0 }]] } } }] },
+  { defaults: false, calls: [{ head: { script: [{ type: "true", innerHTML: "a" }, { language: "", innerHTML: "b" }, { type: true, innerHTML: "c" }, { charset: "true", innerHTML: "d" }] } }] },
+  {
+    defaults: false,
+    calls: [
+      {
+        head: {
+          script: [
+            { innerHTML: "<!--<script>", key: "a" },
+            { innerHTML: "<!-- --><!--<SCRIPT\n", key: "b" },
+            { innerHTML: "<!--<script--> x", key: "c" },
+            { innerHTML: "<!--<scripts>", key: "d" },
+            { innerHTML: "<!-- <script/>", key: "e" },
+            { innerHTML: "<!--</script><script>", key: "f" },
+            { textContent: "a<!--b<script\tc", key: "g" },
+          ],
+          noscript: [{ innerHTML: "<!--<script>" }],
+        },
+      },
+    ],
+  },
   { defaults: false, calls: [{ head: { title: { textContent: "t", Foo: "x", "": "e", "a b": "s", tagPosition: null } } }] },
   { defaults: false, calls: [{ head: { link: [{ "bad name": "x" }, { "": "y" }] } }] },
   {

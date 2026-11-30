@@ -76,7 +76,9 @@ fn escape_html_into(out: &mut String, s: &str) {
     out.push_str(&s[at..]);
 }
 
-pub(super) fn props_into(out: &mut String, props: &Props<'_>) {
+/// A tag's attributes, or with `root` those of `<html>` or `<body>`, whose values unhead 3.5 also
+/// writes each `&` of as `&amp;`.
+pub(super) fn props_into(out: &mut String, props: &Props<'_>, root: bool) {
     for (key, value) in &props.0 {
         if key.is_empty() || invalid_attr_name(key) {
             continue;
@@ -88,14 +90,14 @@ pub(super) fn props_into(out: &mut String, props: &Props<'_>) {
         out.push_str(key);
         match value {
             Prop::Value(v) if matches!(**v, HeadValue::Bool(true)) => continue,
-            Prop::Value(v) => quoted_into(out, &v.js_str()),
+            Prop::Value(v) => quoted_into(out, &v.js_str(), root),
             Prop::Class(classes) if key == "class" => {
                 out.push_str("=\"");
                 for (i, class) in classes.iter().enumerate() {
                     if i > 0 {
                         out.push(' ');
                     }
-                    quotes_escaped_into(out, class);
+                    quotes_escaped_into(out, class, root);
                 }
                 out.push('"');
             }
@@ -105,33 +107,61 @@ pub(super) fn props_into(out: &mut String, props: &Props<'_>) {
                     if i > 0 {
                         out.push(';');
                     }
-                    quotes_escaped_into(out, k);
+                    quotes_escaped_into(out, k, root);
                     out.push(':');
-                    quotes_escaped_into(out, v);
+                    quotes_escaped_into(out, v, root);
                 }
                 out.push('"');
             }
-            other => quoted_into(out, &other.js_str()),
+            other => quoted_into(out, &other.js_str(), root),
         }
     }
 }
 
-/// `="text"`, with each `"` in it written `&quot;`.
-fn quoted_into(out: &mut String, text: &str) {
+/// `="text"`, with each `"` in it written `&quot;`, and with `amp` each `&` written `&amp;`.
+fn quoted_into(out: &mut String, text: &str, amp: bool) {
     out.push_str("=\"");
-    quotes_escaped_into(out, text);
+    quotes_escaped_into(out, text, amp);
     out.push('"');
 }
 
-fn quotes_escaped_into(out: &mut String, text: &str) {
-    let mut parts = text.split('"');
-    if let Some(first) = parts.next() {
-        out.push_str(first);
+fn quotes_escaped_into(out: &mut String, text: &str, amp: bool) {
+    let mut at = 0;
+    for (i, b) in text.bytes().enumerate() {
+        let escaped = match b {
+            b'"' => "&quot;",
+            b'&' if amp => "&amp;",
+            _ => continue,
+        };
+        out.push_str(&text[at..i]);
+        out.push_str(escaped);
+        at = i + 1;
     }
-    for part in parts {
-        out.push_str("&quot;");
-        out.push_str(part);
+    out.push_str(&text[at..]);
+}
+
+/// Whether a script's content, as it is written, leaves its `</script>` to close it: unhead 3.5
+/// writes an empty script where an HTML comment opened after the last `-->` holds a `<script`,
+/// which would keep the parser in the script past its end tag.
+fn can_close_script(content: &str) -> bool {
+    if !content.contains("<!--") {
+        return true;
     }
+    let from = content.rfind("-->").map_or(0, |reset| reset + 3);
+    let Some(opener) = content[from..].find("<!--").map(|i| from + i) else {
+        return true;
+    };
+    !script_start(&content[opener + 4..])
+}
+
+/// Whether `text` holds `<script` followed by whitespace, `/` or `>`, in any case.
+fn script_start(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.windows(8).any(|w| {
+        w[0] == b'<'
+            && w[1..7].eq_ignore_ascii_case(b"script")
+            && matches!(w[7], b'\t' | b'\n' | b'\x0c' | b'\r' | b' ' | b'/' | b'>')
+    })
 }
 
 /// `content` with every `</tag`, in any case, written `<\/tag`.
@@ -157,7 +187,7 @@ fn replace_close_tag_into(out: &mut String, content: &str, tag: &str) {
 pub(super) fn tag_into(out: &mut String, tag: &Tag<'_>) {
     out.push('<');
     out.push_str(tag.tag);
-    props_into(out, &tag.props);
+    props_into(out, &tag.props, false);
     out.push('>');
     if SELF_CLOSING.contains(&tag.tag) {
         return;
@@ -172,6 +202,12 @@ pub(super) fn tag_into(out: &mut String, tag: &Tag<'_>) {
         };
         if tag.tag == "title" {
             escape_html_into(out, &content);
+        } else if tag.tag == "script" {
+            let mut written = String::new();
+            replace_close_tag_into(&mut written, &content, tag.tag);
+            if can_close_script(&written) {
+                out.push_str(&written);
+            }
         } else {
             replace_close_tag_into(out, &content, tag.tag);
         }
