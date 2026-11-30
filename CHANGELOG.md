@@ -10,6 +10,8 @@ for which constructs, so a project knows whether to record its fixtures again.
 
 ## [Unreleased]
 
+Rendered output: changes for CSS variables on the elements of a root `v-for`, `<template>`, `<KeepAlive>` or `<Teleport>`, a static `htmlFor`, `className`, `acceptCharset` or `httpEquiv`, a `'` in a `<RouterLink>`'s query, and in the head for a `&` in `htmlAttrs` or `bodyAttrs`, a `"_null"` SEO value, a script's string `type` or `language`, a script opening a comment that holds `<script`, and non-ASCII capitals in attribute names.
+
 ### Added
 
 - A `<!-- ferrovue-ignore FV0427 -->` comment between two elements marks the line break between them as a meant space, which FV0427 then does not warn of; a `ferrovue-ignore` comment that silences nothing warns (FV0430).
@@ -18,9 +20,12 @@ for which constructs, so a project knows whether to record its fixtures again.
 ### Changed
 
 - The `@unhead/vue` peer range moves to `~3.5.4`, and the head renders as unhead 3.5 renders it, with the fixtures recorded again. Rendered output changes in five places: `htmlAttrs` and `bodyAttrs` write each `&` as `&amp;`; a `useSeoMeta` value of the string `"_null"` is written, no longer dropped; a script's `type` or `language` of `"true"` or `""` keeps its value; a script whose content opens an HTML comment holding `<script` is written empty; and an attribute name keeps its non-ASCII capitals. `class` and `style` split at any HTML whitespace and read nested lists and objects, and a `style` object keeps a `0`.
+  [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html).
 - The npm package compiles with `@vue/compiler-sfc` 3.5.46, and the `vue` peer range moves to `~3.5.46` and `vue-router`'s to `~5.5.3`, with the fixtures recorded again from them. Rendered output changes in two places: a component with `v-bind()` in its `<style>` whose root holds a `v-for`, a `<template>`, `<KeepAlive>` or `<Teleport>` gives the custom properties to the elements inside, and a `<RouterLink>` writes a `'` in a query as `%27`. A static `htmlFor`, `className`, `acceptCharset` or `httpEquiv` attribute is written under its HTML name where Vue 3.5.46 writes it so.
+  [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html).
 - A `<RouterLink>` to `?a#b` keeps the current path, as vue-router 5.5 resolves it, on the server and in `linkRoutes`.
 - `linkRoutes` resolves as vue-router 5.5 does: a `null` param removes an optional param and keeps the current value of a required one, a `null` in a repeatable param's list reads as `"null"`, a route path whose repeatable param shares its segment with other text is refused, and a param followed by text and another param stops at that text.
+  [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html).
 - The compiler refuses a component, store, locale file, routes file or pages folder that leads out of the project's root through a symbolic link or a `../` path (FV1125), as its text would ship in the binary. The new `sharedDirectories` key lists the directories outside the root, such as a monorepo's shared locale files, that may still be read.
   [Files outside the project](https://docs.rs/ferrovue/latest/ferrovue/guide/security/index.html#files-outside-the-project).
 

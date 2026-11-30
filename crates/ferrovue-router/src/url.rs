@@ -174,30 +174,29 @@ pub(crate) fn decodes_to(raw: &str, here: &str) -> bool {
     raw == here && decode(raw) == raw
 }
 
+/// `text` with each `%XX` decoded, as `decodeURIComponent` decodes it, or `text` itself where it
+/// holds a `%` without two hex digits or decodes to invalid UTF-8. The loop walks `rest` down with
+/// `split_first`, so every turn shortens it: an index stepped with `+=` would let a mutant that
+/// stops it from advancing loop forever, growing `out` until the test either times out or runs out
+/// of memory, which cargo-mutants records differently from run to run (#408).
 pub(crate) fn decode(text: &str) -> String {
     if !text.contains('%') {
         return text.to_owned();
     }
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' {
-            let hex = |b: u8| (b as char).to_digit(16);
-            match (
-                bytes.get(i + 1).and_then(|&b| hex(b)),
-                bytes.get(i + 2).and_then(|&b| hex(b)),
-            ) {
-                (Some(hi), Some(lo)) => {
-                    out.push((hi * 16 + lo) as u8);
-                    i += 3;
-                    continue;
-                }
-                _ => return text.to_owned(),
-            }
+    let hex = |b: &u8| (*b as char).to_digit(16);
+    let mut out = Vec::with_capacity(text.len());
+    let mut rest = text.as_bytes();
+    while let Some((&byte, tail)) = rest.split_first() {
+        rest = tail;
+        if byte == b'%' {
+            let Some((hi, lo)) = tail.first().and_then(hex).zip(tail.get(1).and_then(hex)) else {
+                return text.to_owned();
+            };
+            out.push((hi * 16 + lo) as u8);
+            rest = &tail[2..];
+        } else {
+            out.push(byte);
         }
-        out.push(bytes[i]);
-        i += 1;
     }
     String::from_utf8(out).unwrap_or_else(|_| text.to_owned())
 }
