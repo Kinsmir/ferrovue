@@ -79,7 +79,9 @@ export function reduced(s: Scope, target: Val, method: string, args: N[], n: N):
     }
     const start = accTy.k === "str" ? ownedString(init, "") : accTy.k === "float" ? bare(asF64(init)) : bare(init.code);
     const reads = new RegExp(`\\b${acc}\\b`).test(closure);
-    const step = closure.replace(/^\|/, `|${reads ? acc : "_"}, `);
+    // `arrow` gives a function of the item alone as its path (`fv::core::js_round`), which a fold
+    // cannot take as its step: call it from a closure of the accumulator and the item.
+    const step = closure.startsWith("|") ? closure.replace(/^\|/, `|${reads ? acc : "_"}, `) : `|_, v| ${closure}(v)`;
     const from = method === "reduce" ? `${items(target)}${enumerate ? ".enumerate()" : ""}` : `${backwards(target)}${enumerate ? ".enumerate()" : ""}.rev()`;
     const folded = `fv::strings::js_reduce(${from}, ${start}, ${step})`;
     if (accTy.k === "str") return { code: `&*${folded}`, ty: strTy(ascii), ...(lone ? { lone } : {}) };
