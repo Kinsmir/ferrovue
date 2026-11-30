@@ -192,6 +192,14 @@ describe("values handed to a function or a prop", () => {
     });
   }
 
+  it("hands a function of two arguments each, in order", () => {
+    expect(render(`${h}defineProps<{ s: string; t: string }>();`, "<p>{{ h(s, t) }}</p>", { config: helper(["string", "string"]) })).toMatch(like("fv::core::escape_into(out, crate::h(&*props.s, &*props.t));"));
+  });
+
+  it("refuses a call with more arguments than the function takes", () => {
+    expect(refusals(`${h}defineProps<{ s: string }>();`, "<p>{{ h(s, s) }}</p>", { config: helper(["string"]) })).toEqual(["FV1101 `h` takes 1 argument(s)"]);
+  });
+
   it("refuses a value that may be `null` or `undefined` where a function takes a string", () => {
     expect(refusals(`${h}defineProps<{ k: "a" | "b" | "c" }>();\nconst T = { a: null, b: "B" };`, "<p>{{ h(T[k]) }}</p>", { config: helper(["string"]) })).toEqual([
       "FV0606 a value that may be `null` or `undefined` where the function takes a string, which Vue would hand it as it is: narrow it with `v-if` first",

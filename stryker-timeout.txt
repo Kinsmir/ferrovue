@@ -81,7 +81,11 @@ packages/ferrovue/src/flat.ts: BlockStatement: { const inner: Ty = of.of; it = `
 # when the search is for the empty string (`lastIndexOf("", 0)` is 0) or moves forward instead of
 # back (`lastIndexOf(x, at + 1)` finds `at` again), and with `at < 0` the loop runs while nothing is
 # found, each search from before 0 finding nothing again.
-# fingerprint: c02e37eba2dcea08
+# With `.unwrap_or` or `.unwrap_or_else` emptied, the search is for `(` alone, and a code that
+# opens with `(` is found at 0 again and again: `lastIndexOf("(", -1)` searches from 0.
+# fingerprint: 009c91de43d7723b
+packages/ferrovue/src/strings.ts: StringLiteral: ".unwrap_or" => "" in for (const method of [".unwrap_or", ".unwrap_or_else"]) {
+packages/ferrovue/src/strings.ts: StringLiteral: ".unwrap_or_else" => "" in for (const method of [".unwrap_or", ".unwrap_or_else"]) {
 packages/ferrovue/src/strings.ts: EqualityOperator: at >= 0 => at < 0 in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
 packages/ferrovue/src/strings.ts: StringLiteral: `${method}(` => `` in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {
 packages/ferrovue/src/strings.ts: ArithmeticOperator: at - 1 => at + 1 in for (let at = code.lastIndexOf(`${method}(`); at >= 0; at = code.lastIndexOf(`${method}(`, at - 1)) {

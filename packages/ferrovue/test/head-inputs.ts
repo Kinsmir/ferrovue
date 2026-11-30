@@ -248,6 +248,8 @@ const hand: HeadCase[] = [
             { textContent: "a<!--b<script\tc", key: "g" },
             // The comment `<!-->` closes as it opens, so the `<script>` after it is outside any comment.
             { innerHTML: "x<!--><script>", key: "h" },
+            // A comment opened two bytes after the last `-->` still holds the `<script>` after it.
+            { innerHTML: "-->  <!--<script>", key: "i" },
           ],
           noscript: [{ innerHTML: "<!--<script>" }],
         },
