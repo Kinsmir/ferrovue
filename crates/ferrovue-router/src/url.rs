@@ -43,7 +43,7 @@ pub(crate) fn encode_into(out: &mut String, text: &str, part: Part, escaped: boo
         let uri = ferrovue_core::kept_by_encode_uri(c) || matches!(c, '|' | '[' | ']');
         let keep = match (part, c) {
             (Part::Param, '#' | '?' | '/') => false,
-            (Part::QueryValue | Part::QueryKey, '+' | '#' | '&') => false,
+            (Part::QueryValue | Part::QueryKey, '+' | '#' | '&' | '\'') => false,
             (Part::QueryKey, '=') => false,
             (Part::QueryValue | Part::QueryKey, ' ') => {
                 out.push('+');
@@ -94,7 +94,7 @@ pub(crate) fn split_url<'a>(
         search = &location[s..end];
     }
     if let Some(h) = hash_pos {
-        path = Some(path.filter(|p| !p.is_empty()).unwrap_or(&location[..h]));
+        path = Some(path.unwrap_or(&location[..h]));
         hash = &location[h..];
     }
     (

@@ -6,14 +6,14 @@ packages:
 shellEmulator: true
 
 catalog:
-  vue: "3.5.45"
-  "@vue/compiler-sfc": "3.5.45"
-  "@vue/server-renderer": "3.5.45"
-  "@vue/shared": "3.5.45"
-  vue-router: "^5.4.0"
+  vue: "3.5.46"
+  "@vue/compiler-sfc": "3.5.46"
+  "@vue/server-renderer": "3.5.46"
+  "@vue/shared": "3.5.46"
+  vue-router: "^5.5.3"
   pinia: "^4.1.0"
-  vue-i18n: "11.4.18"
-  "@intlify/message-compiler": "11.4.18"
+  vue-i18n: "11.4.23"
+  "@intlify/message-compiler": "11.4.23"
   "@unhead/vue": "^3.4.3"
   "@types/node": "^26.6.6"
   "@vitejs/plugin-vue": "^6.0.11"

@@ -370,6 +370,7 @@ const RANKING: RouteEntry[][] = [
   ["/:p(.*)", "/x", "/x/:t(.*)*", "/x/:q(.*)"],
   ["/y/:r?", "/y/:s*", "/y"],
   [{ path: "/u/:id?", name: "u", children: [{ path: "", name: "u-home" }, { path: "e", name: "u-e" }] }, { path: "/u/:x*", name: "ux" }],
+  ["/:a-:b", "/:c.:d", "/v/:e@:f?", "/w/:g(\\d+)-:h", "/x/:i|:j", "/:k(.+)+", "/y/:l(.*)*"],
 ];
 
 const RANKED_AT = ["/b", "/x/", "/a/1/2", "/u/7/e", "/x", "/y"];
@@ -491,6 +492,24 @@ const Links = (tos: RouteLocationRaw[]): Component =>
         ]);
     },
   });
+
+it.each(["/:a+x", "/x:a+", "/:a*-b", "/v-:a*", "/:a(\\d+)+:b"])("refuses %s as vue-router does: a repeatable param alone in its segment", (path) => {
+  const navigate = (): void => {};
+  expect(() => linkRouter([path], { location: "/", navigate })).toThrow(/repeatable param "a" in ".*" is not alone in its segment|Invalid path/);
+  expect(() => linkRoutes([path], { location: "/", navigate })).toThrow(`Invalid path "${path}"`);
+});
+
+it("matches a param followed by text and another param, and a repeatable catch-all, as vue-router 5.5 does", () => {
+  const routes: RouteEntry[] = ["/:a-:b", "/:c.:d", "/w/:g(\\d+)-:h", "/v/:m-:n(\\d+)", "/:k(.+)+", "/y/:l(.*)*"];
+  const navigate = (): void => {};
+  const router = linkRouter(routes, { location: "/", navigate });
+  const links = linkRoutes(routes, { location: "/", navigate });
+  const at = ["/a-b-c", "/x.y.z", "/a-b.c", "/w/1-2-3", "/v/a-b-12", "/p/q/r", "/y/a/b", "/y", "/A-B"];
+  const got = at.map((path) => [links.resolve(path).name ?? links.resolve(path).matched.at(-1)?.path, links.resolve(path).params]);
+  expect(got).toEqual(at.map((path) => [router.resolve(path).name ?? router.resolve(path).matched.at(-1)?.path, router.resolve(path).params]));
+  expect(got[0]).toEqual(["/:a-:b", { a: "a", b: "b-c" }]);
+  expect(got[5]).toEqual(["/:k(.+)+", { k: ["p", "q", "r"] }]);
+});
 
 describe("against vue-router", () => {
   it(`resolves, renders and navigates as linkRouter does, for ${SETS} random route sets`, async () => {

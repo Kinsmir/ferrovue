@@ -17,6 +17,9 @@ for which constructs, so a project knows whether to record its fixtures again.
 
 ### Changed
 
+- The npm package compiles with `@vue/compiler-sfc` 3.5.46, and the `vue` peer range moves to `~3.5.46` and `vue-router`'s to `~5.5.3`, with the fixtures recorded again from them. Rendered output changes in two places: a component with `v-bind()` in its `<style>` whose root holds a `v-for`, a `<template>`, `<KeepAlive>` or `<Teleport>` gives the custom properties to the elements inside, and a `<RouterLink>` writes a `'` in a query as `%27`. A static `htmlFor`, `className`, `acceptCharset` or `httpEquiv` attribute is written under its HTML name where Vue 3.5.46 writes it so.
+- A `<RouterLink>` to `?a#b` keeps the current path, as vue-router 5.5 resolves it, on the server and in `linkRoutes`.
+- `linkRoutes` resolves as vue-router 5.5 does: a `null` param removes an optional param and keeps the current value of a required one, a `null` in a repeatable param's list reads as `"null"`, a route path whose repeatable param shares its segment with other text is refused, and a param followed by text and another param stops at that text.
 - The compiler refuses a component, store, locale file, routes file or pages folder that leads out of the project's root through a symbolic link or a `../` path (FV1125), as its text would ship in the binary. The new `sharedDirectories` key lists the directories outside the root, such as a monorepo's shared locale files, that may still be read.
   [Files outside the project](https://docs.rs/ferrovue/latest/ferrovue/guide/security/index.html#files-outside-the-project).
 

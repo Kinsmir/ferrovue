@@ -31,12 +31,6 @@ const PATCHED: Record<string, { browsers?: string[]; server: string; hydrated: s
       hydrated: '<b data-v-d62f6e13="" style="--d62f6e13-tone: &quot;&lt;/main&gt;&quot; &quot;&lt;i&gt;&quot; &amp;;">c</b>',
     },
   ],
-  "CssVarsPage/full.json": [
-    {
-      server: "<i>a</i><i>b</i>",
-      hydrated: '<i style="--d9e366c1-tone: maroon; --d9e366c1-size: 2;">a</i><i style="--d9e366c1-tone: maroon; --d9e366c1-size: 2;">b</i>',
-    },
-  ],
   "CheckboxValues/empty.json": [
     {
       server: `<form><input type="checkbox"><input type="checkbox" checked=""><input type="checkbox" checked=""></form>`,
