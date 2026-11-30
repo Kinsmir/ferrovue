@@ -246,6 +246,8 @@ const hand: HeadCase[] = [
             { innerHTML: "<!-- <script/>", key: "e" },
             { innerHTML: "<!--</script><script>", key: "f" },
             { textContent: "a<!--b<script\tc", key: "g" },
+            // The comment `<!-->` closes as it opens, so the `<script>` after it is outside any comment.
+            { innerHTML: "x<!--><script>", key: "h" },
           ],
           noscript: [{ innerHTML: "<!--<script>" }],
         },
