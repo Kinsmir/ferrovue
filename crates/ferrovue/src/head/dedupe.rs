@@ -244,7 +244,6 @@ fn merged<'a>(prev: Tag<'a>, mut next: Tag<'a>) -> Tag<'a> {
 
 fn same_key(a: &HeadValue, b: &HeadValue) -> bool {
     match (a, b) {
-        (HeadValue::Number(x), HeadValue::Number(y)) => x == y,
         (HeadValue::Array(_) | HeadValue::Object(_), _) => false,
         _ => a == b,
     }

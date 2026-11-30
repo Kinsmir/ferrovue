@@ -31,7 +31,8 @@
     "api:report": "node scripts/api-report.ts",
     "api:check": "node scripts/api-report.ts --check",
     "fuzz": "node packages/ferrovue/fuzz/run.ts",
-    "mutants:ts": "node scripts/stryker-run.ts"
+    "mutants:ts": "node scripts/stryker-run.ts",
+    "mutants:fingerprints": "node scripts/mutants-fingerprints.ts"
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.60.1",

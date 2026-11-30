@@ -74,10 +74,8 @@ pub(super) fn decimal_prefix(s: &str) -> Option<usize> {
     Some(i)
 }
 
+/// Rust's `f64` parse reads every literal JavaScript's `Number` does, `Infinity`, `+Infinity` and
+/// `-Infinity` included.
 pub(super) fn decimal_value(literal: &str) -> f64 {
-    match literal {
-        "Infinity" | "+Infinity" => f64::INFINITY,
-        "-Infinity" => f64::NEG_INFINITY,
-        _ => literal.parse().expect("a decimal literal"),
-    }
+    literal.parse().expect("a decimal literal")
 }

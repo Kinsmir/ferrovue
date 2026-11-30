@@ -172,9 +172,6 @@ function contextMember(s: Scope, n: N, prop: string): Val {
   if (v) return v;
   if (prop === s.propsIdent) return { code: "props", ty: { k: "struct", name: "Props" } };
   if (s.clientOnly.has(prop)) return refuseClientOnly(s, prop, n);
-  if (n.object.name === "_ctx" && comp.props.fields.some((f) => f.js === prop)) {
-    return fieldVal(comp, "props", { k: "struct", name: "Props" }, prop, n);
-  }
   return refuseUnavailable(s, prop, n);
 }
 
