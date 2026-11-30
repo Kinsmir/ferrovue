@@ -459,8 +459,8 @@ impl Head {
                 }
             }
         }
-        props_into(&mut html.html_attrs, &html_attrs);
-        props_into(&mut html.body_attrs, &body_attrs);
+        props_into(&mut html.html_attrs, &html_attrs, true);
+        props_into(&mut html.body_attrs, &body_attrs, true);
         html
     }
 }

@@ -109,11 +109,13 @@ fn normalize_tag<'a>(name: &'a str, input: &'a HeadValue, out: &mut Vec<Tag<'a>>
     out.push(tag);
 }
 
+/// An attribute name with its ASCII capitals lowered, as unhead 3.5 lowers them: other letters,
+/// such as `É`, are kept.
 fn lowercase(name: Cow<'_, str>) -> Cow<'_, str> {
-    if name.is_ascii() && !name.bytes().any(|b| b.is_ascii_uppercase()) {
-        name
+    if name.bytes().any(|b| b.is_ascii_uppercase()) {
+        Cow::Owned(name.to_ascii_lowercase())
     } else {
-        Cow::Owned(name.to_lowercase())
+        name
     }
 }
 
@@ -178,9 +180,13 @@ fn normalize_props<'a>(tag: &mut Tag<'a>, input: &'a HeadValue) {
             }
         } else if *value != HeadValue::Undefined {
             let s = value.js_str();
-            let meta_content = tag.tag == "meta" && key == "content";
+            let preserve = data
+                || (tag.tag == "meta" && key == "content")
+                || (tag.tag == "script"
+                    && matches!(value, HeadValue::Str(_))
+                    && matches!(&*key, "type" | "language"));
             let normalized = if s == "true" || s.is_empty() {
-                if !(data || meta_content) {
+                if !preserve {
                     Cow::Owned(HeadValue::Bool(true))
                 } else if matches!(value, HeadValue::Str(_)) {
                     Cow::Borrowed(value)
@@ -209,67 +215,84 @@ fn config_field<'a>(tag: &mut Tag<'a>, prop: &str, value: Cow<'a, HeadValue>) {
     }
 }
 
-fn add_part<'a>(
+struct ClassOrStyle<'a> {
     style: bool,
-    v: &'a str,
-    classes: &mut Vec<&'a str>,
-    styles: &mut Vec<(&'a str, Cow<'a, str>)>,
-    places: &mut Places<'a>,
-) {
-    if v.is_empty() {
-        return;
-    }
-    if style {
-        if let Some(i) = v.find(':').filter(|i| *i > 0) {
-            add_style(
-                styles,
-                places,
-                js_trim(&v[..i]),
-                Cow::Borrowed(js_trim(&v[i + 1..])),
-            );
+    classes: Vec<&'a str>,
+    styles: Vec<(&'a str, Cow<'a, str>)>,
+    places: Places<'a>,
+}
+
+impl<'a> ClassOrStyle<'a> {
+    /// One string: a `name: value` declaration, or classes split at HTML whitespace.
+    fn part(&mut self, v: &'a str) {
+        if self.style {
+            if let Some(i) = v.find(':').filter(|i| *i > 0) {
+                add_style(
+                    &mut self.styles,
+                    &mut self.places,
+                    js_trim(&v[..i]),
+                    Cow::Borrowed(js_trim(&v[i + 1..])),
+                );
+            }
+        } else {
+            for c in v
+                .split(['\t', '\n', '\x0c', '\r', ' '])
+                .filter(|c| !c.is_empty())
+            {
+                add_class(&mut self.classes, &mut self.places, c);
+            }
         }
-    } else {
-        for c in v.split(' ').filter(|c| !c.is_empty()) {
-            add_class(classes, places, c);
+    }
+
+    /// unhead 3.5's `add`: a string, a list of items, each added the same way, or an object whose
+    /// keys name classes or declarations by their values.
+    fn add(&mut self, item: &'a HeadValue) {
+        match item {
+            HeadValue::Str(s) => self.part(s),
+            HeadValue::Array(items) => {
+                for item in items {
+                    self.add(item);
+                }
+            }
+            HeadValue::Object(entries) => {
+                for (k, v) in entries {
+                    let kept = !matches!(v, HeadValue::Str(s) if s == "false")
+                        && (v.truthy()
+                            || (self.style && matches!(v, HeadValue::Number(n) if *n == 0.0)));
+                    if !kept {
+                        continue;
+                    }
+                    if self.style {
+                        add_style(&mut self.styles, &mut self.places, js_trim(k), v.js_str());
+                    } else {
+                        add_class(&mut self.classes, &mut self.places, k);
+                    }
+                }
+            }
+            _ => {}
         }
     }
 }
 
 fn class_or_style(style: bool, value: &HeadValue) -> Prop<'_> {
-    let mut classes = Vec::new();
-    let mut styles = Vec::new();
-    let mut places = Places::default();
+    let mut parts = ClassOrStyle {
+        style,
+        classes: Vec::new(),
+        styles: Vec::new(),
+        places: Places::default(),
+    };
     match value {
         HeadValue::Str(s) if style => {
             for part in s.split(';') {
-                add_part(style, part, &mut classes, &mut styles, &mut places);
+                parts.part(part);
             }
         }
-        HeadValue::Str(s) => add_part(style, s, &mut classes, &mut styles, &mut places),
-        HeadValue::Array(items) => {
-            for item in items {
-                if let HeadValue::Str(s) = item {
-                    add_part(style, s, &mut classes, &mut styles, &mut places);
-                }
-            }
-        }
-        HeadValue::Object(entries) => {
-            for (k, v) in entries {
-                if v.truthy() && !matches!(v, HeadValue::Str(s) if s == "false") {
-                    if style {
-                        add_style(&mut styles, &mut places, js_trim(k), v.js_str());
-                    } else {
-                        add_part(style, k, &mut classes, &mut styles, &mut places);
-                    }
-                }
-            }
-        }
-        _ => {}
+        other => parts.add(other),
     }
     if style {
-        Prop::Style(styles)
+        Prop::Style(parts.styles)
     } else {
-        Prop::Class(classes)
+        Prop::Class(parts.classes)
     }
 }
 
@@ -298,7 +321,6 @@ pub(super) fn seo_meta_tags<'a>(meta: &'a [SeoMeta], out: &mut Vec<Tag<'a>>) {
                 .set(Cow::Borrowed("charset"), Prop::Value(charset));
         } else {
             let content = match &*value {
-                HeadValue::Str(s) if s == "_null" => Cow::Owned(HeadValue::Null),
                 HeadValue::Number(_) => Cow::Owned(HeadValue::Str(value.js_string())),
                 _ => value,
             };
