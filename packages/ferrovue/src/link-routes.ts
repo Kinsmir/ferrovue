@@ -96,7 +96,12 @@ function tokenize(path: string): Token[][] {
   let buffer = "";
   let custom = "";
   const consume = (): void => {
-    if (buffer) segment.push(state ? { name: buffer, re: custom, repeatable: char === "*" || char === "+", optional: char === "*" || char === "?" } : buffer);
+    if (!buffer) return;
+    const last = segment.at(-1);
+    const repeatable = char === "*" || char === "+";
+    // vue-router 5.5 refuses a repeatable param that shares its segment with anything else.
+    if ((typeof last === "object" && last.repeatable) || (state && repeatable && segment.length)) throw new SyntaxError(`Invalid path "${path}"`);
+    segment.push(state ? { name: buffer, re: custom, repeatable, optional: char === "*" || char === "?" } : buffer);
     buffer = "";
   };
   const close = (): void => {
@@ -158,11 +163,14 @@ function compare(a: Matcher, b: Matcher): number {
   return b.score.length - a.score.length;
 }
 
+const escapeRe = (text: string): string => text.replace(/[.+*?^${}()[\]/\\|]/g, "\\$&");
+
 function matcherOf(record: RouteRecord, parent: Matcher | undefined, matchable: boolean, strict: boolean, sensitive: boolean): Matcher {
   const segments = tokenize(record.path);
   const score: number[][] = [];
   const keys: Key[] = [];
   let pattern = "^";
+  const backreference = segments.some((segment) => segment.some((token) => typeof token === "object" && /\\[1-9k]/.test(token.re)));
   for (const segment of segments) {
     const scores = segment.length ? [] : [90];
     if (strict && !segment.length) pattern += "/";
@@ -170,12 +178,16 @@ function matcherOf(record: RouteRecord, parent: Matcher | undefined, matchable: 
       let s = 40 + (sensitive ? 0.25 : 0);
       if (typeof token === "string") {
         if (!index) pattern += "/";
-        pattern += token.replace(/[.+*?^${}()[\]/\\]/g, "\\$&");
+        pattern += escapeRe(token);
         s += 40;
       } else {
         keys.push(token);
         const re = token.re || BASE_RE;
-        let sub = token.repeatable ? `((?:${re})(?:/(?:${re}))*)` : `(${re})`;
+        let sub = token.repeatable && re !== ".+" && re !== ".*" ? `((?:${re})(?:/(?:${re}))*)` : `(${re})`;
+        // A plain param followed by text and another plain param stops before the text, as vue-router 5.5's does.
+        const next = segment[index + 1];
+        const afterNext = segment[index + 2];
+        if (!backreference && !token.re && !token.repeatable && typeof afterNext === "object" && !afterNext.re && typeof next === "string") sub = `([^/](?:(?!${escapeRe(next)})[^/])*)`;
         if (!index) sub = token.optional && segment.length < 2 ? `(?:/${sub})` : "/" + sub;
         if (token.optional) sub += "?";
         pattern += sub;
@@ -220,9 +232,9 @@ function stringify(matcher: Matcher, params: Values): string {
 }
 
 const encode = (text: Value, re: RegExp): string =>
-  text == null ? "" : encodeURI(String(text)).replace(re, (m) => (m === "%20" ? "+" : m[0] === "%" ? decodeURIComponent(m) : encodeURIComponent(m)));
+  text == null ? "" : encodeURI(String(text)).replace(re, (m) => (m === "%20" ? "+" : m === "'" ? "%27" : m[0] === "%" ? decodeURIComponent(m) : encodeURIComponent(m)));
 const encodeHash = (text: string): string => encode(text, /%(5B|5D|7C|7B|7D|5E)/g);
-const encodeQueryValue = (text: Value): string => encode(text, /%(5B|5D|7C|7B|7D|5E|60|20)|[+#&]/g);
+const encodeQueryValue = (text: Value): string => encode(text, /%(5B|5D|7C|7B|7D|5E|60|20)|[+#&']/g);
 const encodeParam = (text: Value): string => encode(text, /%(5B|5D|7C)|[#?/]/g);
 
 function decode(text: Value): string | null {
@@ -264,7 +276,7 @@ function stringifyQuery(query: Values): string {
   let search = "";
   for (const raw in query) {
     const value = query[raw];
-    const key = encode(raw, /%(5B|5D|7C|7B|7D|5E|60|20)|[+#&=]/g);
+    const key = encode(raw, /%(5B|5D|7C|7B|7D|5E|60|20)|[+#&=']/g);
     if (value == null) {
       if (value !== undefined) search += (search.length ? "&" : "") + key;
       continue;
@@ -320,7 +332,7 @@ function parseURL(location: string, current: string): { fullPath: string; path: 
     query = parseQuery(search.slice(1));
   }
   if (hashPos >= 0) {
-    path ||= location.slice(0, hashPos);
+    path ??= location.slice(0, hashPos);
     hash = location.slice(hashPos);
   }
   path = resolveRelativePath(path ?? location, current);
@@ -377,6 +389,15 @@ export function linkRoutes(routes: RouteEntry[], options: LinkRoutesOptions): Li
     for (const { name } of keys) if (name in params) out[name] = params[name];
     return out;
   };
+  // A nullish param removes an optional param and keeps the inherited value of a required one.
+  const nullish = (matcher: Matcher, params: Values, inherited: Values): void => {
+    for (const name in params) {
+      if (params[name] != null) continue;
+      const key = matcher.keys.find((k) => k.name === name);
+      if (key && !key.optional && name in inherited) params[name] = inherited[name];
+      else delete params[name];
+    }
+  };
   const match = (location: Target, current: Resolved): Omit<Resolved, "fullPath" | "query" | "hash" | "redirectedFrom"> => {
     let matcher: Matcher | undefined;
     let params: Values = {};
@@ -384,10 +405,9 @@ export function linkRoutes(routes: RouteEntry[], options: LinkRoutesOptions): Li
     if (location.name) {
       matcher = named.get(location.name);
       if (!matcher) throw new Error(`No match for ${JSON.stringify(location)}`);
-      params = Object.assign(
-        pick(current.params, matcher.keys.filter((k) => !k.optional).concat(matcher.parent?.keys.filter((k) => k.optional) ?? [])),
-        location.params && pick(location.params, matcher.keys),
-      );
+      const inherited = pick(current.params, matcher.keys.filter((k) => !k.optional).concat(matcher.parent?.keys.filter((k) => k.optional) ?? []));
+      params = Object.assign({}, inherited, location.params && pick(location.params, matcher.keys));
+      nullish(matcher, params, inherited);
       path = stringify(matcher, params);
     } else if (location.path != null) {
       path = location.path;
@@ -404,6 +424,7 @@ export function linkRoutes(routes: RouteEntry[], options: LinkRoutesOptions): Li
       matcher = current.name ? named.get(current.name) : matchers.find((m) => m.re.test(current.path));
       if (!matcher) throw new Error(`No match for ${JSON.stringify(location)}`);
       params = Object.assign({}, current.params, location.params);
+      nullish(matcher, params, current.params);
       path = stringify(matcher, params);
     }
     const matched: RouteRecord[] = [];
@@ -425,9 +446,7 @@ export function linkRoutes(routes: RouteEntry[], options: LinkRoutesOptions): Li
     let location: Target;
     if (raw.path != null) location = { ...raw, path: parseURL(raw.path, current.path).path };
     else {
-      const params = { ...raw.params };
-      for (const key in params) if (params[key] == null) delete params[key];
-      location = { ...raw, params: mapParams(encodeParam, params) };
+      location = { ...raw, params: mapParams((v) => (v == null ? v : encodeParam(v)), raw.params ?? {}) };
       at.params = mapParams(encodeParam, at.params);
     }
     const matched = match(location, at);

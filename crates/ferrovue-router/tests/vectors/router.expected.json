@@ -1495,8 +1495,8 @@
       true
     ],
     [
-      "/blog/?a?a#b",
-      false
+      "/blog/intro?a#b",
+      true
     ],
     [
       "/blog/intro#b?a",
@@ -1645,7 +1645,7 @@
       false
     ],
     [
-      "/search?q=%C3%A9`{}^|[]'%22%3C%3E",
+      "/search?q=%C3%A9`{}^|[]%27%22%3C%3E",
       false
     ],
     [
@@ -1685,11 +1685,11 @@
       false
     ],
     [
-      "/blog/a\"b'<c>&d?q=%3C'%22%26%3E#'%22%3C%3E&",
+      "/blog/a\"b'<c>&d?q=%3C%27%22%26%3E#'%22%3C%3E&",
       false
     ],
     [
-      "/blog/x&y/%3Ct%3E?a%26b='c'",
+      "/blog/x&y/%3Ct%3E?a%26b=%27c%27",
       false
     ]
   ],

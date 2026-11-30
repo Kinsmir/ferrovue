@@ -60,7 +60,7 @@ pub fn render(out: &mut String, props: &Props<'_>) {
 pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
         186
-        + 7 * props.items.len()
+        + 81 * props.items.len()
         + props.color.len()
         + props.label.as_deref().map_or(0, str::len)
         + props.font.len()
@@ -119,7 +119,19 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     }
     for fv_item_ref in props.items.iter() {
         let fv_item: &str = fv_item_ref;
-        out.push_str("<i>");
+        if let Some(v) = props.tone.as_deref() {
+            out.push_str("<i style=\"--d9e366c1-tone:");
+            if v.is_empty() {
+                out.push(' ');
+            } else {
+                fv::core::escape_into(out, v);
+            }
+            out.push_str(";--d9e366c1-size:");
+        } else {
+            out.push_str("<i style=\"--d9e366c1-tone:initial;--d9e366c1-size:");
+        }
+        fv::core::push_int(out, props.size);
+        out.push_str(";\">");
         fv::core::escape_into(out, fv_item);
         out.push_str("</i>");
     }
