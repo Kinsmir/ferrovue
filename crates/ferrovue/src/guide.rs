@@ -51,6 +51,7 @@
 //!
 //! Upgrading a project from an earlier release, newest first:
 //!
+//! - [`upgrading_to_0_17`]: from 0.16 to 0.17.
 //! - [`upgrading_to_0_16`]: from 0.15 to 0.16.
 //! - [`upgrading_to_0_14`]: from 0.13 to 0.14.
 //! - [`upgrading_to_0_13`]: from 0.12 to 0.13.
@@ -146,6 +147,9 @@ pub mod porting {}
 
 #[doc = include_str!("../docs/guide/support.md")]
 pub mod support {}
+
+#[doc = include_str!("../docs/guide/upgrading_to_0_17.md")]
+pub mod upgrading_to_0_17 {}
 
 #[doc = include_str!("../docs/guide/upgrading_to_0_16.md")]
 pub mod upgrading_to_0_16 {}
