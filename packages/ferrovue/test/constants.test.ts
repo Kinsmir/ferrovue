@@ -228,6 +228,12 @@ describe("constants a `.ts` file declares", () => {
     });
     expect(out.match(/super::types::ROWS\.iter\(\)/g)).toHaveLength(2);
   });
+
+  it("reverses a constant list where it is, without collecting it first", () => {
+    const out = render('import { ROWS } from "./c";', '<p v-for="r in [...ROWS].reverse()">{{ r.a }}</p>', { "c.ts": "export const ROWS = [{ a: 1 }, { a: 2 }];" });
+    expect(out).toContain("super::types::ROWS.iter().rev()");
+    expect(out).not.toContain("collect");
+  });
 });
 
 describe("constant lists", () => {
