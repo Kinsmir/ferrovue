@@ -1205,7 +1205,8 @@ packages/ferrovue/src/expr.ts: StringLiteral: "" => "Stryker was here!" in const
 packages/ferrovue/src/expr.ts: BooleanLiteral: true => false in const written: N = { type: "TemplateLiteral", quasis: [quasi, { ...quasi, tail: true }], expressions: [n], ...at };
 
 # expr.ts, `asText`: `== null` of a value that is never absent is false, so the `?:` it builds
-# gives `written` with the same code.
+# gives `written` with the same code; the Rust differs only in the numbers of the string cursors
+# (`fv_units_…`) the test's extra reading takes.
 # fingerprint: 506e4636f4f62ba7
 packages/ferrovue/src/expr.ts: ConditionalExpression: v.ty.k !== "opt" => false in if (v.ty.k !== "opt") return written;
 
@@ -2084,10 +2085,6 @@ packages/ferrovue/src/borrows.ts: ConditionalExpression: i < 0 => false in if (i
 # fingerprint: 725d582a5b2ec1ee
 packages/ferrovue/src/borrows.ts: ConditionalExpression: closing(arg, BORROWED.length - 1) === arg.length - 1 => true in return arg.startsWith(BORROWED) && closing(arg, BORROWED.l … rg.length - 1 && plainArg(arg.slice(BORROWED.length, -1));
 
-# borrows.ts, `plainArg`: a bare place is never the argument of a call `root` reads: generated code hands the runtime `&place` or `&*place`, and a bare place as a list's item fails the `.iter()` the array test asks for.
-# fingerprint: 94eb0495834fe36e
-packages/ferrovue/src/borrows.ts: ConditionalExpression: place !== arg => true in if (place !== arg && heldPlace(place) === place) return true;
-
 # borrows.ts, `splitArgs`: past the text's end `ch` is `undefined`, which no test matches; no argument `plainArg` accepts holds a character literal, so one split apart still fails.
 # fingerprint: d28f9b077c60cfbe
 packages/ferrovue/src/borrows.ts: EqualityOperator: i < text.length => i <= text.length in for (let i = 0; i < text.length; i++) {
@@ -2194,14 +2191,9 @@ packages/ferrovue/src/destructuring.ts: ConditionalExpression: i !== 1 => false 
 # fingerprint: fb0c5e413789dd5c
 packages/ferrovue/src/object-calls.ts: StringLiteral: "[]" => "" in return keys.length ? { code: `[${keys.map(rustStr).join(", …  keys) } } : { code: "[]", ty: { k: "list", of: UNDEF } };
 
-# calls.ts, `looseEqual`: Vue's `_ssrLooseEqual` always takes two arguments, so `args[1]` is never
-# absent; and the model of a `v-model` is a prop or state, never a string that may hold half of a
-# surrogate pair, so `meet` refuses nothing there whatever it names.
-# fingerprint: 9f88eb0124326a16
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in const written = args[1]?.type === "NullLiteral" ? "null" : … pe === "StringLiteral" ? (args[1].value as string) : null;
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in const written = args[1]?.type === "NullLiteral" ? "null" : … pe === "StringLiteral" ? (args[1].value as string) : null;
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in if (args[1]?.type === "NullLiteral" && a.ty.k === "str") return boolOf(binary(a.code, "==", '"null"'));
-packages/ferrovue/src/calls.ts: OptionalChaining: args[1]?.type => args[1].type in if (args[1]?.type === "NullLiteral") {
+# calls.ts, `looseEqual`: the model of a `v-model` is a prop or state, never a string that may hold
+# half of a surrogate pair, so `meet` refuses nothing there whatever it names.
+# fingerprint: ecb8ccb35eddd601
 packages/ferrovue/src/calls.ts: StringLiteral: "`v-model`" => "" in meet(s.comp, a, b, "`v-model`", n, "equal");
 packages/ferrovue/src/calls.ts: StringLiteral: "equal" => "" in meet(s.comp, a, b, "`v-model`", n, "equal");
 
@@ -2230,17 +2222,6 @@ packages/ferrovue/src/calls.ts: Regex: /^\w+/ => /\w+/ in const name = /^\w+/.ex
 packages/ferrovue/src/calls.ts: OptionalChaining: n?.type => n.type in n?.type === "CallExpression" && n.callee.type === "MemberExpression" && !n.callee.computed &&
 packages/ferrovue/src/calls.ts: ConditionalExpression: n.callee.object.type === "Identifier" => true in n.callee.object.type === "Identifier" && n.callee.object.name === "Object" && n.callee.property.name === method
 
-# calls.ts, `setupCall`: Vue writes `_ctx.name()` only for a name no binding declares, and a prop is
-# declared by `defineProps`, so it writes `$props.name()`; `$setup.name()` names a setup binding, so
-# the test stops at its first part.
-# fingerprint: 51ae6f00b0175c2e
-packages/ferrovue/src/calls.ts: ConditionalExpression: of === "_ctx" => true in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: ConditionalExpression: of === "_ctx" && s.comp.props.fields.some((f) => f.js === method) => false in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: EqualityOperator: of === "_ctx" => of !== "_ctx" in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: ArrowFunction: (f) => f.js === method => () => undefined in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: ConditionalExpression: f.js === method => false in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-packages/ferrovue/src/calls.ts: StringLiteral: "_ctx" => "" in if (!s.setup.has(method) && !(of === "_ctx" && s.comp.prop … == method))) return refuseUnavailable(s, method, n, true);
-
 # numbers.ts, `isCast`: only an integer has an `f64`, so the kind is `int` whenever `f64` is set.
 # fingerprint: 19ba7fb4f1f3622e
 packages/ferrovue/src/numbers.ts: MethodExpression: v.code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`) => v.code.endsWith(`${REFUSALS}.keep(fv::render::try_int(`) in return v.ty.k === "int" && v.f64 !== undefined && (v.num = … code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`));
@@ -2261,8 +2242,7 @@ packages/ferrovue/src/numbers.ts: ConditionalExpression: ab !== undefined => tru
 packages/ferrovue/src/numbers.ts: ConditionalExpression: bb !== undefined => true in if (int && (op === "+" || op === "-") && ab !== undefined && bb !== undefined && ab + bb <= 2 ** 53) {
 
 # numbers.ts, `negatedOrder`: only a binary expression has an operator `FLIPPED` holds.
-# fingerprint: 9450188fec4bd5ec
-packages/ferrovue/src/numbers.ts: LogicalOperator: n.type !== "BinaryExpression" || !(n.operator in FLIPPED) => n.type !== "BinaryExpression" && !(n.operator in FLIPPED) in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
+# fingerprint: 13a11ce8732fcc19
 packages/ferrovue/src/numbers.ts: ConditionalExpression: n.type !== "BinaryExpression" => false in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
 
 # numbers.ts, `exactPower`: `|a| > 1` and `b > 53` give a power beyond 2⁵³, which the check after
@@ -2371,7 +2351,7 @@ packages/ferrovue/src/lists.ts: ConditionalExpression: target.ty.k !== "list" =>
 # lists.ts, `picked`: it is given a list. A list of `[key, value]` pairs comes only from
 # `Object.entries()`, which gives it as items (`iter`), so a pair is never picked from a list held
 # whole. Falling out of the last case of the switch is the same as breaking from it.
-# fingerprint: a57e9d3da9cef2c5
+# fingerprint: 9ab10a69fb55f13f
 packages/ferrovue/src/lists.ts: ConditionalExpression: case "entry": return { code: `${got}.copied()`, ty: opt(of), ...lone }; => case "entry": in case "entry":
 packages/ferrovue/src/lists.ts: ObjectLiteral: { code: `${got}.copied()`, ty: opt(of), ...lone } => {} in return { code: `${got}.copied()`, ty: opt(of), ...lone };
 packages/ferrovue/src/lists.ts: StringLiteral: `${got}.copied()` => `` in return { code: `${got}.copied()`, ty: opt(of), ...lone };
@@ -2387,12 +2367,12 @@ packages/ferrovue/src/lists.ts: ConditionalExpression: e instanceof GenError => 
 
 # lists.ts, `listMethod`: `.toReversed()`'s pattern read with no `iter` reads the text `undefined`,
 # which it does not match; every iterator that ends in `.iter()`, or that and `.copied()` or the `Cow`
-# map, starts with the path it walks, so it matches from the start with or without `^`. `.indexOf()`'s
-# target is a list. An argument of a call is never a hole, and each part `.concat()` joins has been
-# checked to be a list.
-# fingerprint: 5a93b45827820bf0
+# map, starts with the path it walks (a local, `props.…`, or a constant's `super::types::…`), so it
+# matches from the start with or without `^`. `.indexOf()`'s target is a list. An argument of a call
+# is never a hole, and each part `.concat()` joins has been checked to be a list.
+# fingerprint: d96e7b9daad04a23
 packages/ferrovue/src/lists.ts: ConditionalExpression: target.iter !== undefined => true in const held = target.iter !== undefined && of.k !== "entry" … w::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
-packages/ferrovue/src/lists.ts: Regex: /^[\w.]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/ => /[\w.]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/ in const held = target.iter !== undefined && of.k !== "entry" … w::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
+packages/ferrovue/src/lists.ts: Regex: /^[\w.:]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/ => /[\w.:]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/ in const held = target.iter !== undefined && of.k !== "entry" … w::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
 packages/ferrovue/src/lists.ts: ConditionalExpression: target.ty.k === "list" => true in const of = target.ty.k === "list" ? target.ty.of : target.ty;
 packages/ferrovue/src/lists.ts: OptionalChaining: a?.type => a.type in const part = a?.type === "SpreadElement" ? null : expr(s, a);
 packages/ferrovue/src/lists.ts: ConditionalExpression: p.ty.k === "list" => true in const of = [target, ...parts].some((p) => p.ty.k === "list … reduce((t, p) => joinTy(t, (p.ty as { of: Ty }).of), own);
@@ -2404,7 +2384,7 @@ packages/ferrovue/src/lists.ts: ConditionalExpression: p.ty.k === "list" => true
 # strings, finds a variant only in a value of a union, and the function gives a string, never an
 # optional one: for any other value `def` stays undefined and `made` is given as without the pass.
 # `mapping` changes only how an object literal is refused, and a string is none.
-# fingerprint: 7e3d9f1ce417612c
+# fingerprint: 9cf47a98bc4e99d5
 packages/ferrovue/src/lists.ts: ConditionalExpression: out.ty.k === "int" && out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && (out.nu … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/lists.ts: ConditionalExpression: out.ty.k === "int" => true in if (out.ty.k === "int" && out.f64 !== undefined && (out.nu … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/lists.ts: ConditionalExpression: out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && (out.nu … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };

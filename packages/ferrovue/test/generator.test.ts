@@ -463,6 +463,8 @@ const heads = computed(() => props.words.map((w) => w.split("-").find((p) => p.l
       );
       expect(out).toContain('fv::strings::js_split(&fv_w, "-").into_iter().map(|v| Cow::<str>::Owned(v.into_owned())).collect::<Vec<_>>()');
       expect(out).toMatch(/fv::strings::js_split\(&fv_w_2, "-"\)\.into_iter\(\)\.find\([^;]*\)\.map\(\|v\| Cow::<str>::Owned\(v\.into_owned\(\)\)\)/);
+      const opt = held("", `<i>{{ a?.split(",").at(2) }}</i>`);
+      expect(opt).toContain('props.a.as_deref().and_then(|fv_a| fv::strings::js_item_at(fv::strings::js_split(fv_a, ",").into_iter(), 2.0f64).map(|v| Cow::<str>::Owned(v.into_owned())))');
     });
 
     it("reads a chain as borrowing only what outlives the list", () => {
