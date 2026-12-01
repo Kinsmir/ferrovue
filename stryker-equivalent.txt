@@ -1205,7 +1205,8 @@ packages/ferrovue/src/expr.ts: StringLiteral: "" => "Stryker was here!" in const
 packages/ferrovue/src/expr.ts: BooleanLiteral: true => false in const written: N = { type: "TemplateLiteral", quasis: [quasi, { ...quasi, tail: true }], expressions: [n], ...at };
 
 # expr.ts, `asText`: `== null` of a value that is never absent is false, so the `?:` it builds
-# gives `written` with the same code.
+# gives `written` with the same code; the Rust differs only in the numbers of the string cursors
+# (`fv_units_…`) the test's extra reading takes.
 # fingerprint: 506e4636f4f62ba7
 packages/ferrovue/src/expr.ts: ConditionalExpression: v.ty.k !== "opt" => false in if (v.ty.k !== "opt") return written;
 
@@ -2083,10 +2084,6 @@ packages/ferrovue/src/borrows.ts: ConditionalExpression: i < 0 => false in if (i
 # borrows.ts, `borrowedArg`: what `plainArg` accepts is a place, a whole literal or a number, which holds no bracket, so the call's `(` always closes at the last character.
 # fingerprint: 725d582a5b2ec1ee
 packages/ferrovue/src/borrows.ts: ConditionalExpression: closing(arg, BORROWED.length - 1) === arg.length - 1 => true in return arg.startsWith(BORROWED) && closing(arg, BORROWED.l … rg.length - 1 && plainArg(arg.slice(BORROWED.length, -1));
-
-# borrows.ts, `plainArg`: a bare place is never the argument of a call `root` reads: generated code hands the runtime `&place` or `&*place`, and a bare place as a list's item fails the `.iter()` the array test asks for.
-# fingerprint: 94eb0495834fe36e
-packages/ferrovue/src/borrows.ts: ConditionalExpression: place !== arg => true in if (place !== arg && heldPlace(place) === place) return true;
 
 # borrows.ts, `splitArgs`: past the text's end `ch` is `undefined`, which no test matches; no argument `plainArg` accepts holds a character literal, so one split apart still fails.
 # fingerprint: d28f9b077c60cfbe
