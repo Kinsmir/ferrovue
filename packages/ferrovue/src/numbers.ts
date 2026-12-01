@@ -77,11 +77,13 @@ const RUST_CONSTANTS = new Map(
   }).map(([name, digits]) => [Number(digits), `std::f64::consts::${name}`]),
 );
 
+/** A number known when compiling. An integer beyond 2⁶³ is refused when rendering, at `at`, which
+ * every caller that can fold one past 2⁵³ passes. */
 export function numberVal(x: number, int: boolean, at: string | null = null): Val {
   const constant = int ? undefined : RUST_CONSTANTS.get(Math.abs(x));
   if (constant !== undefined) return { code: x < 0 ? `-${constant}` : constant, ty: FLOAT, num: x };
   if (!int) return { code: floatLiteral(x), ty: FLOAT, num: x };
-  if (!Number.isSafeInteger(x)) return { ...intFromF64(floatLiteral(x), Math.abs(x) < 2 ** 63 ? null : (at ?? "0, 0")), num: x };
+  if (!Number.isSafeInteger(x)) return { ...intFromF64(floatLiteral(x), Math.abs(x) < 2 ** 63 ? null : at), num: x };
   return { code: `${x === 0 ? 0 : x}i64`, ty: INT, f64: floatLiteral(x), num: x };
 }
 

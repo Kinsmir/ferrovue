@@ -105,6 +105,7 @@ const WRITES: [string, string][] = [
   ["<i>{{ ns[9007199254740991 * 2048] }}</i>", "    if let Some(v) = props.ns.get(18446744073709550000).copied() {\n        fv::core::push_int(out, v);\n    }"],
   ["<i>{{ [9007199254740991 + 2, n].join() }}</i>", "    fv::core::escape_join_ints(out, [9007199254740992.0f64 as i64, props.n].iter().copied(), \",\");"],
   ["<i>{{ [9007199254740991 * 2048, n].join() }}</i>", "    fv::core::escape_join_ints(out, [fv_refusals.keep(fv::render::try_int(18446744073709550000.0f64), 0, 0), props.n].iter().copied(), \",\");"],
+  ["<i>{{ ns[-(9007199254740991 * 2048)] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(-18446744073709550000.0f64), 5, 19)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],
   ["<i>{{ (9007199254740991 * 2048).toFixed(1) }}</i>", "    out.push_str(&fv::core::js_to_fixed(18446744073709550000.0f64, 1));"],
   ["<i>{{ n + 9007199254740991 * 2048 }}</i>", "    fv::core::push_number(out, props.n as f64 + 18446744073709550000.0);"],
   ["<i>{{ ns[n + 9007199254740991 * 2048] }}</i>", "    if let Some(v) = props.ns.get(usize::try_from(fv_refusals.keep(fv::render::try_int(props.n as f64 + 18446744073709550000.0), 5, 20)).unwrap_or(usize::MAX)).copied() {\n        fv::core::push_int(out, v);\n    }"],

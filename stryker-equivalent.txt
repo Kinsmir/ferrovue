@@ -1275,11 +1275,6 @@ packages/ferrovue/src/operators.ts: ConditionalExpression: joined.variant !== un
 packages/ferrovue/src/operators.ts: LogicalOperator: n.right.type === "NumericLiteral" && Number.isInteger(n.right.value) => n.right.type === "NumericLiteral" || Number.isInteger(n.right.value) in const intDivisor = n.right.type === "NumericLiteral" && Number.isInteger(n.right.value) && n.right.value !== 0;
 packages/ferrovue/src/operators.ts: ConditionalExpression: n.right.type === "NumericLiteral" => true in const intDivisor = n.right.type === "NumericLiteral" && Number.isInteger(n.right.value) && n.right.value !== 0;
 
-# members.ts, `memberOf`: the property of a member read without brackets is a name, or a private
-# name `#x`, which has no `name`, so it is not `length`.
-# fingerprint: 4cfa2454c80e8258
-packages/ferrovue/src/members.ts: ConditionalExpression: n.property.type === "Identifier" => true in if (!n.computed && n.property.type === "Identifier" && n.property.name === "length") {
-
 # members.ts, `namedMember`: an object that is not a name has no `name`, so `scopedMember`
 # reaches its `default` and returns null, as the test does.
 # fingerprint: 933a25003e330eaf
@@ -2223,14 +2218,13 @@ packages/ferrovue/src/calls.ts: OptionalChaining: n?.type => n.type in n?.type =
 packages/ferrovue/src/calls.ts: ConditionalExpression: n.callee.object.type === "Identifier" => true in n.callee.object.type === "Identifier" && n.callee.object.name === "Object" && n.callee.property.name === method
 
 # numbers.ts, `isCast`: only an integer has an `f64`, so the kind is `int` whenever `f64` is set.
-# fingerprint: 19ba7fb4f1f3622e
-packages/ferrovue/src/numbers.ts: MethodExpression: v.code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`) => v.code.endsWith(`${REFUSALS}.keep(fv::render::try_int(`) in return v.ty.k === "int" && v.f64 !== undefined && (v.num = … code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`));
+# fingerprint: 083386ae7dc1a3fc
 packages/ferrovue/src/numbers.ts: ConditionalExpression: v.ty.k === "int" => true in return v.ty.k === "int" && v.f64 !== undefined && (v.num = … code.startsWith(`${REFUSALS}.keep(fv::render::try_int(`));
 
 # numbers.ts, `floatLiteral` and `numberVal`: a number that is not finite and not `NaN` is never 0,
 # and no Rust constant is 0, so `>` and `>=` agree on it, and `<` and `<=`. `String(-0)` is `0`, so an
 # integer `-0` written as `0i64` or `-0i64` gives the same page.
-# fingerprint: b00b0f427dfdc434
+# fingerprint: f3ae6afbd4d0dbc3
 packages/ferrovue/src/numbers.ts: EqualityOperator: x > 0 => x >= 0 in if (!Number.isFinite(x)) return x > 0 ? "f64::INFINITY" : "f64::NEG_INFINITY";
 packages/ferrovue/src/numbers.ts: EqualityOperator: x < 0 => x <= 0 in if (constant !== undefined) return { code: x < 0 ? `-${constant}` : constant, ty: FLOAT, num: x };
 packages/ferrovue/src/numbers.ts: ConditionalExpression: x === 0 => false in return { code: `${x === 0 ? 0 : x}i64`, ty: INT, f64: floatLiteral(x), num: x };
@@ -2244,6 +2238,11 @@ packages/ferrovue/src/numbers.ts: ConditionalExpression: bb !== undefined => tru
 # numbers.ts, `negatedOrder`: only a binary expression has an operator `FLIPPED` holds.
 # fingerprint: 13a11ce8732fcc19
 packages/ferrovue/src/numbers.ts: ConditionalExpression: n.type !== "BinaryExpression" => false in if (n.type !== "BinaryExpression" || !(n.operator in FLIPPED)) return null;
+
+# numbers.ts, `literalDigits`: only an identifier has a `name`, so `a.name === "undefined"` alone
+# tells `undefined` apart.
+# fingerprint: 333c3b3b4b058f08
+packages/ferrovue/src/numbers.ts: ConditionalExpression: a.type === "Identifier" => true in if (a === undefined || (a.type === "Identifier" && a.name === "undefined")) return undefined;
 
 # numbers.ts, `exactPower`: `|a| > 1` and `b > 53` give a power beyond 2⁵³, which the check after
 # the `BigInt` refuses too; the early return only spares computing it.
