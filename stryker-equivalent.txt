@@ -2098,18 +2098,22 @@ packages/ferrovue/src/strings.ts: MethodExpression: v.code.startsWith('"') => v.
 
 # strings.ts, `isTemporary`: the argument of a trim the compiler writes starts with `&`, which is
 # the first `&` in it unless it starts `&*`, which the rewrite leaves; a later `&` sits in a call,
-# whose text neither pattern after it matches with or without the `*`.
-# fingerprint: 9ca8db31ca7a3ebb
+# whose text neither pattern after it matches with or without the `*`. A code that starts with a
+# trim call is that call whole, as a method on it wraps it, so it ends in the call's `)`.
+# fingerprint: 365d9eecaf412279
 packages/ferrovue/src/strings.ts: Regex: /^&(?!\*)/ => /&(?!\*)/ in if (trimmed?.[1] !== undefined) return isTemporary({ code: trimmed[1].replace(/^&(?!\*)/, "&*"), ty: v.ty });
+packages/ferrovue/src/strings.ts: Regex: /^fv::strings::js_trim(?:_start|_end)?\(([^]*)\)$/ => /^fv::strings::js_trim(?:_start|_end)?\(([^]*)\)/ in const trimmed = /^fv::strings::js_trim(?:_start|_end)?\(([^]*)\)$/.exec(v.code);
 
 # strings.ts, `asCow`: with the `s` flag `(.*)` runs to the end, so `$` always holds.
 # fingerprint: 3fefe12f64d214a8
 packages/ferrovue/src/strings.ts: Regex: /^&\*(.*)$/s => /^&\*(.*)/s in const built = /^&\*(.*)$/s.exec(v.code)?.[1];
 
 # strings.ts, `heldStr`: `asCow` gives `Owned(…)` from its start or a code ending in `)` whose
-# first `(` comes before any `Owned(`, which `enclosed` then refuses.
-# fingerprint: cc8e73e5bb637eda
+# first `(` comes before any `Owned(`, which `enclosed` then refuses. An `Owned(…)` from its start
+# is the whole code, so it ends at its own `)`.
+# fingerprint: 11a6d6ece5408c8f
 packages/ferrovue/src/strings.ts: Regex: /^std::borrow::Cow::<str>::Owned\(([^]*)\)$/ => /std::borrow::Cow::<str>::Owned\(([^]*)\)$/ in const owned = /^std::borrow::Cow::<str>::Owned\(([^]*)\)$/.exec(cow)?.[1];
+packages/ferrovue/src/strings.ts: Regex: /^std::borrow::Cow::<str>::Owned\(([^]*)\)$/ => /^std::borrow::Cow::<str>::Owned\(([^]*)\)/ in const owned = /^std::borrow::Cow::<str>::Owned\(([^]*)\)$/.exec(cow)?.[1];
 
 # strings.ts, `yieldsCow` and `blockTail`: searching from the end, or from past it, finds the same
 # last `.unwrap_or(`, and none is at 0, as a code never starts with a method. A fallback holds
@@ -2139,9 +2143,10 @@ packages/ferrovue/src/strings.ts: ConditionalExpression: of.of.k === "str" => tr
 packages/ferrovue/src/strings.ts: ConditionalExpression: v.iter === undefined => true in if (of.k === "opt" && v.iter === undefined && SCALAR.has(of.of.k)) {
 
 # strings.ts, `piecesOf`: a value carries `format` only as `formatted` returns it, with that code;
-# values made from it are built anew, without `format`.
-# fingerprint: 348f4a4158e38ae7
+# values made from it are built anew, without `format`, and it returns it only on a string.
+# fingerprint: 20f63f3028b5565b
 packages/ferrovue/src/strings.ts: ConditionalExpression: v.code !== `&*format!(${rustStr(f.text)}, ${f.args.join(", ")})` => false in if (v.ty.k !== "str" || f === undefined || v.code !== `&*f … ustStr(f.text)}, ${f.args.join(", ")})`) return undefined;
+packages/ferrovue/src/strings.ts: ConditionalExpression: v.ty.k !== "str" => false in if (v.ty.k !== "str" || f === undefined || v.code !== `&*f … ustStr(f.text)}, ${f.args.join(", ")})`) return undefined;
 
 # strings.ts, `formatted`: a text part has no `lone`, so `loneOf` reads it as it reads `undefined`.
 # fingerprint: a1e3aaee9167eea7
@@ -2166,7 +2171,9 @@ packages/ferrovue/src/strings.ts: Regex: /^(fv::core::Js\(.*\))\.to_string\(\)$/
 
 # strings.ts, `formatted`: `fmt` is `{}` only where one value is all the parts write, with no text
 # but empty text, so `one` holds that value alone, and a part is a value wherever `fmt` is `{}`.
-# fingerprint: f257a4f20b011ced
+# A part whose code is `""` is a literal, which is text by then, so `fmt` is `{}` exactly where
+# `one` holds one value.
+# fingerprint: 1d4188194098457c
 packages/ferrovue/src/strings.ts: ConditionalExpression: p !== "" => false in const one = parts.filter((p) => (typeof p === "string" ? p !== "" : p.code !== '""'));
 packages/ferrovue/src/strings.ts: ConditionalExpression: one.length === 1 => true in if (fmt === "{}" && one.length === 1 && typeof one[0] !== "string" && one[0]!.ty.k === "str") return one[0]!;
 packages/ferrovue/src/strings.ts: ConditionalExpression: typeof one[0] !== "string" => true in if (fmt === "{}" && one.length === 1 && typeof one[0] !== "string" && one[0]!.ty.k === "str") return one[0]!;
@@ -2175,18 +2182,23 @@ packages/ferrovue/src/strings.ts: ConditionalExpression: one.length === 1 => tru
 packages/ferrovue/src/strings.ts: ConditionalExpression: typeof one[0] !== "string" => true in if (fmt === "{}" && one.length === 1 && typeof one[0] !==  … && one[0]!.ty.k === "bool") return { code: args[0]!, ty };
 packages/ferrovue/src/strings.ts: StringLiteral: "string" => "" in if (fmt === "{}" && one.length === 1 && typeof one[0] !==  … && one[0]!.ty.k === "bool") return { code: args[0]!, ty };
 packages/ferrovue/src/strings.ts: LogicalOperator: fmt === "{}" && one.length === 1 => fmt === "{}" || one.length === 1 in if (fmt === "{}" && one.length === 1 && typeof one[0] !== "string" && one[0]!.ty.k === "str") return one[0]!;
+packages/ferrovue/src/strings.ts: ConditionalExpression: fmt === "{}" => true in if (fmt === "{}" && one.length === 1 && typeof one[0] !== "string" && one[0]!.ty.k === "str") return one[0]!;
+packages/ferrovue/src/strings.ts: LogicalOperator: fmt === "{}" && one.length === 1 => fmt === "{}" || one.length === 1 in if (fmt === "{}" && one.length === 1 && typeof one[0] !==  … && one[0]!.ty.k === "bool") return { code: args[0]!, ty };
+packages/ferrovue/src/strings.ts: ConditionalExpression: fmt === "{}" => true in if (fmt === "{}" && one.length === 1 && typeof one[0] !==  … && one[0]!.ty.k === "bool") return { code: args[0]!, ty };
 
 # strings.ts, `regexShape`: only `none` and `all` are read from a piece's surrogates (by
 # `keepsPairs`, and `coverage` negating), so `""` reads as `some`. `\w` and `\s` read as `""`
 # reach `surrogate("")` outside a class, which is `none`, and inside one a range from `""`, which
-# covers no surrogate, as `none` does.
-# fingerprint: 51494b4e0d5ec9b8
+# covers no surrogate, as `none` does. `surrogate("none")` compares text with numbers, which is
+# false, so it is `none` too.
+# fingerprint: 99c7784032b92888
 packages/ferrovue/src/strings.ts: StringLiteral: "none" => "" in const CLASS_ESCAPES: Record<string, "none" | "all"> = { d: "none", D: "all", w: "none", W: "all", s: "none", S: "all" };
 packages/ferrovue/src/strings.ts: StringLiteral: "none" => "" in const CLASS_ESCAPES: Record<string, "none" | "all"> = { d: "none", D: "all", w: "none", W: "all", s: "none", S: "all" };
 packages/ferrovue/src/strings.ts: StringLiteral: "some" => "" in const inside = covered === 0x800 ? "all" : covered === 0 ? "none" : "some";
 packages/ferrovue/src/strings.ts: StringLiteral: "some" => "" in return negate ? (inside === "all" ? "none" : inside === "none" ? "all" : "some") : inside;
 packages/ferrovue/src/strings.ts: StringLiteral: "some" => "" in const surrogate = (u: number): Surrogates => (u >= 0xd800 && u <= 0xdfff ? "some" : "none");
 packages/ferrovue/src/strings.ts: StringLiteral: "none" => "" in kind = e === "none" || e === "all" ? e : surrogate(e);
+packages/ferrovue/src/strings.ts: ConditionalExpression: e === "none" => false in kind = e === "none" || e === "all" ? e : surrogate(e);
 
 # strings.ts, `regexShape`: `peek()` past the end reads the fallback, and the text in its place
 # holds no digit either.
@@ -2197,12 +2209,14 @@ packages/ferrovue/src/strings.ts: StringLiteral: "" => "Stryker was here!" in wh
 # strings.ts, `regexShape`, `quantifier`: `*` read as `?` keeps its minimum 0, and `keepsPairs`
 # reads a piece's maximum only where its minimum is above 0. A character that is not `{` read as
 # one finds no number and puts `at` back. `max` is null only where no digit follows the `,`, and
-# then `peek()` is not `}`, as `}` there gives `Infinity`.
-# fingerprint: 88980040e7034761
+# then `peek()` is not `}`, as `}` there gives `Infinity`. With no quantifier the next character
+# is not `?`, which would have been read as one.
+# fingerprint: 0634ff2c7f8ba2bd
 packages/ferrovue/src/strings.ts: ConditionalExpression: c === "*" => false in return c === "*" ? [0, Infinity] : c === "+" ? [1, Infinity] : [0, 1];
 packages/ferrovue/src/strings.ts: StringLiteral: "*" => "" in return c === "*" ? [0, Infinity] : c === "+" ? [1, Infinity] : [0, 1];
 packages/ferrovue/src/strings.ts: ConditionalExpression: c !== "{" => false in if (c !== "{") return null;
 packages/ferrovue/src/strings.ts: ConditionalExpression: max === null => false in if (peek() !== "}" || max === null) {
+packages/ferrovue/src/strings.ts: ConditionalExpression: q !== null => true in const lazy = q !== null && peek() === "?";
 
 # strings.ts, `regexShape`: a range whose bound is a string compares false with every unit, so it
 # covers no surrogate.
@@ -2220,9 +2234,11 @@ packages/ferrovue/src/strings.ts: OptionalChaining: args[i]?.type => args[i].typ
 packages/ferrovue/src/strings.ts: OptionalChaining: args[0]?.type => args[0].type in const short = args[0]?.type === "NumericLiteral" && args[0].value <= MAX_STRING_LENGTH;
 
 # strings.ts, `stringMethod`, `.padStart()`: the code of a fill ends in `"` only where it is a
-# literal, which starts with one too.
-# fingerprint: 08ca0823fe956541
+# literal, which starts with one too. Only a numeric literal has a `value` that is a number, and
+# `.padStart()` refuses any other literal as its length.
+# fingerprint: c9f1dc6d97d74d90
 packages/ferrovue/src/strings.ts: MethodExpression: fill.code.startsWith('"') => fill.code.endsWith('"') in const whole = fill.code.startsWith('"') && !/[\u{10000}-\u{10FFFF}]/u.test(fill.code);
+packages/ferrovue/src/strings.ts: ConditionalExpression: args[0]?.type === "NumericLiteral" => true in const short = args[0]?.type === "NumericLiteral" && args[0].value <= MAX_STRING_LENGTH;
 
 # strings.ts, `stringMethod`, `.repeat()`: only a numeric literal has a `value` above 0, and only an
 # identifier has a `name`.

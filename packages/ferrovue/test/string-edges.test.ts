@@ -70,6 +70,10 @@ it.each(DEFAULTS)("writes %s", (call, rust) => {
   expect(rendered(METHODS, `<i>{{ ${call} }}</i>`)).toContain(rust);
 });
 
+it("repeats by a difference, which only a negative literal or `Infinity` would make throw", () => {
+  expect(rendered(METHODS, "<i>{{ w.repeat((on ?? 2) - 1) }}</i>")).toContain("fv::strings::try_repeat(&props.w, ");
+});
+
 /** Whether a piece `w.split(re)` gives may hold half of a surrogate pair: comparing it with U+FFFD
  * is refused then. */
 function splitsPairs(re: string): boolean {
