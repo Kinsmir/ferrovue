@@ -54,6 +54,10 @@ packages/ferrovue/src/borrows.ts: ArithmeticOperator: at + call[0].length => at 
 packages/ferrovue/src/borrows.ts: BlockStatement: { const call = /^\.([a-z_]+)\(/.exec(chain.slice(at)); if  … ) : !ADAPTERS.has(call[1]!)) return false; at = end + 1; } => {} in while (at >= 0 && at < chain.length) {
 packages/ferrovue/src/borrows.ts: ArithmeticOperator: at + call[0].length => at - call[0].length in const open = at + call[0].length - 1;
 
+# borrows.ts, `splitArgs`: an infinite loop. Counting `i` down from 0 never reaches the text's length.
+# fingerprint: 0c4eac4417458fc5
+packages/ferrovue/src/borrows.ts: UpdateOperator: i++ => i-- in for (let i = 0; i < text.length; i++) {
+
 # reduce.ts, `reduced`: an infinite loop. The `for (;;)` that widens the accumulator until
 # one pass needs no change goes round again forever: with its body gone, with a `seen` flag set
 # from the start or on every pass (`true`, `||`), with a widening test always taken, and with
