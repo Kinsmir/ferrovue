@@ -168,7 +168,7 @@ export function unaryOf(s: Scope, n: N): Val {
   }
   if (n.operator === "-") {
     const a = expr(s, n.argument);
-    if (isNumber(a.ty) && a.num !== undefined) return numberVal(-a.num, a.ty.k === "int");
+    if (isNumber(a.ty) && a.num !== undefined) return numberVal(-a.num, a.ty.k === "int", refusalAt(comp, n));
     if (a.ty.k === "int") return intFromF64(negate(asF64(a)), refusalAt(comp, n));
     if (a.ty.k === "float") return { code: negate(a.code), ty: FLOAT };
   }
