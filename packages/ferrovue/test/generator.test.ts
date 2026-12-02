@@ -372,11 +372,11 @@ defineProps<{ note?: string }>();
     });
   });
 
-  describe("chrono::DateTime<chrono::Utc>", () => {
-    it("is what the Rust test of chrono Date props compiles, from the conformance suite's components", () => {
-      const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/chrono_dates");
+  describe("jiff::Timestamp", () => {
+    it("is what the Rust test of jiff Date props compiles, from the conformance suite's components", () => {
+      const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/jiff_dates");
       const config = loadConfig(root);
-      expect(config.dateType).toBe("chrono::DateTime<chrono::Utc>");
+      expect(config.dateType).toBe("jiff::Timestamp");
       for (const name of readdirSync(join(root, config.components))) {
         expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
       }

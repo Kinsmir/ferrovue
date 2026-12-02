@@ -23,6 +23,9 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 - `Locale::negotiate` picks the locale that serves a reader best from the tags they ask for, `nl-BE` taking `nl`.
   [Choosing the locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#choosing-the-locale).
 
+- The `jiff` feature: `jiff::Timestamp` as a `Date` prop's `dateType`, with conversions to and from `JsDate`, in place of chrono, which is no longer maintained.
+  [jiff](https://docs.rs/ferrovue/latest/ferrovue/guide/dates_and_prices/index.html#jiff).
+
 ### Changed
 
 - The `@unhead/vue` peer range moves to `~3.5.4`, and the head renders as unhead 3.5 renders it, with the fixtures recorded again. Rendered output changes in five places: `htmlAttrs` and `bodyAttrs` write each `&` as `&amp;`; a `useSeoMeta` value of the string `"_null"` is written, no longer dropped; a script's `type` or `language` of `"true"` or `""` keeps its value; a script whose content opens an HTML comment holding `<script` is written empty; and an attribute name keeps its non-ASCII capitals. `class` and `style` split at any HTML whitespace and read nested lists and objects, and a `style` object keeps a `0`.
@@ -34,6 +37,11 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
   [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html).
 - The compiler refuses a component, store, locale file, routes file or pages folder that leads out of the project's root through a symbolic link or a `../` path (FV1125), as its text would ship in the binary. The new `sharedDirectories` key lists the directories outside the root, such as a monorepo's shared locale files, that may still be read.
   [Files outside the project](https://docs.rs/ferrovue/latest/ferrovue/guide/security/index.html#files-outside-the-project).
+
+### Removed
+
+- **Breaking:** the `chrono` feature, as chrono is no longer maintained (RUSTSEC-2026-0543). A project that named `chrono::DateTime<chrono::Utc>` as `dateType` names `jiff::Timestamp` with the `jiff` feature, or a type of its own.
+  [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html#chrono-gives-way-to-jiff).
 
 ### Fixed
 

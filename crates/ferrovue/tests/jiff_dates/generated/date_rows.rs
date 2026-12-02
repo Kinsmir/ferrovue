@@ -14,33 +14,33 @@ pub const NAME: &str = "DateRows";
 pub struct Row<'a> {
     pub title: Cow<'a, str>,
     #[serde(with = "fv::date::date_prop")]
-    pub at: chrono::DateTime<chrono::Utc>,
+    pub at: jiff::Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "fv::date::opt_date_prop")]
-    pub edited: Option<chrono::DateTime<chrono::Utc>>,
+    pub edited: Option<jiff::Timestamp>,
     #[serde(default, with = "fv::date::opt_date_prop")]
-    pub deleted: Option<chrono::DateTime<chrono::Utc>>,
+    pub deleted: Option<jiff::Timestamp>,
     #[serde(with = "fv::date::dates_in")]
-    pub marks: Vec<chrono::DateTime<chrono::Utc>>,
+    pub marks: Vec<jiff::Timestamp>,
     #[serde(with = "fv::date::dates_in")]
-    pub seen: Vec<Option<chrono::DateTime<chrono::Utc>>>,
+    pub seen: Vec<Option<jiff::Timestamp>>,
     #[serde(rename = "byName", with = "fv::date::dates_in")]
-    pub by_name: ferrovue::props::Record<'a, chrono::DateTime<chrono::Utc>>,
+    pub by_name: ferrovue::props::Record<'a, jiff::Timestamp>,
 }
 
 impl<'a> Row<'a> {
     /// Row with its required fields, every optional one absent and every nullable one `null`.
-    pub fn new(title: impl Into<Cow<'a, str>>, at: chrono::DateTime<chrono::Utc>, marks: Vec<chrono::DateTime<chrono::Utc>>, seen: Vec<Option<chrono::DateTime<chrono::Utc>>>, by_name: ferrovue::props::Record<'a, chrono::DateTime<chrono::Utc>>) -> Self {
+    pub fn new(title: impl Into<Cow<'a, str>>, at: jiff::Timestamp, marks: Vec<jiff::Timestamp>, seen: Vec<Option<jiff::Timestamp>>, by_name: ferrovue::props::Record<'a, jiff::Timestamp>) -> Self {
         Row { title: title.into(), at, edited: None, deleted: None, marks, seen, by_name }
     }
 
     /// Set `edited`, which is absent otherwise.
-    pub fn edited(mut self, edited: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn edited(mut self, edited: jiff::Timestamp) -> Self {
         self.edited = Some(edited);
         self
     }
 
     /// Set `deleted`, which is `null` otherwise.
-    pub fn deleted(mut self, deleted: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn deleted(mut self, deleted: jiff::Timestamp) -> Self {
         self.deleted = Some(deleted);
         self
     }
@@ -52,22 +52,22 @@ impl<'a> Row<'a> {
 pub struct Props<'a> {
     pub rows: Vec<Row<'a>>,
     #[serde(with = "fv::date::dates_in")]
-    pub days: Vec<chrono::DateTime<chrono::Utc>>,
+    pub days: Vec<jiff::Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "fv::date::dates_in")]
-    pub maybe: Option<Vec<chrono::DateTime<chrono::Utc>>>,
+    pub maybe: Option<Vec<jiff::Timestamp>>,
     #[serde(with = "fv::date::dates_in")]
-    pub stamps: ferrovue::props::Record<'a, chrono::DateTime<chrono::Utc>>,
+    pub stamps: ferrovue::props::Record<'a, jiff::Timestamp>,
     pub lead: Option<Row<'a>>,
 }
 
 impl<'a> Props<'a> {
     /// Props with its required fields, every optional one absent and every nullable one `null`.
-    pub fn new(rows: Vec<Row<'a>>, days: Vec<chrono::DateTime<chrono::Utc>>, stamps: ferrovue::props::Record<'a, chrono::DateTime<chrono::Utc>>) -> Self {
+    pub fn new(rows: Vec<Row<'a>>, days: Vec<jiff::Timestamp>, stamps: ferrovue::props::Record<'a, jiff::Timestamp>) -> Self {
         Props { rows, days, maybe: None, stamps, lead: None }
     }
 
     /// Set `maybe`, which is absent otherwise.
-    pub fn maybe(mut self, maybe: Vec<chrono::DateTime<chrono::Utc>>) -> Self {
+    pub fn maybe(mut self, maybe: Vec<jiff::Timestamp>) -> Self {
         self.maybe = Some(maybe);
         self
     }

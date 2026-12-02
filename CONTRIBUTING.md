@@ -52,7 +52,7 @@ crates/ferrovue/             the Rust runtime crate, which generated code calls
   tests/literal_props/       components compiled with `"builders": false`
   tests/closed_unions/       components that read props typed as closed unions through lookups and `:is`
   tests/sanitised/           a component whose `TrustedHtml` is `ferrovue::html::Sanitised`
-  tests/chrono_dates/        the conformance suite's `Date` components, compiled with chrono's type
+  tests/jiff_dates/          the conformance suite's `Date` components, compiled with jiff's type
   tests/own_dates/           `DateStamp`, compiled with a `dateType` whose time values need clipping
   tests/own_unions/          the union components, compiled with `unions` naming enums of the test's own
   tests/vectors/             vectors recorded from JavaScript and Vue
