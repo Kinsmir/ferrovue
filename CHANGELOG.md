@@ -10,6 +10,8 @@ for which constructs, so a project knows whether to record its fixtures again.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-02
+
 Rendered output: changes for CSS variables on the elements of a root `v-for`, `<template>`, `<KeepAlive>` or `<Teleport>`, a static `htmlFor`, `className`, `acceptCharset` or `httpEquiv`, a `'` in a `<RouterLink>`'s query, and in the head for a `&` in `htmlAttrs` or `bodyAttrs`, a `"_null"` SEO value, a script's string `type` or `language`, a script opening a comment that holds `<script`, and non-ASCII capitals in attribute names.
 
 ### Added
@@ -30,7 +32,6 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
   [What is supported](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#what-is-supported).
 - The compiler warns of a locale that lacks a message another locale has (FV1420), and the new `i18n.partialLocales` lists the locales that may.
   [Missing messages](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#missing-messages).
-
 - The `laravel` feature: `Html` and `HtmlStream` are [Laravel Rust](https://laravel.com/rust) responses, so its handlers return a component or a streamed page; it needs Rust 1.99, as Laravel Rust does.
   [Laravel Rust](https://docs.rs/ferrovue/latest/ferrovue/guide/web_frameworks/index.html#laravel-rust).
 - The `jiff` and `time` features: `jiff::Timestamp` or `time::UtcDateTime` as a `Date` prop's `dateType`, with conversions to and from `JsDate`, in place of chrono, which is no longer maintained.
@@ -47,7 +48,6 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
   [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html).
 - The compiler refuses a component, store, locale file, routes file or pages folder that leads out of the project's root through a symbolic link or a `../` path (FV1125), as its text would ship in the binary. The new `sharedDirectories` key lists the directories outside the root, such as a monorepo's shared locale files, that may still be read.
   [Files outside the project](https://docs.rs/ferrovue/latest/ferrovue/guide/security/index.html#files-outside-the-project).
-
 - A `computed` that walks a list is worked out where the render first reads it, as Vue works it out, so one read only under a `v-if` that is false costs the render nothing; `.length` of a `computed` list reads its length without walking it, and `.flatMap()` to a list field of each item no longer copies the items.
   [Errors and limits](https://docs.rs/ferrovue/latest/ferrovue/guide/errors_and_limits/index.html).
 
@@ -921,7 +921,8 @@ Rendered output: unchanged, except where a project sets the new `preserveWhitesp
 - `.length` of a string counts UTF-16 code units (`ferrovue::js_length`), where it counted bytes.
 - Slot content made only of comments is dropped when the slot has no fallback, as Vue drops it.
 
-[Unreleased]: https://github.com/Kinsmir/ferrovue/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/Kinsmir/ferrovue/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Kinsmir/ferrovue/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Kinsmir/ferrovue/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/Kinsmir/ferrovue/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/Kinsmir/ferrovue/compare/v0.15.0...v0.15.1
