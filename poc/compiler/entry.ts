@@ -14,7 +14,7 @@ if (!rootArg || !outArg) {
 }
 const root = resolve(rootArg);
 const out = resolve(outArg);
-const config = { ...loadConfig(root, undefined, (w) => console.error(String(w.message ?? w))) };
+const config = { ...loadConfig(root, undefined, (w) => console.error(w.message)) };
 try {
   const files = generate(root, config);
   mkdirSync(out, { recursive: true });

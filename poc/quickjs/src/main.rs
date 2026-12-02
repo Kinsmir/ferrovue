@@ -81,7 +81,7 @@ fn main() {
             .unwrap();
         host.set("list", Function::new(ctx.clone(), list).unwrap())
             .unwrap();
-        ctx.globals().set("__host", host).unwrap();
+        ctx.globals().set("ferrovueHost", host).unwrap();
         ctx.eval::<(), _>(include_str!("../prelude.js")).unwrap();
         if let Err(e) = ctx.eval::<(), _>(COMPILER) {
             let ex = ctx.catch();

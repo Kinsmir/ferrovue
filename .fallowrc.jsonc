@@ -32,7 +32,8 @@
   ],
   "ignorePatterns": [
     "packages/ferrovue/bench/**",
-    "packages/ferrovue/fuzz/**"
+    "packages/ferrovue/fuzz/**",
+    "poc/**"
   ],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": [

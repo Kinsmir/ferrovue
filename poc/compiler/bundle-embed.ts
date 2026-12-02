@@ -2,6 +2,17 @@
 // Bun's browser polyfills; optional template engines are stubbed.
 const out = process.argv.find((a) => a.startsWith("--out="))!.slice(6);
 const here = new URL(".", import.meta.url).pathname;
+/** A bare import that doesn't resolve: an optional dependency nothing here calls. */
+function missing(path: string, dir: string): boolean {
+  if (path.startsWith(".") || path.startsWith("/") || path.startsWith("node:")) return false;
+  try {
+    require.resolve(path, { paths: [dir] });
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 const result = await Bun.build({
   entrypoints: [here + "embed-entry.ts"],
   target: "browser",
@@ -15,13 +26,10 @@ const result = await Bun.build({
       build.onResolve({ filter: /^\.\/hash\/(md4|xxhash64)$/ }, (a) => ({ path: here + "host-" + a.path.slice(7) + ".js" }));
       build.onResolve({ filter: /^(node:)?crypto$/ }, () => ({ path: here + "host-crypto.js" }));
       build.onResolve({ filter: /^(node:)?module$/ }, () => ({ path: "module", namespace: "stub" }));
-      build.onResolve({ filter: /.*/ }, (args) => {
-        if (args.path.startsWith(".") || args.path.startsWith("/") || args.path.startsWith("node:")) return;
-        try { require.resolve(args.path, { paths: [args.resolveDir] }); return; } catch { return { path: args.path, namespace: "stub" }; }
-      });
+      build.onResolve({ filter: /.*/ }, (args) => (missing(args.path, args.resolveDir) ? { path: args.path, namespace: "stub" } : undefined));
       build.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: a.path === "module" ? "export function createRequire(){ return { resolve(){ throw new Error('package type imports are not available in the embedded compiler'); } }; }" : "module.exports = {};", loader: "js" }));
     },
   }],
 });
 if (!result.success) { console.error(result.logs.join("\n")); process.exit(1); }
-await Bun.write(out, result.outputs[0]!);
+await Bun.write(out, result.outputs[0]);

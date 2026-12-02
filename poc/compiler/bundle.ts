@@ -4,6 +4,17 @@
 const compile = process.argv.includes("--compile");
 const target = process.argv.find((a) => a.startsWith("--target="))?.slice(9) ?? "node";
 const out = process.argv.find((a) => a.startsWith("--out="))!.slice(6);
+/** A bare import that doesn't resolve: an optional dependency nothing here calls. */
+function missing(path: string, dir: string): boolean {
+  if (path.startsWith(".") || path.startsWith("/") || path.startsWith("node:")) return false;
+  try {
+    require.resolve(path, { paths: [dir] });
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 const result = await Bun.build({
   entrypoints: [new URL("./entry.ts", import.meta.url).pathname],
   target: target as "node",
@@ -12,13 +23,10 @@ const result = await Bun.build({
   plugins: [{
     name: "stub-optional",
     setup(build) {
-      build.onResolve({ filter: /.*/ }, (args) => {
-        if (args.path.startsWith(".") || args.path.startsWith("/") || args.path.startsWith("node:")) return;
-        try { require.resolve(args.path, { paths: [args.resolveDir] }); return; } catch { return { path: args.path, namespace: "stub" }; }
-      });
+      build.onResolve({ filter: /.*/ }, (args) => (missing(args.path, args.resolveDir) ? { path: args.path, namespace: "stub" } : undefined));
       build.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "module.exports = {};", loader: "js" }));
     },
   }],
 });
 if (!result.success) { console.error(result.logs.join("\n")); process.exit(1); }
-if (!compile) await Bun.write(out, result.outputs[0]!);
+if (!compile) await Bun.write(out, result.outputs[0]);

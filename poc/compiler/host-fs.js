@@ -1,7 +1,7 @@
-// node:fs for an embedded engine: the host (Rust) provides __host with sync file access.
-const h = () => globalThis.__host;
+// node:fs for an embedded engine: the host (Rust) provides ferrovueHost with sync file access.
+const h = () => globalThis.ferrovueHost;
 const err = (code, p) => Object.assign(new Error(`${code}: ${p}`), { code });
-export function readFileSync(p, enc) { const t = h().read(String(p)); if (t === null || t === undefined) throw err("ENOENT", p); return t; }
+export function readFileSync(p, _enc) { const t = h().read(String(p)); if (t === null || t === undefined) throw err("ENOENT", p); return t; }
 export function existsSync(p) { return h().kind(String(p)) !== ""; }
 export function statSync(p, o) { const k = h().kind(String(p)); if (!k) { if (o && o.throwIfNoEntry === false) return undefined; throw err("ENOENT", p); } return { isFile: () => k === "file", isDirectory: () => k === "dir", mtimeMs: 0 }; }
 export function readdirSync(p, o) { const l = h().list(String(p)); if (l === null || l === undefined) throw err("ENOENT", p); const names = JSON.parse(l); if (o && o.withFileTypes) return names.map(([n, k]) => ({ name: n, isFile: () => k === "file", isDirectory: () => k === "dir", isSymbolicLink: () => false })); return names.map(([n]) => n); }

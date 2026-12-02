@@ -8,7 +8,7 @@ module.exports = () => {
   return {
     update(d) { data = data.concat(toBytes(d)); return this; },
     digest(enc) {
-      const hex = globalThis.__host.hash(ALG, data.map((b) => b.toString(16).padStart(2, "0")).join(""));
+      const hex = globalThis.ferrovueHost.hash(ALG, data.map((b) => b.toString(16).padStart(2, "0")).join(""));
       const bytes = hex.match(/../g).map((h) => parseInt(h, 16));
       if (enc === "hex") return hex;
       if (enc === "base64") return base64(bytes);
