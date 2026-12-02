@@ -125,8 +125,7 @@ impl ferrovue::props::Union for TagGalleryRule {
 }
 
 /// The props `TagGallery.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub level: TagGalleryLevel,
     pub title: Cow<'a, str>,

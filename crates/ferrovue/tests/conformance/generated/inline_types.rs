@@ -65,8 +65,7 @@ impl ferrovue::props::Union for Side {
 }
 
 /// `InlineTypesBox` in `InlineTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InlineTypesBox<'a> {
     pub width: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -88,8 +87,7 @@ impl<'a> InlineTypesBox<'a> {
 }
 
 /// `InlineTypesBoxInner` in `InlineTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InlineTypesBoxInner {
     pub on: bool,
 }
@@ -102,8 +100,7 @@ impl InlineTypesBoxInner {
 }
 
 /// `InlineTypesRows` in `InlineTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InlineTypesRows<'a> {
     pub key: Cow<'a, str>,
     pub side: Side,
@@ -117,8 +114,7 @@ impl<'a> InlineTypesRows<'a> {
 }
 
 /// `InlineTypesSides` in `InlineTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct InlineTypesSides<'a> {
     pub left: Cow<'a, str>,
     pub right: Cow<'a, str>,
@@ -132,8 +128,7 @@ impl<'a> InlineTypesSides<'a> {
 }
 
 /// `InlineTypesLimits` in `InlineTypes.vue`.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct InlineTypesLimits {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub left: Option<i64>,
@@ -161,8 +156,7 @@ impl InlineTypesLimits {
 }
 
 /// The props `InlineTypes.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub post: super::types::Placed<'a>,
     #[serde(rename = "box")]

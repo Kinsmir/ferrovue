@@ -69,8 +69,7 @@ impl ferrovue::props::Union for LookupKeysSize {
 }
 
 /// The props `LookupKeys.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub size: LookupKeysSize,
     pub mood: super::types::Mood,

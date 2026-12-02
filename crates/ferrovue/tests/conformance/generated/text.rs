@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Text";
 
 /// The props `Text.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub title: Cow<'a, str>,
     pub count: i64,

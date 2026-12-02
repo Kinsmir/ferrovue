@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Lookups";
 
 /// `Badge` in `Lookups.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Badge<'a> {
     pub tone: super::types::Tone,
     pub text: Cow<'a, str>,
@@ -24,8 +23,7 @@ impl<'a> Badge<'a> {
 }
 
 /// The props `Lookups.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub size: super::types::Size,
     pub tone: super::types::Tone,

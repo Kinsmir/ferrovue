@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Exprs";
 
 /// `Author` in `Exprs.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Author<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -31,8 +30,7 @@ impl<'a> Author<'a> {
 }
 
 /// `Row` in `Exprs.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Row<'a> {
     pub id: i64,
     pub label: Cow<'a, str>,
@@ -46,8 +44,7 @@ impl<'a> Row<'a> {
 }
 
 /// The props `Exprs.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub n: i64,
     pub m: i64,

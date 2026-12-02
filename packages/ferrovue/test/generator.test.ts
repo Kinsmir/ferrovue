@@ -31,6 +31,15 @@ const props = defineProps<{ label: string }>();
     expect(out.get("mod.rs")).toContain("pub mod r#type;");
   });
 
+  it("lists every component in COMPONENTS, sorted by name, rendering from JSON those that take props alone", () => {
+    const leaf = "<template><p>x</p></template>";
+    const out = compile(island(leaf, { Zed: leaf, Apple: leaf, Shell: "<template><main><slot /></main></template>", Upper: leaf }));
+    const table = out.get("mod.rs")!.split("pub static COMPONENTS")[1]!.split("];")[0]!;
+    expect(table.match(/Component::new\("\w+"/g)).toEqual(["Apple", "Shell", "Upper", "X", "Zed"].map((n) => `Component::new("${n}"`));
+    expect(table).toContain(`Component::new("Apple", "components/Apple.vue", Some(|out, json| ferrovue::registry::render_json(out, json, apple::try_render))),`);
+    expect(table).toContain(`Component::new("Shell", "components/Shell.vue", None),`);
+  });
+
   it.each([
     [{ "My-Card": "" }, "components/My-Card.vue", "not a Rust name"],
     [{ FooBar: "", Foo_bar: "" }, "components/Foo_bar.vue", "as components/FooBar.vue's is"],
@@ -255,7 +264,7 @@ defineProps<{ note?: string }>();
 </script>
 <template><p>{{ note }}</p></template>`),
     ).get("x.rs")!;
-    expect(optional).toContain("#[derive(Debug, Clone, Default, serde::Serialize)]\n#[cfg_attr(test, derive(serde::Deserialize))]\npub struct Props<'a> {");
+    expect(optional).toContain("#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]\npub struct Props<'a> {");
     expect(optional).toContain("pub fn new() -> Self {");
     const none = compile(
       island(`<script setup lang="ts">
@@ -263,14 +272,14 @@ const greeting = "hi";
 </script>
 <template><p>{{ greeting }}</p></template>`),
     ).get("x.rs")!;
-    expect(none).toContain("#[derive(Debug, Clone, Default, serde::Serialize)]\n#[cfg_attr(test, derive(serde::Deserialize))]\npub struct Props {");
+    expect(none).toContain("#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]\npub struct Props {");
     const required = compile(
       island(`<script setup lang="ts">
 defineProps<{ label: string; note?: string }>();
 </script>
 <template><p>{{ label }}{{ note }}</p></template>`),
     ).get("x.rs")!;
-    expect(required).toContain("#[derive(Debug, Clone, serde::Serialize)]\n#[cfg_attr(test, derive(serde::Deserialize))]\npub struct Props<'a> {");
+    expect(required).toContain("#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]\npub struct Props<'a> {");
   });
 
   describe("builders", () => {
@@ -302,7 +311,7 @@ defineProps<{ label: string; rows: Row[]; note?: string }>();
         expect(text, name).not.toMatch(/^impl/m);
         expect(text, name).not.toContain("pub fn new(");
       }
-      expect(off.get("x.rs")).toContain(`#[derive(Debug, Clone, serde::Serialize)]\n#[cfg_attr(test, derive(serde::Deserialize))]\npub struct Props<'a> {`);
+      expect(off.get("x.rs")).toContain(`#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]\npub struct Props<'a> {`);
       expect(off.get("x.rs")).toContain(`${fields}\n/// Write the component's server render into \`out\`.`);
       expect(off.get("types.rs")).toContain("    pub hint: Option<Cow<'a, str>>,\n}\n");
       const render = (text: string) => text.slice(text.indexOf("/// Write the component's server render"));
@@ -318,7 +327,7 @@ defineProps<{ note?: string }>();
 <template><p>{{ note }}</p></template>`),
         { ...CONFIG, builders: false },
       ).get("x.rs")!;
-      expect(out).toContain("#[derive(Debug, Clone, Default, serde::Serialize)]\n#[cfg_attr(test, derive(serde::Deserialize))]\npub struct Props<'a> {");
+      expect(out).toContain("#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]\npub struct Props<'a> {");
       expect(out).not.toContain("impl");
     });
 

@@ -237,8 +237,8 @@ function storesSource(dir: string): string {
   const home = storeHome(dir);
   const testDerive = (src: string) =>
     src.replace(
-      "#[cfg_attr(test, derive(serde::Deserialize))]",
-      `#[cfg_attr(test, derive(${src.includes("Default, serde::Serialize") ? "" : "Default, "}serde::Deserialize))]\n#[cfg_attr(test, serde(default))]`,
+      "serde::Serialize, serde::Deserialize)]\n",
+      `serde::Serialize)]\n#[cfg_attr(test, derive(${src.includes("Default, serde::Serialize") ? "" : "Default, "}serde::Deserialize))]\n#[cfg_attr(test, serde(default))]\n`,
     );
   const structs = [...states.values()]
     .map((st) => testDerive(structSource(st, home, `/// \`${st.name}\` in \`${files.get(st.name)}\`.\n`)))

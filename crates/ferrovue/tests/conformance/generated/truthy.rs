@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Truthy";
 
 /// `Person` in `Truthy.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Person<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -38,8 +37,7 @@ impl<'a> Person<'a> {
 }
 
 /// The props `Truthy.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub person: Person<'a>,
     pub tags: Vec<Option<Cow<'a, str>>>,

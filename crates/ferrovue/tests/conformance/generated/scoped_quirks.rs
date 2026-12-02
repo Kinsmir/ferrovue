@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "ScopedQuirks";
 
 /// The props `ScopedQuirks.vue` declares.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<Cow<'a, str>>,

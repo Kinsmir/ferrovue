@@ -9,7 +9,7 @@
 // it needs.
 #![allow(dead_code)]
 
-ferrovue::__compat!(10);
+ferrovue::__compat!(11);
 
 pub mod add_to_basket;
 pub mod basket_summary;
@@ -59,6 +59,23 @@ impl Fixture {
         self.slots.get(name).map(String::as_str)
     }
 }
+
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("AddToBasket", "client/components/AddToBasket.vue", Some(|out, json| ferrovue::registry::render_json(out, json, add_to_basket::try_render))),
+    ferrovue::registry::Component::new("BasketSummary", "client/components/BasketSummary.vue", None),
+    ferrovue::registry::Component::new("BooksId", "client/pages/books/[id].vue", None),
+    ferrovue::registry::Component::new("Delivery", "client/components/Delivery.vue", Some(|out, json| ferrovue::registry::render_json(out, json, delivery::try_render))),
+    ferrovue::registry::Component::new("Index", "client/pages/index.vue", None),
+    ferrovue::registry::Component::new("Layout", "client/components/Layout.vue", None),
+    ferrovue::registry::Component::new("Missing", "client/pages/[...missing].vue", None),
+    ferrovue::registry::Component::new("Pick", "client/components/Pick.vue", Some(|out, json| ferrovue::registry::render_json(out, json, pick::try_render))),
+    ferrovue::registry::Component::new("Picks", "client/pages/picks.vue", None),
+    ferrovue::registry::Component::new("Reviews", "client/components/Reviews.vue", Some(|out, json| ferrovue::registry::render_json(out, json, reviews::try_render))),
+    ferrovue::registry::Component::new("Shipping", "client/components/Shipping.vue", None),
+    ferrovue::registry::Component::new("StockLevel", "client/components/StockLevel.vue", None),
+];
 
 /// The head, after a marker, as the conformance suite writes unhead's: `{"headTags":"…",…}`.
 #[cfg(test)]

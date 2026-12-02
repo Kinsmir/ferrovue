@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Flattened";
 
 /// `Post` in `Flattened.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Post<'a> {
     pub title: Cow<'a, str>,
     pub tags: Vec<Cow<'a, str>>,
@@ -25,8 +24,7 @@ impl<'a> Post<'a> {
 }
 
 /// The props `Flattened.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub posts: Vec<Post<'a>>,
     pub matrix: Vec<Vec<i64>>,

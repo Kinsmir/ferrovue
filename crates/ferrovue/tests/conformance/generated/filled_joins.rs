@@ -65,8 +65,7 @@ impl ferrovue::props::Union for Mark {
 }
 
 /// The props `FilledJoins.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub a: Option<Cow<'a, str>>,

@@ -65,8 +65,7 @@ impl ferrovue::props::Union for AndChainsTone {
 }
 
 /// `Badge` in `AndChains.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Badge<'a> {
     pub label: Cow<'a, str>,
 }
@@ -79,8 +78,7 @@ impl<'a> Badge<'a> {
 }
 
 /// The props `AndChains.vue` declares.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub n: Option<i64>,

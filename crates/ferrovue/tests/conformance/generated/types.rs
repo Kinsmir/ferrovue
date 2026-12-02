@@ -786,8 +786,7 @@ impl ferrovue::props::Union for MoodChoice {
 }
 
 /// `Choice` in `types/catalog.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Choice<'a> {
     pub id: i64,
     pub label: Cow<'a, str>,
@@ -809,8 +808,7 @@ impl<'a> Choice<'a> {
 }
 
 /// `Reply` in `types/dated.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Reply<'a> {
     pub author: Cow<'a, str>,
     #[serde(with = "fv::date::date_prop")]
@@ -855,8 +853,7 @@ impl<'a> Reply<'a> {
 }
 
 /// `Thread` in `types/dated.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Thread<'a> {
     pub title: Cow<'a, str>,
     #[serde(with = "fv::date::date_prop")]
@@ -876,8 +873,7 @@ impl<'a> Thread<'a> {
 }
 
 /// `Fielded` in `types/fielded.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Fielded<'a> {
     pub title: Cow<'a, str>,
     pub body: crate::Sanitised,
@@ -907,8 +903,7 @@ impl<'a> Fielded<'a> {
 }
 
 /// `TabsState` in `types/keys.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TabsState<'a> {
     pub active: Cow<'a, str>,
     pub count: i64,
@@ -922,8 +917,7 @@ impl<'a> TabsState<'a> {
 }
 
 /// `Look` in `types/keys.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Look<'a> {
     pub size: Cow<'a, str>,
     pub tone: Cow<'a, str>,
@@ -946,8 +940,7 @@ impl<'a> Look<'a> {
 }
 
 /// `ImportedCardProps` in `types/imported.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ImportedCardProps<'a> {
     pub title: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -978,8 +971,7 @@ impl<'a> ImportedCardProps<'a> {
 }
 
 /// `ImportedBase` in `types/imported.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ImportedBase<'a> {
     pub label: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1000,8 +992,7 @@ impl<'a> ImportedBase<'a> {
 }
 
 /// `MoodCard` in `types/tables.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MoodCard<'a> {
     pub mood: Mood,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1023,8 +1014,7 @@ impl<'a> MoodCard<'a> {
 }
 
 /// `Placed` in `types/placed.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Placed<'a> {
     pub title: Cow<'a, str>,
     pub mood: Mood,
@@ -1040,8 +1030,7 @@ impl<'a> Placed<'a> {
 }
 
 /// `PlacedAuthor` in `types/placed.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PlacedAuthor<'a> {
     pub name: Cow<'a, str>,
     pub links: Vec<PlacedAuthorLinks<'a>>,
@@ -1055,8 +1044,7 @@ impl<'a> PlacedAuthor<'a> {
 }
 
 /// `PlacedAuthorLinks` in `types/placed.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PlacedAuthorLinks<'a> {
     pub href: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1077,8 +1065,7 @@ impl<'a> PlacedAuthorLinks<'a> {
 }
 
 /// `PlacedCounts` in `types/placed.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct PlacedCounts {
     pub seen: i64,
     pub liked: i64,
@@ -1092,8 +1079,7 @@ impl PlacedCounts {
 }
 
 /// `Author` in `components/loaders.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Author<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1114,8 +1100,7 @@ impl<'a> Author<'a> {
 }
 
 /// `Article` in `components/loaders.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Article<'a> {
     pub title: Cow<'a, str>,
     pub tags: Vec<Cow<'a, str>>,
@@ -1136,8 +1121,7 @@ impl<'a> Article<'a> {
 }
 
 /// `Ranking` in `components/loaders.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Ranking<'a> {
     pub scores: ferrovue::props::Record<'a, i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1172,8 +1156,7 @@ impl<'a> Ranking<'a> {
 }
 
 /// `Query` in `components/loaders.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Query<'a> {
     pub term: Cow<'a, str>,
     pub page: i64,
@@ -1202,8 +1185,7 @@ impl<'a> Query<'a> {
 }
 
 /// `Role` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Role<'a> {
     pub name: Cow<'a, str>,
     pub admin: bool,
@@ -1227,8 +1209,7 @@ impl<'a> Role<'a> {
 }
 
 /// `User` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct User<'a> {
     pub id: i64,
     pub name: Cow<'a, str>,
@@ -1272,8 +1253,7 @@ impl<'a> User<'a> {
 }
 
 /// `Badge` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Badge<'a> {
     pub label: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1294,8 +1274,7 @@ impl<'a> Badge<'a> {
 }
 
 /// `Entry` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Entry<'a> {
     pub title: Cow<'a, str>,
     #[serde(rename = "deletedAt")]
@@ -1343,8 +1322,7 @@ impl<'a> Entry<'a> {
 }
 
 /// `TileBadge` in `types/tiles.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TileBadge<'a> {
     pub label: Cow<'a, str>,
     pub tone: Cow<'a, str>,
@@ -1368,8 +1346,7 @@ impl<'a> TileBadge<'a> {
 }
 
 /// `Tile` in `types/tiles.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Tile<'a> {
     pub title: Cow<'a, str>,
     pub count: i64,
@@ -1421,8 +1398,7 @@ impl<'a> Tile<'a> {
 }
 
 /// `TileRow` in `types/tiles.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TileRow<'a> {
     pub id: i64,
     pub label: Cow<'a, str>,
@@ -1450,8 +1426,7 @@ impl<'a> TileRow<'a> {
 }
 
 /// `Span` in `types/tuples.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Span<'a>(pub Cow<'a, str>, pub Cow<'a, str>);
 
 impl<'a> Span<'a> {
@@ -1462,8 +1437,7 @@ impl<'a> Span<'a> {
 }
 
 /// `Booking` in `types/tuples.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Booking<'a> {
     pub span: Span<'a>,
     pub seats: BookingSeats,
@@ -1478,8 +1452,7 @@ impl<'a> Booking<'a> {
 }
 
 /// `BookingSeats` in `types/tuples.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct BookingSeats(pub i64, pub i64);
 
 impl BookingSeats {
@@ -1490,8 +1463,7 @@ impl BookingSeats {
 }
 
 /// `BookingTagged` in `types/tuples.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct BookingTagged<'a>(pub Mood, pub Option<Cow<'a, str>>);
 
 impl<'a> BookingTagged<'a> {
@@ -1502,8 +1474,7 @@ impl<'a> BookingTagged<'a> {
 }
 
 /// `Step` in `types/unions.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Step<'a> {
     pub label: Cow<'a, str>,
     pub state: StepState,
@@ -1536,8 +1507,7 @@ impl<'a> Step<'a> {
 }
 
 /// `HueSet` in `types/unions.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct HueSet<'a> {
     pub hues: Vec<Hue>,
     pub note: Cow<'a, str>,
@@ -1551,8 +1521,7 @@ impl<'a> HueSet<'a> {
 }
 
 /// `SortsItem` in `types/catalog.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SortsItem<'a> {
     pub key: Cow<'a, str>,
     pub label: Cow<'a, str>,

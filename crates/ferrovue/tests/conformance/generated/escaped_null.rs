@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "EscapedNull";
 
 /// The props `EscapedNull.vue` declares.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub note: Option<Cow<'a, str>>,
     pub stars: Option<i64>,

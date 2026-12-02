@@ -10,6 +10,18 @@ for which constructs, so a project knows whether to record its fixtures again.
 
 ## [Unreleased]
 
+Rendered output: unchanged.
+
+### Added
+
+- `COMPONENTS` in the generated `mod.rs` lists every component by name and file, and `ferrovue::registry::Registry` renders one by name from its props as JSON, over one or several crates' tables; generated code is version 11.
+  [Components by name](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#components-by-name).
+
+### Changed
+
+- Generated props structs and the structs of their types derive `serde::Deserialize` in every build, where they did under `cfg(test)` only.
+  [A component's module](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#a-components-module).
+
 ## [0.17.0] - 2026-12-02
 
 Rendered output: changes for CSS variables on the elements of a root `v-for`, `<template>`, `<KeepAlive>` or `<Teleport>`, a static `htmlFor`, `className`, `acceptCharset` or `httpEquiv`, a `'` in a `<RouterLink>`'s query, and in the head for a `&` in `htmlAttrs` or `bodyAttrs`, a `"_null"` SEO value, a script's string `type` or `language`, a script opening a comment that holds `<script`, and non-ASCII capitals in attribute names.

@@ -69,8 +69,7 @@ impl ferrovue::props::Union for Size {
 }
 
 /// `Owner` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Owner<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -91,8 +90,7 @@ impl<'a> Owner<'a> {
 }
 
 /// `Choice` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Choice<'a> {
     pub id: i64,
     pub label: Cow<'a, str>,
@@ -106,8 +104,7 @@ impl<'a> Choice<'a> {
 }
 
 /// `Moment` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Moment<'a> {
     pub label: Cow<'a, str>,
     #[serde(with = "fv::date::date_prop")]
@@ -124,8 +121,7 @@ impl<'a> Moment<'a> {
 }
 
 /// `Search` in `components/loaders.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Search<'a> {
     pub term: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

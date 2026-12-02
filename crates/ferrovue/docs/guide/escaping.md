@@ -254,8 +254,8 @@ A type of your own implements [`TrustedHtml`](crate::html::TrustedHtml), with th
 2. **The client receives the same string.** `#[serde(transparent)]` serialises the value as the
    string `trusted_html` returns, so an island's `data-props` carries the HTML the server wrote,
    and the client's `v-html` writes it unchanged.
-3. **Sanitise again on `Deserialize`.** The generated props struct derives `serde::Deserialize`
-   under `cfg(test)`, so the type needs it. Deserialise a string and run it through the sanitiser,
+3. **Sanitise again on `Deserialize`.** The generated props struct derives `serde::Deserialize`,
+   so the type needs it. Deserialise a string and run it through the sanitiser,
    so that no JSON can make a value that skipped it. A sanitiser whose output, cleaned again, is
    the same output reads back what was serialised.
 

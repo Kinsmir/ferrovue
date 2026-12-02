@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "ObjectShapes";
 
 /// `Line` in `ObjectShapes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Line<'a> {
     pub text: Cow<'a, str>,
     pub size: i64,
@@ -39,8 +38,7 @@ impl<'a> Line<'a> {
 }
 
 /// `Sheet` in `ObjectShapes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Sheet<'a> {
     pub head: Line<'a>,
     pub lines: Vec<Line<'a>>,
@@ -55,8 +53,7 @@ impl<'a> Sheet<'a> {
 }
 
 /// The props `ObjectShapes.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub title: Cow<'a, str>,
     pub words: Vec<Cow<'a, str>>,

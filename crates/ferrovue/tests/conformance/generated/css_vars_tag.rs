@@ -65,8 +65,7 @@ impl ferrovue::props::Union for CssVarsTagTag {
 }
 
 /// The props `CssVarsTag.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub tone: Cow<'a, str>,
     pub tag: CssVarsTagTag,

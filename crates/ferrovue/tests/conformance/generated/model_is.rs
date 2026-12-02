@@ -125,8 +125,7 @@ impl ferrovue::props::Union for ModelIsHeading {
 }
 
 /// The props `ModelIs.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub label: Cow<'a, str>,
     #[serde(rename = "modelValue")]

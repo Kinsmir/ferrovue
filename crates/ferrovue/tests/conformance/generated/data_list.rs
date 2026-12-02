@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DataList";
 
 /// `Row` in `DataList.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Row<'a> {
     pub id: i64,
     pub label: Cow<'a, str>,
@@ -36,8 +35,7 @@ impl<'a> Row<'a> {
 }
 
 /// The props `DataList.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub rows: Vec<Row<'a>>,
     pub title: Cow<'a, str>,

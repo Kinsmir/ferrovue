@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Loops";
 
 /// `Row` in `Loops.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Row<'a> {
     pub name: Cow<'a, str>,
     pub score: i64,
@@ -24,8 +23,7 @@ impl<'a> Row<'a> {
 }
 
 /// The props `Loops.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub words: Vec<Cow<'a, str>>,
     pub n: i64,

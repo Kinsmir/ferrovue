@@ -8,6 +8,7 @@ use ferrovue::{
     page::Teleports,
     page::{Page, Part},
     props::{ParseUnionError, Union},
+    registry::{Registry, RenderError},
     render::Refused,
     render::Slot,
     router::Route,
@@ -15,9 +16,10 @@ use ferrovue::{
 
 use crate::domain::Tone;
 use crate::generated::{
-    blank, books_id, cart_badge, counter, data_list, greeting, head_note, i18n, index, joined,
-    modal, picker, posted, provides, rated, render_json, route_table, scored, shell, shouted,
-    sized, stamped, stores, theme_scope, themed_button, timeline, toned, translated, twins, types,
+    COMPONENTS, blank, books_id, cart_badge, counter, data_list, greeting, head_note, i18n, index,
+    joined, modal, picker, posted, provides, rated, render_json, route_table, scored, shell,
+    shouted, sized, stamped, stores, theme_scope, themed_button, timeline, toned, translated,
+    twins, types,
 };
 
 const _: fn(&mut String, &sized::Props) = sized::render;
@@ -515,6 +517,28 @@ fn render_json_renders_a_component_from_a_fixture() {
     assert!(shell.contains("Hallo, T!"), "{shell}");
     assert!(shell.contains("<main><p>v</p></main>"), "{shell}");
     assert!(render_json("Nothing", "{}").is_err());
+}
+
+#[test]
+fn components_renders_a_component_by_name_from_its_props_as_json() {
+    let registry = Registry::new().with(COMPONENTS);
+    let mut out = String::new();
+    registry
+        .render_json(
+            &mut out,
+            greeting::NAME,
+            r#"{"name":"Ada","unread":1,"showHead":true}"#,
+        )
+        .unwrap();
+    assert_eq!(out, "<p>Hello, Ada!<b>1</b></p>");
+    let page = registry.get(books_id::NAME).unwrap();
+    assert_eq!(page.file(), "pages/books/[id].vue");
+    assert!(page.renders_from_json());
+    assert!(matches!(
+        registry.render_json(&mut out, shell::NAME, "{}"),
+        Err(RenderError::NeedsContext("Shell"))
+    ));
+    assert!(COMPONENTS.windows(2).all(|w| w[0].name() < w[1].name()));
 }
 
 fn stamped(on: &str, year: i64, count: i64) -> stamped::Props<'_> {

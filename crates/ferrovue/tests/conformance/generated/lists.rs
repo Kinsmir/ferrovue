@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Lists";
 
 /// `Group` in `Lists.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Group<'a> {
     pub name: Cow<'a, str>,
     pub members: Vec<Cow<'a, str>>,
@@ -32,8 +31,7 @@ impl<'a> Group<'a> {
 }
 
 /// The props `Lists.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub words: Vec<Cow<'a, str>>,
     pub numbers: Vec<i64>,

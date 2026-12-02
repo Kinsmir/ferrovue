@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "RootCheckbox";
 
 /// The props `RootCheckbox.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     #[serde(rename = "modelValue")]
     pub model_value: bool,

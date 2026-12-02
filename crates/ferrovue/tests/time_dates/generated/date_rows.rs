@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DateRows";
 
 /// `Row` in `DateRows.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Row<'a> {
     pub title: Cow<'a, str>,
     #[serde(with = "fv::date::date_prop")]
@@ -47,8 +46,7 @@ impl<'a> Row<'a> {
 }
 
 /// The props `DateRows.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub rows: Vec<Row<'a>>,
     #[serde(with = "fv::date::dates_in")]

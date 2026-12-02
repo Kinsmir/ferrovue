@@ -69,8 +69,7 @@ impl ferrovue::props::Union for Side {
 }
 
 /// `UnionFieldByKeyLabels` in `UnionFieldByKey.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct UnionFieldByKeyLabels<'a> {
     pub left: Cow<'a, str>,
     pub right: Cow<'a, str>,
@@ -84,8 +83,7 @@ impl<'a> UnionFieldByKeyLabels<'a> {
 }
 
 /// The props `UnionFieldByKey.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub side: Side,
     pub labels: UnionFieldByKeyLabels<'a>,

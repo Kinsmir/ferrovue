@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Dashboard";
 
 /// The props `Dashboard.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub heading: Cow<'a, str>,
     pub panels: Vec<super::panel::Props<'a>>,

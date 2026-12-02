@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Prices";
 
 /// The props `Prices.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub cents: i64,
     pub total: Cow<'a, str>,

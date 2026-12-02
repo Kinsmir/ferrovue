@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Keywords";
 
 /// The props `Keywords.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(rename = "type")]
     pub r#type: Cow<'a, str>,

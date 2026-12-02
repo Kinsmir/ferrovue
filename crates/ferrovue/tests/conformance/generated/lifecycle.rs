@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Lifecycle";
 
 /// `Item` in `Lifecycle.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Item<'a> {
     pub id: i64,
     pub name: Cow<'a, str>,
@@ -34,8 +33,7 @@ impl<'a> Item<'a> {
 }
 
 /// `Panel` in `Lifecycle.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Panel<'a> {
     pub title: Cow<'a, str>,
 }
@@ -48,8 +46,7 @@ impl<'a> Panel<'a> {
 }
 
 /// The props `Lifecycle.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub items: Vec<Item<'a>>,
     pub query: Cow<'a, str>,

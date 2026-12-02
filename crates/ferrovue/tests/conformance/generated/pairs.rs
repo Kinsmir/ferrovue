@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Pairs";
 
 /// `Seat` in `Pairs.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Seat<'a> {
     pub row: Cow<'a, str>,
     pub n: i64,
@@ -24,8 +23,7 @@ impl<'a> Seat<'a> {
 }
 
 /// The props `Pairs.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub scores: ferrovue::props::Record<'a, i64>,
     pub labels: ferrovue::props::Record<'a, Cow<'a, str>>,

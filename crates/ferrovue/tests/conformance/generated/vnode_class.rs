@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "VnodeClass";
 
 /// The props `VnodeClass.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub on: bool,
     pub tone: Cow<'a, str>,

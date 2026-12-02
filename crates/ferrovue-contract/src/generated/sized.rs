@@ -63,8 +63,7 @@ impl ferrovue::props::Union for SizedTone {
 }
 
 /// The props `Sized.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     pub size: super::types::Size,
     #[serde(default, skip_serializing_if = "Option::is_none")]

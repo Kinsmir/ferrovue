@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "NullChild";
 
 /// The props `NullChild.vue` declares.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub value: Option<Cow<'a, str>>,
     pub entry: Option<super::types::Entry<'a>>,

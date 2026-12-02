@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "BorrowedLists";
 
 /// `Post` in `BorrowedLists.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Post<'a> {
     pub title: Cow<'a, str>,
     pub tags: Vec<Cow<'a, str>>,
@@ -24,8 +23,7 @@ impl<'a> Post<'a> {
 }
 
 /// `BorrowedListsUser` in `BorrowedLists.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct BorrowedListsUser<'a> {
     pub langs: Vec<Cow<'a, str>>,
 }
@@ -38,8 +36,7 @@ impl<'a> BorrowedListsUser<'a> {
 }
 
 /// The props `BorrowedLists.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub posts: Vec<Post<'a>>,
     pub words: Vec<Cow<'a, str>>,

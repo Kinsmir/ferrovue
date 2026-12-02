@@ -69,8 +69,7 @@ impl ferrovue::props::Union for TagHeadingAs {
 }
 
 /// The props `TagHeading.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(rename = "as", default, skip_serializing_if = "Option::is_none")]
     pub r#as: Option<TagHeadingAs>,

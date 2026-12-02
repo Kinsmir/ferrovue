@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DateStamp";
 
 /// The props `DateStamp.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     #[serde(with = "fv::date::date_prop")]
     pub at: time::UtcDateTime,

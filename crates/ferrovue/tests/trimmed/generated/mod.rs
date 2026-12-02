@@ -9,7 +9,7 @@
 // it needs.
 #![allow(dead_code)]
 
-ferrovue::__compat!(10);
+ferrovue::__compat!(11);
 
 pub mod trim_button;
 pub mod trim_inline;
@@ -48,6 +48,17 @@ impl Fixture {
         self.slots.get(name).map(String::as_str)
     }
 }
+
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("TrimButton", "components/TrimButton.vue", None),
+    ferrovue::registry::Component::new("TrimInline", "components/TrimInline.vue", Some(|out, json| ferrovue::registry::render_json(out, json, trim_inline::try_render))),
+    ferrovue::registry::Component::new("TrimKept", "components/TrimKept.vue", Some(|out, json| ferrovue::registry::render_json(out, json, trim_kept::try_render))),
+    ferrovue::registry::Component::new("TrimRoot", "components/TrimRoot.vue", Some(|out, json| ferrovue::registry::render_json(out, json, trim_root::try_render))),
+    ferrovue::registry::Component::new("TrimSlots", "components/TrimSlots.vue", Some(|out, json| ferrovue::registry::render_json(out, json, trim_slots::try_render))),
+    ferrovue::registry::Component::new("TrimText", "components/TrimText.vue", Some(|out, json| ferrovue::registry::render_json(out, json, trim_text::try_render))),
+];
 
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]

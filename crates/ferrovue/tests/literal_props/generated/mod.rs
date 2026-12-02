@@ -8,7 +8,7 @@
 // `into_` forms and `NAME`) and an app calls only what it needs.
 #![allow(dead_code)]
 
-ferrovue::__compat!(10);
+ferrovue::__compat!(11);
 
 pub mod badge;
 pub mod card;
@@ -46,6 +46,14 @@ impl Fixture {
         self.slots.get(name).map(String::as_str)
     }
 }
+
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("Badge", "components/Badge.vue", Some(|out, json| ferrovue::registry::render_json(out, json, badge::try_render))),
+    ferrovue::registry::Component::new("Card", "components/Card.vue", Some(|out, json| ferrovue::registry::render_json(out, json, card::try_render))),
+    ferrovue::registry::Component::new("Tally", "components/Tally.vue", None),
+];
 
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]

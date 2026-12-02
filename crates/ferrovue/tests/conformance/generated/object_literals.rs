@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "ObjectLiterals";
 
 /// `Summary` in `ObjectLiterals.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Summary<'a> {
     pub heading: Cow<'a, str>,
     pub size: i64,
@@ -39,8 +38,7 @@ impl<'a> Summary<'a> {
 }
 
 /// The props `ObjectLiterals.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub name: Cow<'a, str>,
     pub count: i64,

@@ -189,8 +189,7 @@ impl ferrovue::props::Union for UnionChildFixed {
 }
 
 /// The props `UnionChild.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(with = "fv::props::union_prop")]
     pub align: crate::domain::Align,

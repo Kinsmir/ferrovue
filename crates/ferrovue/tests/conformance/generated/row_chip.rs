@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "RowChip";
 
 /// The props `RowChip.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub row: super::data_list::Row<'a>,
     pub first: bool,

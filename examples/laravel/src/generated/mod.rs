@@ -9,9 +9,15 @@
 // it needs.
 #![allow(dead_code)]
 
-ferrovue::__compat!(10);
+ferrovue::__compat!(11);
 
 pub mod greeting;
+
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("Greeting", "components/Greeting.vue", Some(|out, json| ferrovue::registry::render_json(out, json, greeting::try_render))),
+];
 
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]

@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Scored";
 
 /// `Score` in `Scored.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Score<'a>(pub Cow<'a, str>, pub i64);
 
 impl<'a> Score<'a> {
@@ -21,8 +20,7 @@ impl<'a> Score<'a> {
 }
 
 /// `ScoredExtra` in `Scored.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ScoredExtra<'a>(pub Cow<'a, str>, pub Option<bool>);
 
 impl<'a> ScoredExtra<'a> {
@@ -33,8 +31,7 @@ impl<'a> ScoredExtra<'a> {
 }
 
 /// The props `Scored.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub score: Score<'a>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

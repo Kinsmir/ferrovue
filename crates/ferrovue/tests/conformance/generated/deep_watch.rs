@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DeepWatch";
 
 /// `Leaf` in `DeepWatch.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Leaf<'a> {
     pub label: Cow<'a, str>,
     pub values: Vec<i64>,
@@ -24,8 +23,7 @@ impl<'a> Leaf<'a> {
 }
 
 /// `Branch` in `DeepWatch.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Branch<'a> {
     pub name: Cow<'a, str>,
     pub leaves: Vec<Leaf<'a>>,
@@ -39,8 +37,7 @@ impl<'a> Branch<'a> {
 }
 
 /// The props `DeepWatch.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub branches: Vec<Branch<'a>>,
     pub title: Cow<'a, str>,

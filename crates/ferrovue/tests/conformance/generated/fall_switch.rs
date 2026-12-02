@@ -67,8 +67,7 @@ impl ferrovue::props::Union for FallSwitchMode {
 }
 
 /// The props `FallSwitch.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     pub mode: FallSwitchMode,
 }

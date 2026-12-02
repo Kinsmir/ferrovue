@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Regressions";
 
 /// The props `Regressions.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub s1: Cow<'a, str>,
     pub b0: bool,

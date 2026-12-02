@@ -127,8 +127,7 @@ impl ferrovue::props::Union for PickedTag {
 }
 
 /// The props `Picked.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     pub k: K,
     pub tag: PickedTag,
