@@ -251,6 +251,12 @@ importers:
       cldr-core:
         specifier: 48.0.0
         version: 48.0.0
+      cldr-dates-full:
+        specifier: 48.0.0
+        version: 48.0.0(cldr-numbers-full@48.0.0(cldr-core@48.0.0))
+      cldr-numbers-full:
+        specifier: 48.0.0
+        version: 48.0.0(cldr-core@48.0.0)
       fallow:
         specifier: ^3.46.0
         version: 3.46.0
@@ -1932,6 +1938,16 @@ packages:
 
   cldr-core@48.0.0:
     resolution: {integrity: sha512-iQnK68eOjEsHEOwCvi2CI7xbjcVlCdaSNTQrkwCgEMnyZUbHCgF0GPw2CXi0D2IGz+9Pj80cmcWzRFcF6zdrYQ==}
+
+  cldr-dates-full@48.0.0:
+    resolution: {integrity: sha512-RcJk/KQzmL9UlE5rAtS4Vxbi0lPGTXZ+s6ksqKY14HLQh3L3kewYlwK146l46uRS9JOhSlXhGV+V3KrUmKMioQ==}
+    peerDependencies:
+      cldr-numbers-full: 48.0.0
+
+  cldr-numbers-full@48.0.0:
+    resolution: {integrity: sha512-bPTCfVDc0KRdRCRES155EZX1U0ZjUnc9AgiyKPH7K+mXWgCPLx7CzxvYY0IXGTF8W6ig+2hbG5V7oHMenA8iGQ==}
+    peerDependencies:
+      cldr-core: 48.0.0
 
   cli-width@4.1.0:
     resolution: {integrity: sha512-ouuZd4/dm2Sw5Gmqy6bGyNNNe1qt9RpmxveLSO7KcgsTnU7RXfsw+/bukWGo1abgBiMAic068rclZsO4IWmmxQ==}
@@ -4494,6 +4510,14 @@ snapshots:
       readdirp: 5.1.1
 
   cldr-core@48.0.0: {}
+
+  cldr-dates-full@48.0.0(cldr-numbers-full@48.0.0(cldr-core@48.0.0)):
+    dependencies:
+      cldr-numbers-full: 48.0.0(cldr-core@48.0.0)
+
+  cldr-numbers-full@48.0.0(cldr-core@48.0.0):
+    dependencies:
+      cldr-core: 48.0.0
 
   cli-width@4.1.0: {}
 

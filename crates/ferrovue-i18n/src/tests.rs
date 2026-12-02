@@ -1,4 +1,6 @@
 use super::*;
+use dates::{DateFormat, DateFormats, DatePart};
+use numbers::NumberFormat;
 
 static UNEVALUABLE: &[Locale] = &[Locale {
     name: "en",
@@ -39,6 +41,8 @@ static UNEVALUABLE: &[Locale] = &[Locale {
             },
         ),
     ],
+    numbers: None,
+    dates: None,
 }];
 
 #[test]
@@ -442,4 +446,203 @@ fn cldr_rules_follow_the_locale_a_message_was_found_in_and_keep_it_through_links
         .with_plural_rules(PluralRules::Cldr)
         .with_plural_rules(PluralRules::VueI18n);
     assert_eq!(vue.t("link", &Args::new().with_plural(0)), "en other");
+}
+
+const PLAIN_EN: NumberFormat = NumberFormat::new(
+    [1, 0, 3, 3, 3, 1],
+    false,
+    [".", ",", "", "NaN", "∞"],
+    ["", "", "-", ""],
+    ["", "", "-", ""],
+);
+static EN_NUMBERS: NumberFormats = NumberFormats::new(
+    Some(PLAIN_EN),
+    &[
+        (
+            "percent",
+            NumberFormat::new(
+                [1, 0, 0, 3, 3, 1],
+                true,
+                [".", ",", "", "NaN", "∞"],
+                ["", "%", "-", "%"],
+                ["", "%", "-", "%"],
+            ),
+        ),
+        (
+            "usd",
+            NumberFormat::new(
+                [1, 2, 2, 3, 3, 1],
+                false,
+                [".", ",", "", "NaN", "∞"],
+                ["$", "", "-$", ""],
+                ["$", "", "-$", ""],
+            ),
+        ),
+    ],
+);
+static NL_NUMBERS: NumberFormats = NumberFormats::new(
+    Some(NumberFormat::new(
+        [1, 0, 3, 3, 3, 1],
+        false,
+        [",", ".", "", "NaN", "∞"],
+        ["", "", "-", ""],
+        ["", "", "-", ""],
+    )),
+    &[(
+        "usd",
+        NumberFormat::new(
+            [1, 2, 2, 3, 3, 1],
+            false,
+            [",", ".", "", "NaN", "∞"],
+            ["US$\u{a0}", "", "US$\u{a0}-", ""],
+            ["US$\u{a0}", "", "US$\u{a0}-", ""],
+        ),
+    )],
+);
+static NUMBERED: &[Locale] = &[
+    Locale::new("en", &[]).with_numbers(&EN_NUMBERS),
+    Locale::new("nl", &[]).with_numbers(&NL_NUMBERS),
+    Locale::new("xx", &[]),
+];
+
+#[test]
+fn n_finds_a_named_format_along_the_chain_as_vue_i18n_does() {
+    let nl = I18n::new(NUMBERED, "nl", &["en"]);
+    assert_eq!(nl.n(1234.5, "usd", None), "US$\u{a0}1.234,50");
+    // Found in the fallback locale, and written as that locale writes it.
+    assert_eq!(nl.n(0.125, "percent", None), "13%");
+    assert_eq!(nl.n(1234.5, "usd", Some("en")), "$1,234.50");
+    // A key no locale has writes nothing.
+    assert_eq!(nl.n(1.0, "missing", None), "");
+    let xx = I18n::new(NUMBERED, "xx", &["en"]);
+    assert_eq!(xx.n(-2.0, "usd", None), "-$2.00");
+}
+
+#[test]
+fn n_without_a_key_writes_the_locales_default_format_or_refuses() {
+    let nl = I18n::new(NUMBERED, "nl", &["en"]);
+    assert_eq!(nl.n(1234.5678, "", None), "1.234,568");
+    assert_eq!(nl.n(1234.5678, "", Some("en")), "1,234.568");
+    assert_eq!(nl.try_n(1.0, "", Some("xx")), Err("xx".to_owned()));
+    assert_eq!(nl.try_n(1.0, "", Some("fr")), Err("fr".to_owned()));
+    let xx = I18n::new(NUMBERED, "xx", &["en"]);
+    assert_eq!(xx.try_n(1.0, "", None), Err("xx".to_owned()));
+}
+
+#[test]
+fn a_number_format_writes_rounded_grouped_digits_and_the_non_finite_values() {
+    assert_eq!(PLAIN_EN.format(1.0005), "1.001");
+    assert_eq!(PLAIN_EN.format(999.9996), "1,000");
+    assert_eq!(PLAIN_EN.format(-0.0), "-0");
+    assert_eq!(PLAIN_EN.format(0.0004), "0");
+    assert_eq!(PLAIN_EN.format(1e21), "1,000,000,000,000,000,000,000");
+    assert_eq!(
+        PLAIN_EN.format(2f64.powi(70)),
+        "1,180,591,620,717,411,300,000"
+    );
+    assert_eq!(PLAIN_EN.format(f64::NAN), "NaN");
+    assert_eq!(PLAIN_EN.format(f64::NEG_INFINITY), "-∞");
+}
+
+static MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+static WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+static PERIODS: [&str; 2] = ["AM", "PM"];
+static ARABIC: &str = "٠١٢٣٤٥٦٧٨٩";
+
+static EN_DATES: DateFormats = DateFormats::new(&[
+    (
+        "long",
+        DateFormat::new(
+            &[
+                DatePart::Weekday(&WEEKDAYS),
+                DatePart::Text(", "),
+                DatePart::MonthName(&MONTHS),
+                DatePart::Text(" "),
+                DatePart::Day(1),
+                DatePart::Text(", "),
+                DatePart::Year(false),
+                DatePart::Text(" at "),
+                DatePart::Hour('h', 1),
+                DatePart::Text(":"),
+                DatePart::Minute(2),
+                DatePart::Text(" "),
+                DatePart::DayPeriod(&PERIODS),
+            ],
+            "",
+            330,
+        ),
+    ),
+    (
+        "short",
+        DateFormat::new(
+            &[
+                DatePart::Month(1),
+                DatePart::Text("/"),
+                DatePart::Day(1),
+                DatePart::Text("/"),
+                DatePart::Year(true),
+            ],
+            "",
+            0,
+        ),
+    ),
+]);
+
+static AR_DATES: DateFormats = DateFormats::new(&[(
+    "clock",
+    DateFormat::new(
+        &[
+            DatePart::Hour('k', 2),
+            DatePart::Text(":"),
+            DatePart::Minute(2),
+            DatePart::Text(":"),
+            DatePart::Second(2),
+        ],
+        ARABIC,
+        -210,
+    ),
+)]);
+
+static DATED: &[Locale] = &[
+    Locale::new("ar", &[]).with_dates(&AR_DATES),
+    Locale::new("en", &[]).with_dates(&EN_DATES),
+];
+
+#[test]
+fn d_finds_a_named_format_along_the_chain_as_vue_i18n_does() {
+    let ar = I18n::new(DATED, "ar", &["en"]);
+    assert_eq!(ar.d(0.0, "clock", None), "٢٠:٣٠:٠٠");
+    assert_eq!(ar.d(0.0, "short", None), "1/1/70");
+    assert_eq!(ar.d(-1.0, "short", Some("en")), "12/31/69");
+    assert_eq!(ar.d(0.0, "missing", None), "");
+    let en = I18n::new(DATED, "en", &[]);
+    assert_eq!(
+        en.d(1_714_554_307_000.0, "long", None),
+        "Wed, May 1, 2024 at 2:35 PM"
+    );
+    // 44 BC is the year 44 of its era, as `Intl.DateTimeFormat` writes it.
+    assert_eq!(en.d(-63_517_780_800_000.0, "short", None), "3/15/44");
+}
+
+#[test]
+fn d_of_an_invalid_date_refuses() {
+    let en = I18n::new(DATED, "en", &[]);
+    assert_eq!(en.try_d(f64::NAN, "short", None), None);
+    assert_eq!(en.try_d(8.64e15 + 1.0, "short", None), None);
+    assert_eq!(en.try_d(8.64e15, "short", None).as_deref(), Some("9/13/60"));
+    // A missing format writes nothing, as vue-i18n's `d` does before it reads the date.
+    assert_eq!(en.try_d(f64::NAN, "missing", None).as_deref(), Some(""));
 }

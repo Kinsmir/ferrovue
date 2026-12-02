@@ -1477,7 +1477,7 @@ export const ERRORS: {
     };
     readonly FV1413: {
         readonly title: "`useI18n()` not destructured into plain names";
-        readonly detail: "What `useI18n()` returns is destructured into plain names, renamed or not: `const { t, locale } = useI18n()`. A rest element, a computed key, a nested pattern or a default leaves the compiler without a name for each part. Of the parts, `t`, `te` and `locale` render on the server; `d`, `n` and the rest are client-only.";
+        readonly detail: "What `useI18n()` returns is destructured into plain names, renamed or not: `const { t, locale } = useI18n()`. A rest element, a computed key, a nested pattern or a default leaves the compiler without a name for each part. Of the parts, `t`, `te`, `n` and `locale` render on the server; `d` and the rest are client-only.";
     };
     readonly FV1414: {
         readonly title: "Plural number that chooses no case of the message, as it renders";
@@ -1506,6 +1506,46 @@ export const ERRORS: {
     readonly FV1420: {
         readonly title: "Locale missing messages another locale has";
         readonly detail: "A warning: a key with a message in one locale has none in this one, so a page in this locale shows the fallback locale's message, or the key itself where no fallback has it. The warning lists the keys, up to ten. Add the messages to the locale's files. A locale meant to hold only some messages, such as an `en-GB` that changes a few words of `en`, goes in `i18n.partialLocales`, which leaves it out of the check. See [`i18n`](crate::guide::i18n#missing-messages).";
+    };
+    readonly FV1421: {
+        readonly title: "Number format with an option ferrovue does not format";
+        readonly detail: "A format of `i18n.numberFormats` is written on the server as `Intl.NumberFormat` writes it, for the options ferrovue formats exactly: `style` (`decimal`, `percent` or `currency`), `currency` (a three-letter code), `currencyDisplay` (`symbol`, `narrowSymbol` or `code`), `minimumIntegerDigits`, `minimumFractionDigits`, `maximumFractionDigits` and `useGrouping`. Other options, such as `notation: \"compact\"`, `style: \"unit\"` or significant digits, are refused. Leave the option out, or format the number in Rust and pass it as a string. See [`i18n`](crate::guide::i18n#numbers).";
+    };
+    readonly FV1422: {
+        readonly title: "Number formats for a locale with no messages";
+        readonly detail: "`i18n.numberFormats` gives formats by locale, and each locale is one of `i18n.messages`, so that a format is found along the same chain of locales a message is. Name the formats after a locale whose messages the project has. See [`i18n`](crate::guide::i18n#numbers).";
+    };
+    readonly FV1423: {
+        readonly title: "Number formats for a locale ferrovue has no number data for";
+        readonly detail: "ferrovue writes numbers from the CLDR data it carries, for the languages CLDR covers in full, and leaves out the locales whose numbers Node writes otherwise than CLDR's data says, such as `en-DE`. A locale whose name finds no such data cannot have number formats. Name the locale's files after a language and region CLDR knows, such as `nl` or `pt-BR`, or format the number in Rust and pass it as a string. See [`i18n`](crate::guide::i18n#numbers).";
+    };
+    readonly FV1424: {
+        readonly title: "`n()` given something other than a number, a format's name and a locale";
+        readonly detail: "`n()` takes a number, and may take the name of a format of `i18n.numberFormats` and a locale, as strings: `n(price, \"currency\")`, `n(price, \"currency\", \"nl\")`. Options given in the call, as an object, are refused: put them in a named format, so that the server and the client format with the same options. See [`i18n`](crate::guide::i18n#numbers).";
+    };
+    readonly FV1425: {
+        readonly title: "`n()` without a format's name in a locale with no number data, as it renders";
+        readonly detail: "`n(value)` writes the number in the page's locale with that locale's default format. The compiler writes a default format for each locale of `i18n.messages` whose language ferrovue carries number data for, so a page rendered in any other locale has none: a generated `try_render` returns the refusal, with the component and the line and column of the call, and `render` panics with its message. Render the page in a locale of the project, or name a format of `i18n.numberFormats`. See [`i18n`](crate::guide::i18n#numbers).";
+    };
+    readonly FV1426: {
+        readonly title: "Date format with an option ferrovue does not format";
+        readonly detail: "A format of `i18n.datetimeFormats` is written on the server as `Intl.DateTimeFormat` writes it, for the options ferrovue formats exactly: `dateStyle`, `timeStyle` (`medium` or `short`), or the fields `weekday` (`short` or `long`), `year`, `month`, `day`, `hour`, `minute` and `second` in the combinations browsers agree on, `hour12`, and `timeZone`, which every format names: `\"UTC\"` or a fixed offset such as `\"+01:00\"`. A format without a time zone would be written in the server's zone and the reader's, which differ. Other options, such as `era`, `timeZoneName`, `fractionalSecondDigits`, `timeStyle: \"long\"` or a named zone like `\"Europe/Amsterdam\"`, are refused. Leave the option out, or format the date in Rust and pass it as a string. See [`i18n`](crate::guide::i18n#dates).";
+    };
+    readonly FV1427: {
+        readonly title: "Date formats for a locale with no messages";
+        readonly detail: "`i18n.datetimeFormats` gives formats by locale, and each locale is one of `i18n.messages`, so that a format is found along the same chain of locales a message is. Name the formats after a locale whose messages the project has. See [`i18n`](crate::guide::i18n#dates).";
+    };
+    readonly FV1428: {
+        readonly title: "Date formats for a locale ferrovue has no date data for";
+        readonly detail: "ferrovue writes dates from the CLDR data it carries, for the languages CLDR covers in full, and leaves out the locales whose dates Node writes otherwise than CLDR's data says, or in another calendar than the Gregorian one, such as `th` or `fa`. A locale whose name finds no such data cannot have date formats. Name the locale's files after a language and region CLDR knows, such as `nl` or `pt-BR`, or format the date in Rust and pass it as a string. See [`i18n`](crate::guide::i18n#dates).";
+    };
+    readonly FV1429: {
+        readonly title: "`d()` given something other than a date, a format's name and a locale";
+        readonly detail: "`d()` takes a `Date` or a number of milliseconds, the name of a format of `i18n.datetimeFormats` and may take a locale, as strings: `d(posted, \"short\")`, `d(posted, \"short\", \"nl\")`. A call without a format's name is refused, since vue-i18n would write the date in the time zone of the machine running it; so are options given in the call, as an object: put them in a named format, so that the server and the client format with the same options. See [`i18n`](crate::guide::i18n#dates).";
+    };
+    readonly FV1430: {
+        readonly title: "`d()` of an invalid date, as it renders";
+        readonly detail: "`Intl.DateTimeFormat` throws a `RangeError` for an invalid date, such as `new Date(\"not a date\")` or `NaN`, so vue-i18n's `d` does too. A generated `try_render` returns the refusal, with the component and the line and column of the call, and `render` panics with its message. Check the date first, as `v-if=\"!isNaN(posted.getTime())\"`. See [`i18n`](crate::guide::i18n#dates).";
     };
     readonly FV1501: {
         readonly title: "Twin props that are not attributes or an object literal";
@@ -1700,8 +1740,8 @@ export const ERRORS: {
         readonly detail: "A date is read with `.toISOString()`, `.toUTCString()`, `.toJSON()`, `.getTime()`, `.valueOf()` and the `.getUTC…()` methods, which do not depend on the time zone. The local getters (`.getFullYear()`, `.getHours()`), `.getTimezoneOffset()` and `.toString()` read the time zone of the machine running them, which differs between the server and the reader's browser. See [`dates_and_prices`](crate::guide::dates_and_prices).";
     };
     readonly FV1805: {
-        readonly title: "Locale formatting with `Intl`, `.toLocaleString()`, `.localeCompare()`, `$d` or `$n`";
-        readonly detail: "`Intl` formats from locale data each JavaScript engine ships, and Node, Chromium, Firefox and Safari write some dates, times and numbers differently (spaces, separators, abbreviations), so no server can write what every reader's browser writes. This refusal is permanent. Format the value in Rust and pass it as a string prop, or write it with `.toFixed()` and `.toISOString()` into a message `$t` translates. See [`dates_and_prices`](crate::guide::dates_and_prices).";
+        readonly title: "Locale formatting with `Intl`, `.toLocaleString()` or `.localeCompare()`";
+        readonly detail: "`Intl` formats from locale data each JavaScript engine ships, and Node, Chromium, Firefox and Safari write some dates, times and numbers differently (spaces, separators, abbreviations), so no server can write what every reader's browser writes. This refusal is permanent. Format the value in Rust and pass it as a string prop, or write it with `.toFixed()` and `.toISOString()` into a message `$t` translates. A number can be written with `$n` and a named format of `i18n.numberFormats`, and a date with `$d` and a named format of `i18n.datetimeFormats`, which ferrovue writes from the CLDR data it carries. See [`dates_and_prices`](crate::guide::dates_and_prices).";
     };
     readonly FV1806: {
         readonly title: "`Date` in Pinia state, `provide`, `inject`, a `ref` or a `defineModel`";

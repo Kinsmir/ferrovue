@@ -24,7 +24,12 @@ use std::fmt::Write;
 
 #[rustfmt::skip]
 mod cldr;
+pub mod dates;
+pub mod numbers;
 mod plural;
+
+use dates::DateFormats;
+use numbers::NumberFormats;
 
 /// One piece of a compiled message.
 #[derive(Debug)]
@@ -89,6 +94,10 @@ pub struct Locale {
     pub name: &'static str,
     /// `(key, message)`, sorted by key.
     pub messages: &'static [(&'static str, Message)],
+    /// The locale's number formats, for `n()`.
+    pub numbers: Option<&'static NumberFormats>,
+    /// The locale's date formats, for `d()`.
+    pub dates: Option<&'static DateFormats>,
 }
 
 impl Locale {
@@ -116,7 +125,32 @@ impl Locale {
     /// ```
     #[must_use]
     pub const fn new(name: &'static str, messages: &'static [(&'static str, Message)]) -> Locale {
-        Locale { name, messages }
+        Locale {
+            name,
+            messages,
+            numbers: None,
+            dates: None,
+        }
+    }
+
+    /// The locale, with these number formats for `n()`.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn with_numbers(self, numbers: &'static NumberFormats) -> Locale {
+        Locale {
+            numbers: Some(numbers),
+            ..self
+        }
+    }
+
+    /// The locale, with these date formats for `d()`.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn with_dates(self, dates: &'static DateFormats) -> Locale {
+        Locale {
+            dates: Some(dates),
+            ..self
+        }
     }
 
     /// The locale of `locales` to translate in for a reader who asks for the locales `wanted`, in
@@ -600,6 +634,7 @@ pub struct I18n {
     chain: Vec<usize>,
     locale: String,
     plurals: Vec<Option<&'static plural::Rule>>,
+    fallback: Vec<usize>,
 }
 
 const MAX_LINK_DEPTH: usize = 32;
@@ -628,20 +663,94 @@ impl I18n {
     /// ```
     #[must_use]
     pub fn new(locales: &'static [Locale], locale: &str, fallback: &[&str]) -> I18n {
-        let index = |name: &str| locales.iter().position(|l| l.name == name);
-        let mut chain: Vec<usize> = Vec::new();
-        for name in std::iter::once(locale).chain(fallback.iter().copied()) {
-            if let Some(i) = index(name)
-                && !chain.contains(&i)
-            {
-                chain.push(i);
-            }
-        }
+        let fallback: Vec<usize> = fallback
+            .iter()
+            .filter_map(|name| index(locales, name))
+            .collect();
+        let chain = chain_of(index(locales, locale), &fallback);
         I18n {
             locales,
             plurals: vec![None; chain.len()],
             chain,
             locale: locale.to_owned(),
+            fallback,
+        }
+    }
+
+    /// `n(value)`, `n(value, key)` or `n(value, key, locale)`: `value` written as
+    /// `Intl.NumberFormat` writes it, with the format `numberFormats` names `key` in the first
+    /// locale of `locale`'s chain that has one (the current locale's chain when `locale` is
+    /// `None`), or with the locale's own default format when `key` is empty. A key no locale of the
+    /// chain has a format for writes nothing, as vue-i18n's `n` does.
+    ///
+    /// # Panics
+    ///
+    /// Where `key` is empty and the compiler wrote no default format for the locale: one that is
+    /// not a locale of the project, or whose language ferrovue carries no number data for.
+    #[must_use]
+    pub fn n(&self, value: f64, key: &str, locale: Option<&str>) -> String {
+        self.try_n(value, key, locale)
+            .unwrap_or_else(|locale| panic!("{}", no_number_format(&locale)))
+    }
+
+    /// [`n`](Self::n), returning the locale that has no default format where it panics.
+    ///
+    /// # Errors
+    ///
+    /// The locale, where `key` is empty and the locale has no default format.
+    #[doc(hidden)]
+    pub fn try_n(&self, value: f64, key: &str, locale: Option<&str>) -> Result<String, String> {
+        let name = locale.unwrap_or(&self.locale);
+        if key.is_empty() {
+            return index(self.locales, name)
+                .and_then(|i| self.locales[i].numbers?.default_format())
+                .map(|f| f.format(value))
+                .ok_or_else(|| name.to_owned());
+        }
+        let other;
+        let chain = match locale {
+            Some(locale) => {
+                other = chain_of(index(self.locales, locale), &self.fallback);
+                &other
+            }
+            None => &self.chain,
+        };
+        Ok(chain
+            .iter()
+            .find_map(|&i| self.locales[i].numbers?.get(key))
+            .map_or_else(String::new, |f| f.format(value)))
+    }
+
+    /// The time value `ms` (milliseconds since 1970, as `Date.getTime()` gives) written with the
+    /// date format `key` of `i18n.datetimeFormats`, in `locale` or the current locale, as
+    /// vue-i18n's `d` writes it: the first locale along the fallback chain that has the format
+    /// writes it, and nothing is written where none has it.
+    ///
+    /// # Panics
+    ///
+    /// Where `ms` is not a valid date (`NaN`, or beyond ±8.64 × 10¹⁵), for which
+    /// `Intl.DateTimeFormat` throws.
+    #[must_use]
+    pub fn d(&self, ms: f64, key: &str, locale: Option<&str>) -> String {
+        self.try_d(ms, key, locale)
+            .unwrap_or_else(|| panic!("{}", invalid_date()))
+    }
+
+    /// [`d`](Self::d), returning `None` where it panics.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn try_d(&self, ms: f64, key: &str, locale: Option<&str>) -> Option<String> {
+        let other;
+        let chain = match locale {
+            Some(locale) => {
+                other = chain_of(index(self.locales, locale), &self.fallback);
+                &other
+            }
+            None => &self.chain,
+        };
+        match chain.iter().find_map(|&i| self.locales[i].dates?.get(key)) {
+            Some(format) => format.format(ms),
+            None => Some(String::new()),
         }
     }
 
@@ -878,6 +987,43 @@ impl I18n {
         }
         Ok(())
     }
+}
+
+fn index(locales: &[Locale], name: &str) -> Option<usize> {
+    locales.iter().position(|l| l.name == name)
+}
+
+fn chain_of(first: Option<usize>, fallback: &[usize]) -> Vec<usize> {
+    let mut chain: Vec<usize> = Vec::new();
+    for i in first.into_iter().chain(fallback.iter().copied()) {
+        if !chain.contains(&i) {
+            chain.push(i);
+        }
+    }
+    chain
+}
+
+/// What [`I18n::n`] panics with, and a refused render says, where `n(value)` is given a locale the
+/// compiler wrote no default number format for.
+#[doc(hidden)]
+#[must_use]
+#[cold]
+pub fn no_number_format(locale: &str) -> String {
+    format!(
+        "`n()` without a format's name in the locale {locale:?}, which has no default number \
+         format: render in a locale of `i18n.messages` whose language ferrovue carries number \
+         data for, or name a format of `i18n.numberFormats`"
+    )
+}
+
+/// What [`I18n::d`] panics with, and a refused render says, where `d()` is given an invalid date.
+#[doc(hidden)]
+#[must_use]
+#[cold]
+pub fn invalid_date() -> String {
+    "`d()` of an invalid date, for which `Intl.DateTimeFormat` throws a `RangeError`: check the \
+     date with `isNaN(date.getTime())` first"
+        .to_owned()
 }
 
 /// What [`I18n::t`] panics with, and a refused render says, where the plural number `choice` given

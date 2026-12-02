@@ -480,7 +480,7 @@ defineProps<{ n: number }>();
 defineProps<{ n: number }>();
 </script>
 <template><p>{{ $n(n) }}</p></template>`,
-    /vue-i18n's `\$n` formats by locale/,
+    /`n\(\)` needs `i18n`/,
   ],
   [
     "a date interpolated whole",

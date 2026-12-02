@@ -178,7 +178,6 @@ export const dates: Plugin = {
     if (callee.type !== "MemberExpression" || callee.computed) return null;
     const method: string = callee.property.name;
     const object = callee.object;
-    if (object.type === "Identifier" && object.name === "_ctx" && (method === "$d" || method === "$n")) return localeRefusal(s, `vue-i18n's \`${method}\``, n);
     const own = object.type === "Identifier" && (object.name === "_ctx" || object.name === "$setup");
     if (!own && LOCALE_METHODS.has(method)) return localeRefusal(s, `\`.${method}()\``, n);
     if (!global(s, object, "Date")) return null;

@@ -330,6 +330,192 @@
             "cldr"
           ],
           "default": "vue-i18n"
+        },
+        "numberFormats": {
+          "description": "vue-i18n's `numberFormats`: each locale's named number formats, as `Intl.NumberFormat` options, which `n(value, name)` writes with on the server and `ferrovue/locales` gives `createI18n`. A format may set `style` (`decimal`, `percent` or `currency`), `currency`, `currencyDisplay` (`symbol`, `narrowSymbol` or `code`), `minimumIntegerDigits`, `minimumFractionDigits`, `maximumFractionDigits` and `useGrouping`.",
+          "markdownDescription": "vue-i18n's `numberFormats`: each locale's named number formats, as `Intl.NumberFormat` options, which `n(value, name)` writes with on the server and `ferrovue/locales` gives `createI18n`. A format may set `style` (`decimal`, `percent` or `currency`), `currency`, `currencyDisplay` (`symbol`, `narrowSymbol` or `code`), `minimumIntegerDigits`, `minimumFractionDigits`, `maximumFractionDigits` and `useGrouping`.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "style": {
+                  "description": "`decimal` (the default), `percent`, which multiplies by 100, or `currency`, which needs `currency`.",
+                  "markdownDescription": "`decimal` (the default), `percent`, which multiplies by 100, or `currency`, which needs `currency`.",
+                  "type": "string",
+                  "enum": [
+                    "decimal",
+                    "percent",
+                    "currency"
+                  ]
+                },
+                "currency": {
+                  "description": "The currency's three-letter code, such as `EUR`, for `style: \"currency\"`.",
+                  "markdownDescription": "The currency's three-letter code, such as `EUR`, for `style: \"currency\"`.",
+                  "type": "string"
+                },
+                "currencyDisplay": {
+                  "description": "How the currency is shown: its `symbol` (the default), its `narrowSymbol`, or its `code`.",
+                  "markdownDescription": "How the currency is shown: its `symbol` (the default), its `narrowSymbol`, or its `code`.",
+                  "type": "string",
+                  "enum": [
+                    "symbol",
+                    "narrowSymbol",
+                    "code"
+                  ]
+                },
+                "minimumIntegerDigits": {
+                  "description": "The fewest integer digits, padded with zeros: 1 to 21.",
+                  "markdownDescription": "The fewest integer digits, padded with zeros: 1 to 21.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minimumFractionDigits": {
+                  "description": "The fewest fraction digits, padded with zeros: 0 to 100.",
+                  "markdownDescription": "The fewest fraction digits, padded with zeros: 0 to 100.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "maximumFractionDigits": {
+                  "description": "The most fraction digits, rounding half away from zero: 0 to 100.",
+                  "markdownDescription": "The most fraction digits, rounding half away from zero: 0 to 100.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "useGrouping": {
+                  "description": "Whether digits are grouped: `true` or `\"always\"`, `false`, `\"auto\"` (the default, the locale's way) or `\"min2\"` (only from five integer digits).",
+                  "markdownDescription": "Whether digits are grouped: `true` or `\"always\"`, `false`, `\"auto\"` (the default, the locale's way) or `\"min2\"` (only from five integer digits).",
+                  "oneOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "always",
+                        "auto",
+                        "min2"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "datetimeFormats": {
+          "description": "vue-i18n's `datetimeFormats`: each locale's named date formats, as `Intl.DateTimeFormat` options, which `d(date, name)` writes with on the server and `ferrovue/locales` gives `createI18n`. Each names its `timeZone` (`\"UTC\"` or a fixed offset such as `\"+01:00\"`), and sets `dateStyle` and `timeStyle` (`medium` or `short`), or the fields `weekday`, `year`, `month`, `day`, `hour`, `minute`, `second` and `hour12`.",
+          "markdownDescription": "vue-i18n's `datetimeFormats`: each locale's named date formats, as `Intl.DateTimeFormat` options, which `d(date, name)` writes with on the server and `ferrovue/locales` gives `createI18n`. Each names its `timeZone` (`\"UTC\"` or a fixed offset such as `\"+01:00\"`), and sets `dateStyle` and `timeStyle` (`medium` or `short`), or the fields `weekday`, `year`, `month`, `day`, `hour`, `minute`, `second` and `hour12`.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "dateStyle": {
+                  "description": "The date as the locale writes it at this length: `full`, `long`, `medium` or `short`.",
+                  "markdownDescription": "The date as the locale writes it at this length: `full`, `long`, `medium` or `short`.",
+                  "type": "string",
+                  "enum": [
+                    "full",
+                    "long",
+                    "medium",
+                    "short"
+                  ]
+                },
+                "timeStyle": {
+                  "description": "The time as the locale writes it at this length: `medium` (with seconds) or `short`.",
+                  "markdownDescription": "The time as the locale writes it at this length: `medium` (with seconds) or `short`.",
+                  "type": "string",
+                  "enum": [
+                    "medium",
+                    "short"
+                  ]
+                },
+                "weekday": {
+                  "description": "The day of the week: `short` or `long`.",
+                  "markdownDescription": "The day of the week: `short` or `long`.",
+                  "type": "string",
+                  "enum": [
+                    "short",
+                    "long"
+                  ]
+                },
+                "year": {
+                  "description": "The year: `numeric` or `2-digit`.",
+                  "markdownDescription": "The year: `numeric` or `2-digit`.",
+                  "type": "string",
+                  "enum": [
+                    "numeric",
+                    "2-digit"
+                  ]
+                },
+                "month": {
+                  "description": "The month: `numeric`, `2-digit`, `short` or `long`.",
+                  "markdownDescription": "The month: `numeric`, `2-digit`, `short` or `long`.",
+                  "type": "string",
+                  "enum": [
+                    "numeric",
+                    "2-digit",
+                    "short",
+                    "long"
+                  ]
+                },
+                "day": {
+                  "description": "The day of the month: `numeric` or `2-digit`.",
+                  "markdownDescription": "The day of the month: `numeric` or `2-digit`.",
+                  "type": "string",
+                  "enum": [
+                    "numeric",
+                    "2-digit"
+                  ]
+                },
+                "hour": {
+                  "description": "The hour: `numeric` or `2-digit`.",
+                  "markdownDescription": "The hour: `numeric` or `2-digit`.",
+                  "type": "string",
+                  "enum": [
+                    "numeric",
+                    "2-digit"
+                  ]
+                },
+                "minute": {
+                  "description": "The minute: `numeric` or `2-digit`.",
+                  "markdownDescription": "The minute: `numeric` or `2-digit`.",
+                  "type": "string",
+                  "enum": [
+                    "numeric",
+                    "2-digit"
+                  ]
+                },
+                "second": {
+                  "description": "The second: `numeric` or `2-digit`.",
+                  "markdownDescription": "The second: `numeric` or `2-digit`.",
+                  "type": "string",
+                  "enum": [
+                    "numeric",
+                    "2-digit"
+                  ]
+                },
+                "hour12": {
+                  "description": "A 12-hour clock (`true`) or a 24-hour one (`false`), where the locale's own is not wanted.",
+                  "markdownDescription": "A 12-hour clock (`true`) or a 24-hour one (`false`), where the locale's own is not wanted.",
+                  "type": "boolean"
+                },
+                "timeZone": {
+                  "description": "The time zone the date is written in: `\"UTC\"` or a fixed offset such as `\"+01:00\"`.",
+                  "markdownDescription": "The time zone the date is written in: `\"UTC\"` or a fixed offset such as `\"+01:00\"`.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "timeZone"
+              ],
+              "additionalProperties": false
+            }
+          }
         }
       },
       "required": [

@@ -30,6 +30,8 @@ export interface Config {
         };
         partialLocales?: string[];
         pluralRules?: "vue-i18n" | "cldr";
+        numberFormats?: Record<string, Record<string, NumberOptions>>;
+        datetimeFormats?: Record<string, Record<string, DateOptions>>;
     };
     inlineBlockClasses?: string[];
     isProduction?: boolean;
@@ -60,6 +62,21 @@ export interface Config {
 export const CONFIG_FILE = "ferrovue.config.json";
 
 // @public
+export interface DateOptions {
+    dateStyle?: "full" | "long" | "medium" | "short";
+    day?: "numeric" | "2-digit";
+    hour?: "numeric" | "2-digit";
+    hour12?: boolean;
+    minute?: "numeric" | "2-digit";
+    month?: "numeric" | "2-digit" | "short" | "long";
+    second?: "numeric" | "2-digit";
+    timeStyle?: "medium" | "short";
+    timeZone: string;
+    weekday?: "short" | "long";
+    year?: "numeric" | "2-digit";
+}
+
+// @public
 export interface HelperSpec {
     maxLen?: number;
     params: TypeName[];
@@ -69,6 +86,17 @@ export interface HelperSpec {
 
 // @public
 export function loadConfig(root: string, configPath?: string, warn?: (warning: GenError) => void): Config;
+
+// @public
+export interface NumberOptions {
+    currency?: string;
+    currencyDisplay?: "symbol" | "narrowSymbol" | "code";
+    maximumFractionDigits?: number;
+    minimumFractionDigits?: number;
+    minimumIntegerDigits?: number;
+    style?: "decimal" | "percent" | "currency";
+    useGrouping?: boolean | ("always" | "auto" | "min2");
+}
 
 // @public
 export type RoutesSource = string | {

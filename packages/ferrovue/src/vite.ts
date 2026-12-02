@@ -230,6 +230,10 @@ const messages = JSON.parse(${JSON.stringify(JSON.stringify(messages))});
 
 export default messages;
 
+export const numberFormats = ${JSON.stringify(i18n.numberFormats ?? {})};
+
+export const datetimeFormats = ${JSON.stringify(i18n.datetimeFormats ?? {})};
+
 ${pluralRulesSource(Object.keys(messages), i18n.pluralRules === "cldr")}`;
 }
 

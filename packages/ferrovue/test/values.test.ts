@@ -332,7 +332,7 @@ const props = ${script || "defineProps<{ at: Date; maybe?: Date; label: string }
       const formatter = dated('const money = new Intl.NumberFormat("en", { style: "currency", currency: "EUR" });', "{{ money.format(ms) }}");
       expect(() => compile(island(formatter))).toThrow(/`Intl` formats by locale.*\(the template reads it as `money` at /);
       const i18n = dated('import { useI18n } from "vue-i18n";\nconst { d } = useI18n();', "{{ d(ms) }}");
-      expect(() => compile(island(i18n))).toThrow(/`d` from `useI18n\(\)` formats by locale with `Intl`.*`dates_and_prices`/);
+      expect(() => compile(island(i18n))).toThrow(/`d\(\)` needs `i18n`/);
     });
   });
 
