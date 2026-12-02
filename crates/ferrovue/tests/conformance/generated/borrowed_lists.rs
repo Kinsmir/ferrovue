@@ -94,38 +94,38 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.user.as_ref().map_or(0, |v| v.langs.iter().map(|v| v.len()).sum::<usize>())
         + props.sep.len()
     );
-    let s_titled = props.posts.iter().flat_map(|fv_p| [Cow::<str>::Borrowed(&*fv_p.title)].into_iter().chain(fv_p.tags.iter().map(|v| Cow::<str>::Borrowed(&**v))).collect::<Vec<_>>()).collect::<Vec<_>>();
-    let s_tagged = props.posts.iter().flat_map(|fv_p_2| fv_p_2.tags.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_t| **fv_t != *props.sep).collect::<Vec<_>>()).collect::<Vec<_>>();
-    let s_grouped = props.groups.iter().flat_map(|fv_item| fv_item.1.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_t_2| &**fv_t_2 != fv_item.0).collect::<Vec<_>>()).collect::<Vec<_>>();
-    let s_kept = { let fv_all = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w| **fv_w != *props.sep).collect::<Vec<_>>(); fv::strings::js_slice_items(fv_all.iter().map(fv::strings::kept), 0.0f64, Some(2.0f64)).collect::<Vec<_>>() };
-    let s_sorted = { let fv_all_2 = fv::strings::js_sorted(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), |a, b| fv::strings::js_cmp(a, b)).collect::<Vec<_>>(); { let fv_some = fv_all_2.iter().map(fv::strings::kept).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 1).collect::<Vec<_>>(); fv::strings::js_slice_items(fv_some.iter().map(fv::strings::kept), -2.0f64, None).collect::<Vec<_>>() } };
-    let s_first = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).find(|fv_w_3| fv_w_3.starts_with(&*props.sep));
-    let s_last = fv::strings::js_item_at(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_w_4| Cow::<str>::Owned(fv::strings::js_trim(&fv_w_4).to_owned())), -1.0f64);
-    let s_long = props.labels.as_ref().map(|fv_labels| fv_labels.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_l| fv::strings::js_length(fv_l) > 1).collect::<Vec<_>>());
+    let s_titled = std::cell::LazyCell::new(|| props.posts.iter().flat_map(|fv_p| [Cow::<str>::Borrowed(&*fv_p.title)].into_iter().chain(fv_p.tags.iter().map(|v| Cow::<str>::Borrowed(&**v))).collect::<Vec<_>>()).collect::<Vec<_>>());
+    let s_tagged = std::cell::LazyCell::new(|| props.posts.iter().flat_map(|fv_p_2| fv_p_2.tags.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_t| **fv_t != *props.sep).collect::<Vec<_>>()).collect::<Vec<_>>());
+    let s_grouped = std::cell::LazyCell::new(|| props.groups.iter().flat_map(|fv_item| fv_item.1.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_t_2| &**fv_t_2 != fv_item.0).collect::<Vec<_>>()).collect::<Vec<_>>());
+    let s_kept = std::cell::LazyCell::new(|| { let fv_all = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w| **fv_w != *props.sep).collect::<Vec<_>>(); fv::strings::js_slice_items(fv_all.iter().map(fv::strings::kept), 0.0f64, Some(2.0f64)).collect::<Vec<_>>() });
+    let s_sorted = std::cell::LazyCell::new(|| { let fv_all_2 = fv::strings::js_sorted(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), |a, b| fv::strings::js_cmp(a, b)).collect::<Vec<_>>(); { let fv_some = fv_all_2.iter().map(fv::strings::kept).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 1).collect::<Vec<_>>(); fv::strings::js_slice_items(fv_some.iter().map(fv::strings::kept), -2.0f64, None).collect::<Vec<_>>() } });
+    let s_first = std::cell::LazyCell::new(|| props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).find(|fv_w_3| fv_w_3.starts_with(&*props.sep)));
+    let s_last = std::cell::LazyCell::new(|| fv::strings::js_item_at(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_w_4| Cow::<str>::Owned(fv::strings::js_trim(&fv_w_4).to_owned())), -1.0f64));
+    let s_long = std::cell::LazyCell::new(|| props.labels.as_ref().map(|fv_labels| fv_labels.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_l| fv::strings::js_length(fv_l) > 1).collect::<Vec<_>>()));
     out.push_str("<!--[--><p>");
-    fv::core::escape_join(out, s_titled.iter().map(|v| Cow::<str>::Borrowed(&**v)), "/");
+    fv::core::escape_join(out, (*s_titled).iter().map(|v| Cow::<str>::Borrowed(&**v)), "/");
     out.push('|');
-    fv::core::escape_join(out, s_tagged.iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
+    fv::core::escape_join(out, (*s_tagged).iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
     out.push('|');
-    fv::core::escape_join(out, s_grouped.iter().map(|v| Cow::<str>::Borrowed(&**v)), "+");
+    fv::core::escape_join(out, (*s_grouped).iter().map(|v| Cow::<str>::Borrowed(&**v)), "+");
     out.push('|');
-    fv::core::escape_join(out, s_kept.iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
+    fv::core::escape_join(out, (*s_kept).iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
     out.push('|');
-    fv::core::escape_join(out, s_sorted.iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
+    fv::core::escape_join(out, (*s_sorted).iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
     out.push('|');
-    fv::core::escape_into(out, s_first.as_deref().unwrap_or("-"));
+    fv::core::escape_into(out, (*s_first).as_deref().unwrap_or("-"));
     out.push('|');
-    fv::core::escape_into(out, s_last.as_deref().unwrap_or("-"));
+    fv::core::escape_into(out, (*s_last).as_deref().unwrap_or("-"));
     out.push_str("</p><p>");
-    fv::core::escape_into(out, &s_long.as_deref().map(|fv_long| Cow::<str>::Owned(fv_long.iter().map(|v| &**v).collect::<Vec<_>>().join(","))).unwrap_or(Cow::<str>::Borrowed("-")));
+    fv::core::escape_into(out, &(*s_long).as_deref().map(|fv_long| Cow::<str>::Owned(fv_long.iter().map(|v| &**v).collect::<Vec<_>>().join(","))).unwrap_or(Cow::<str>::Borrowed("-")));
     out.push('|');
     fv::core::escape_join(out, if let Some(fv_labels_2) = props.labels.as_ref() { fv_labels_2.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>() } else { ["none"].iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>() }, "-");
     out.push('|');
     fv::core::escape_into(out, &props.user.as_ref().and_then(|fv_user| fv_user.langs.iter().map(|v| Cow::<str>::Borrowed(&**v)).find(|fv_l_2| fv_l_2.starts_with("r"))).unwrap_or(Cow::<str>::Borrowed("-")));
     out.push('|');
-    fv::core::push_int(out, props.posts.iter().flat_map(|fv_p_3| fv_p_3.tags.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>()).count() as i64);
+    fv::core::push_int(out, props.posts.iter().flat_map(|fv_p_3| fv_p_3.tags.iter().map(|v| Cow::<str>::Borrowed(&**v))).count() as i64);
     out.push_str("</p><ul><!--[-->");
-    for fv_t_cow in s_titled.iter().map(|v| Cow::<str>::Borrowed(&**v)) {
+    for fv_t_cow in (*s_titled).iter().map(|v| Cow::<str>::Borrowed(&**v)) {
         let fv_t_3: &str = &fv_t_cow;
         out.push_str("<li>");
         fv::core::escape_into(out, fv_t_3);

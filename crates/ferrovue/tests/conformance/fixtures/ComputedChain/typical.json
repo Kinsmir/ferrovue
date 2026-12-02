@@ -1,0 +1,1 @@
+{"rows":[{"id":1,"name":"alpha","score":40,"tags":["al","x"]},{"id":2,"name":"beta","score":7,"tags":[]},{"id":3,"name":"alpine","score":90,"tags":["alp"]},{"id":4,"name":"gamma","score":55,"tags":["al"]}],"query":"al","min":10,"details":true,"stats":true}

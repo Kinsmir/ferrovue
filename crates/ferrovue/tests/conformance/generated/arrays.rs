@@ -74,10 +74,10 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.query.len()
     );
     let fv_refusals = fv::render::Refusals::new(NAME, "components/Arrays.vue");
-    let s_cheap = props.items.iter().filter(|fv_i| fv_i.price < 10.0).collect::<Vec<_>>();
-    let s_labels = props.items.iter().map(|fv_i_2| Cow::<str>::Owned(fv_i_2.label.to_uppercase())).collect::<Vec<_>>();
-    let s_found = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).find(|fv_w| fv::strings::js_length(fv_w) > 3);
-    let s_shown = if props.min as f64 > 2.0 { props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 1).collect::<Vec<_>>() } else { props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>() };
+    let s_cheap = std::cell::LazyCell::new(|| props.items.iter().filter(|fv_i| fv_i.price < 10.0).collect::<Vec<_>>());
+    let s_labels = std::cell::LazyCell::new(|| props.items.iter().map(|fv_i_2| Cow::<str>::Owned(fv_i_2.label.to_uppercase())).collect::<Vec<_>>());
+    let s_found = std::cell::LazyCell::new(|| props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).find(|fv_w| fv::strings::js_length(fv_w) > 3));
+    let s_shown = std::cell::LazyCell::new(|| if props.min as f64 > 2.0 { props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 1).collect::<Vec<_>>() } else { props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>() });
     out.push_str("<section><ul><!--[-->");
     for (fv_i_3, fv_item) in props.items.iter().filter(|fv_x| fv_x.id as f64 >= props.min as f64).enumerate() {
         let fv_i_3 = fv_i_3 as i64;
@@ -112,17 +112,17 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push('|');
     fv::core::escape_into(out, &props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).find(|fv_w_6| fv_w_6.starts_with(&*props.query)).unwrap_or(Cow::<str>::Borrowed("-")));
     out.push_str("</p><p>");
-    fv::core::push_int(out, s_cheap.iter().copied().count() as i64);
+    fv::core::push_int(out, (*s_cheap).len() as i64);
     out.push('|');
-    fv::core::escape_join(out, fv::strings::js_slice_items(s_labels.iter().map(|v| Cow::<str>::Borrowed(&**v)), 1.0f64, None), ",");
+    fv::core::escape_join(out, fv::strings::js_slice_items((*s_labels).iter().map(|v| Cow::<str>::Borrowed(&**v)), 1.0f64, None), ",");
     out.push('|');
-    fv::core::escape_join(out, fv::strings::js_slice_items(s_labels.iter().map(|v| Cow::<str>::Borrowed(&**v)), -2.0f64, Some(-1.0f64)), ",");
+    fv::core::escape_join(out, fv::strings::js_slice_items((*s_labels).iter().map(|v| Cow::<str>::Borrowed(&**v)), -2.0f64, Some(-1.0f64)), ",");
     out.push('|');
     fv::core::push_int(out, fv::strings::js_slice_items(props.nums.iter().copied(), props.min as f64, None).count() as i64);
     out.push('|');
     fv::core::push_int(out, props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).enumerate().filter(|fv_entry| { let fv_w_7 = &fv_entry.1; let fv_i_7 = fv_entry.0 as i64; fv_i_7 as f64 % 2.0 == 0.0 && **fv_w_7 != *props.query }).count() as i64);
     out.push_str("</p><ol><!--[-->");
-    for fv_item_2 in s_cheap.iter().copied() {
+    for fv_item_2 in (*s_cheap).iter().copied() {
         out.push_str("<li data-id=\"");
         fv::core::push_int(out, fv_item_2.id);
         out.push_str("\">");
@@ -136,7 +136,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push('|');
     fv::core::escape_join(out, props.items.iter().map(|fv_i_9| Cow::<str>::Borrowed(fv_i_9.note.as_deref().unwrap_or("–"))), " ");
     out.push_str("</p><p>");
-    out.push_str(if s_labels.iter().map(|v| Cow::<str>::Borrowed(&**v)).any(|fv_item_3| *fv_item_3 == *props.query.to_uppercase()) { "true" } else { "false" });
+    out.push_str(if (*s_labels).iter().map(|v| Cow::<str>::Borrowed(&**v)).any(|fv_item_3| *fv_item_3 == *props.query.to_uppercase()) { "true" } else { "false" });
     out.push('|');
     fv::core::escape_join_numbers(out, props.items.iter().map(|fv_i_10| fv_i_10.price), " ");
     out.push('|');
@@ -152,9 +152,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push('|');
     out.push('['); fv::core::escape_join(out, props.items.iter().map(|fv_i_11| fv_i_11.price).map(fv::strings::js_json_number), ","); out.push(']');
     out.push_str("</p><p>");
-    fv::core::escape_into(out, s_found.as_deref().unwrap_or("none"));
+    fv::core::escape_into(out, (*s_found).as_deref().unwrap_or("none"));
     out.push('|');
-    fv::core::escape_join(out, s_shown.iter().map(|v| Cow::<str>::Borrowed(&**v)), "/");
+    fv::core::escape_join(out, (*s_shown).iter().map(|v| Cow::<str>::Borrowed(&**v)), "/");
     out.push_str("|<!--[-->");
     for fv_w_cow in (if props.min as f64 > 0.0 { fv::strings::js_slice_items(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), 0.0f64, Some(2.0f64)).collect::<Vec<_>>() } else { props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>() }).into_iter() {
         let fv_w_9: &str = &fv_w_cow;

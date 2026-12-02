@@ -265,7 +265,7 @@ export function listMethod(s: Scope, target: Val, method: string, given: N[], n:
   if (method === "toReversed") {
     if (args.length !== 0) fail(comp, "FV0602", "`.toReversed()` takes no arguments", n);
     const of = itemsTy(s, target, n);
-    const held = target.iter !== undefined && of.k !== "entry" && /^[\w.:]+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
+    const held = target.iter !== undefined && of.k !== "entry" && /^(?:[\w.:]+|\(\*s_\w+\))\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| std::borrow::Cow::<str>::Borrowed\(&\*\*v\)\))?$/.test(target.iter);
     return computed(`${held ? target.iter : backwards(target)}.rev()`, of, target.lone);
   }
   if (method === "toSorted") return sorted(s, target, args, n);

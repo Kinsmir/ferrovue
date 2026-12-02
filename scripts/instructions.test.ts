@@ -68,7 +68,7 @@ describe("the committed baseline", () => {
   it("is a placeholder or has a count for every benchmark in instructions.rs", () => {
     const source = readFileSync(join(root, "crates/ferrovue/benches/instructions.rs"), "utf8");
     const ids = [...source.matchAll(/#\[bench::(\w+)\(/g)].map((m) => m[1]);
-    expect(ids).toHaveLength(7);
+    expect(ids).toHaveLength(9);
     expect(baseline.instructions ? Object.keys(baseline.instructions) : ids).toEqual(ids);
   });
 

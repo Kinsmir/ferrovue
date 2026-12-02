@@ -85,7 +85,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.people.iter().map(|v| v.as_ref().map_or(0, |v| v.name.len() + v.title.as_deref().map_or(0, str::len) + v.city.as_deref().map_or(0, str::len))).sum::<usize>()
         + props.words.iter().map(|v| v.len()).sum::<usize>()
     );
-    let s_byline = [Some(&*props.person.name), props.person.title.as_deref(), props.person.city.as_deref()].into_iter().flatten().map(Cow::<str>::Borrowed).filter(|fv_item| !fv_item.is_empty()).collect::<Vec<_>>().join(" · ");
+    let s_byline = std::cell::LazyCell::new(|| [Some(&*props.person.name), props.person.title.as_deref(), props.person.city.as_deref()].into_iter().flatten().map(Cow::<str>::Borrowed).filter(|fv_item| !fv_item.is_empty()).collect::<Vec<_>>().join(" · "));
     out.push_str("<article><h1>");
     fv::core::escape_into(out, &s_byline);
     out.push_str("</h1><p>");

@@ -57,7 +57,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     let fv_units_text = fv::strings::UnitCursor::new();
     let fv_units_text_2 = fv::strings::UnitCursor::new();
     let fv_units_text_3 = fv::strings::UnitCursor::new();
-    let s_first_two = fv::strings::js_split_limit(&props.text, " ", 2.0f64).into_iter().collect::<Vec<_>>();
+    let s_first_two = std::cell::LazyCell::new(|| fv::strings::js_split_limit(&props.text, " ", 2.0f64).into_iter().collect::<Vec<_>>());
     let s_tail = fv::strings::js_substr(&props.text, -(props.at as f64), None).into_owned();
     let s_codes = &[fv::strings::js_char_code_at(&props.text, 0.0f64), fv::strings::js_char_code_at(&props.text, props.at as f64)];
     out.push_str("<section data-from=\"");
@@ -95,7 +95,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push('|');
     fv::core::push_int(out, fv::strings::js_split_limit(&props.text, " ", props.limit as f64).len() as i64);
     out.push('|');
-    fv::core::escape_join(out, s_first_two.iter().map(|v| Cow::<str>::Borrowed(&**v)), "+");
+    fv::core::escape_join(out, (*s_first_two).iter().map(|v| Cow::<str>::Borrowed(&**v)), "+");
     out.push('|');
     fv::core::push_int(out, fv::strings::js_split_limit(&props.text, &props.part, -1.0f64).len() as i64);
     out.push('|');

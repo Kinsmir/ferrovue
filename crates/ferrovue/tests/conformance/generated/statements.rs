@@ -168,15 +168,15 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     let s_card = if let Some(fv_author_3) = props.author.as_ref() { Cow::<str>::Owned(format!("{}:{}", fv_author_3.name, fv::core::Js(fv_author_3.posts))) } else { Cow::<str>::Borrowed("-") };
     let s_note_length = { let fv_n = props.note.as_deref(); if let Some(fv_n_2) = fv_n { fv::strings::js_length(fv_n_2) } else { -1i64 } };
     let s_percent = { let fv_r = props.ratio.unwrap_or(0.0f64); if fv_r <= 0.0 { Cow::<str>::Borrowed("0%") } else { Cow::<str>::Owned(format!("{}%", fv::core::js_to_fixed(fv_r * 100.0, 1))) } };
-    let s_joined = { let fv_long = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w| fv::strings::js_length(fv_w) > 1).collect::<Vec<_>>(); Cow::<str>::Owned(({ let fv_text = fv_long.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>().join("+"); Cow::<str>::Owned((if fv_text.is_empty() { Cow::<str>::Borrowed("none") } else { Cow::<str>::Owned(fv_text.to_uppercase()) }).into_owned()) }).into_owned()) };
-    let s_first_two = { let fv_sorted = fv::strings::js_sorted(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), |a, b| fv::strings::js_cmp(a, b)).collect::<Vec<_>>(); fv::strings::js_slice_items(fv_sorted.iter().map(fv::strings::kept), 0.0f64, Some(2.0f64)).collect::<Vec<_>>() };
-    let s_first_long = { let fv_long_2 = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 4).collect::<Vec<_>>(); fv_long_2.iter().map(|v| Cow::<str>::Borrowed(&**v)).nth(usize::try_from(0i64).unwrap_or(usize::MAX)).as_deref().map(|v| Cow::<str>::Owned(v.to_owned())) };
-    let s_shouted = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_w_3| Cow::<str>::Owned(({ let fv_trimmed = fv::strings::js_trim(&fv_w_3); if fv::strings::js_length(fv_trimmed) == 0 { Cow::<str>::Borrowed("-") } else { Cow::<str>::Owned(fv_trimmed.to_uppercase()) } }).into_owned())).collect::<Vec<_>>();
-    let s_kept = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_4| { let fv_n_3 = fv::strings::js_length(fv_w_4); fv_n_3 as f64 > 2.0 && (fv_n_3 as f64) < 10.0 }).collect::<Vec<_>>();
+    let s_joined = std::cell::LazyCell::new(|| { let fv_long = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w| fv::strings::js_length(fv_w) > 1).collect::<Vec<_>>(); Cow::<str>::Owned(({ let fv_text = fv_long.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>().join("+"); Cow::<str>::Owned((if fv_text.is_empty() { Cow::<str>::Borrowed("none") } else { Cow::<str>::Owned(fv_text.to_uppercase()) }).into_owned()) }).into_owned()) });
+    let s_first_two = std::cell::LazyCell::new(|| { let fv_sorted = fv::strings::js_sorted(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), |a, b| fv::strings::js_cmp(a, b)).collect::<Vec<_>>(); fv::strings::js_slice_items(fv_sorted.iter().map(fv::strings::kept), 0.0f64, Some(2.0f64)).collect::<Vec<_>>() });
+    let s_first_long = std::cell::LazyCell::new(|| { let fv_long_2 = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 4).collect::<Vec<_>>(); fv_long_2.iter().map(|v| Cow::<str>::Borrowed(&**v)).nth(usize::try_from(0i64).unwrap_or(usize::MAX)).as_deref().map(|v| Cow::<str>::Owned(v.to_owned())) });
+    let s_shouted = std::cell::LazyCell::new(|| props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_w_3| Cow::<str>::Owned(({ let fv_trimmed = fv::strings::js_trim(&fv_w_3); if fv::strings::js_length(fv_trimmed) == 0 { Cow::<str>::Borrowed("-") } else { Cow::<str>::Owned(fv_trimmed.to_uppercase()) } }).into_owned())).collect::<Vec<_>>());
+    let s_kept = std::cell::LazyCell::new(|| props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_4| { let fv_n_3 = fv::strings::js_length(fv_w_4); fv_n_3 as f64 > 2.0 && (fv_n_3 as f64) < 10.0 }).collect::<Vec<_>>());
     let s_letters = std::cell::LazyCell::new(|| fv::strings::js_reduce(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), 0i64, |fv_acc, fv_w_5| { let fv_n_4 = fv::strings::js_length(&fv_w_5); fv_refusals.keep(fv::render::try_int(if fv_n_4 as f64 > 3.0 { fv_acc as f64 + fv_n_4 as f64 } else { fv_acc as f64 }), 119, 23) }));
-    let s_by_length = fv::strings::js_sorted(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), |fv_a_3, fv_b| fv::strings::js_order(fv::strings::js_length(fv_a_3) as f64, fv::strings::js_length(fv_b) as f64)).collect::<Vec<_>>();
-    let s_busiest = { let fv_active = props.authors.iter().filter(|fv_a_4| fv_a_4.posts as f64 > 0.0).collect::<Vec<_>>(); fv_active.iter().copied().nth(usize::try_from(0i64).unwrap_or(usize::MAX)) };
-    let s_top = { let fv_active_2 = props.authors.iter().filter(|fv_a_5| fv_a_5.posts as f64 > 1.0).collect::<Vec<_>>(); Cow::<str>::Owned(({ let fv_first = fv_active_2.iter().copied().nth(usize::try_from(0i64).unwrap_or(usize::MAX)); if let Some(fv_first_2) = fv_first { &*fv_first_2.name } else { "nobody" } }).to_owned()) };
+    let s_by_length = std::cell::LazyCell::new(|| fv::strings::js_sorted(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)), |fv_a_3, fv_b| fv::strings::js_order(fv::strings::js_length(fv_a_3) as f64, fv::strings::js_length(fv_b) as f64)).collect::<Vec<_>>());
+    let s_busiest = std::cell::LazyCell::new(|| { let fv_active = props.authors.iter().filter(|fv_a_4| fv_a_4.posts as f64 > 0.0).collect::<Vec<_>>(); fv_active.iter().copied().nth(usize::try_from(0i64).unwrap_or(usize::MAX)) });
+    let s_top = std::cell::LazyCell::new(|| { let fv_active_2 = props.authors.iter().filter(|fv_a_5| fv_a_5.posts as f64 > 1.0).collect::<Vec<_>>(); Cow::<str>::Owned(({ let fv_first = fv_active_2.iter().copied().nth(usize::try_from(0i64).unwrap_or(usize::MAX)); if let Some(fv_first_2) = fv_first { &*fv_first_2.name } else { "nobody" } }).to_owned()) });
     let s_named = { let fv_first_3 = props.authors.first(); if let Some(fv_first_4) = fv_first_3 { Some(fv_first_4) } else { props.author.as_ref() } };
     let s_pick = &({ let fv_loud = fv::props::Union::as_str(props.size).to_uppercase(); if &*fv_loud == "SM" { &props.lead } else { props.author.as_ref().unwrap_or(&props.lead) } });
     out.push_str("<article class=\"");
@@ -202,24 +202,24 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push_str("</p><p>");
     fv::core::escape_into(out, &s_joined);
     out.push('|');
-    fv::core::escape_join(out, s_first_two.iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
+    fv::core::escape_join(out, (*s_first_two).iter().map(|v| Cow::<str>::Borrowed(&**v)), ",");
     out.push('|');
-    fv::core::escape_into(out, s_first_long.as_deref().unwrap_or("none"));
+    fv::core::escape_into(out, (*s_first_long).as_deref().unwrap_or("none"));
     out.push('|');
     fv::core::push_int(out, *s_letters);
     out.push_str("</p><ul><!--[-->");
-    for fv_w_cow in s_shouted.iter().map(|v| Cow::<str>::Borrowed(&**v)) {
+    for fv_w_cow in (*s_shouted).iter().map(|v| Cow::<str>::Borrowed(&**v)) {
         let fv_w_6: &str = &fv_w_cow;
         out.push_str("<li>");
         fv::core::escape_into(out, fv_w_6);
         out.push_str("</li>");
     }
     out.push_str("<!--]--></ul><p>");
-    fv::core::push_int(out, s_kept.len() as i64);
+    fv::core::push_int(out, (*s_kept).len() as i64);
     out.push('|');
-    fv::core::escape_join(out, s_by_length.iter().map(|v| Cow::<str>::Borrowed(&**v)), " ");
+    fv::core::escape_join(out, (*s_by_length).iter().map(|v| Cow::<str>::Borrowed(&**v)), " ");
     out.push_str("</p><p>");
-    fv::core::escape_into(out, s_busiest.map(|fv_busiest| &*fv_busiest.name).unwrap_or("-"));
+    fv::core::escape_into(out, (*s_busiest).map(|fv_busiest| &*fv_busiest.name).unwrap_or("-"));
     out.push('|');
     fv::core::escape_into(out, &s_top);
     out.push('|');

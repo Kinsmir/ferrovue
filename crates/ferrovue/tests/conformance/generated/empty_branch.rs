@@ -85,7 +85,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     let s_chained = props.item.as_ref().map(|fv_item_4| &fv_item_4.children).map(|v| &v[..]).unwrap_or(&[]);
     let s_tags = props.item.as_ref().and_then(|fv_item_5| fv_item_5.tags.as_ref()).map(|v| &v[..]).unwrap_or(&[]);
     let s_nested = if props.flag { &props.others[..] } else { if let Some(fv_item_6) = props.item.as_ref() { &fv_item_6.children[..] } else { &[] } };
-    let s_labels = if props.flag { props.others.iter().map(|fv_o| Cow::<str>::Borrowed(&fv_o.label)).collect::<Vec<_>>() } else { Vec::new() };
+    let s_labels = std::cell::LazyCell::new(|| if props.flag { props.others.iter().map(|fv_o| Cow::<str>::Borrowed(&fv_o.label)).collect::<Vec<_>>() } else { Vec::new() });
     out.push_str("<section><h2>");
     fv::core::escape_into(out, &props.label);
     out.push_str("</h2><ul><!--[-->");
@@ -145,7 +145,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         out.push_str("</p>");
     }
     out.push_str("<!--]--><p>");
-    fv::core::escape_join(out, s_labels.iter().map(|v| Cow::<str>::Borrowed(&**v)), "/");
+    fv::core::escape_join(out, (*s_labels).iter().map(|v| Cow::<str>::Borrowed(&**v)), "/");
     out.push(' ');
     fv::core::push_int(out, s_seeded.len() as i64);
     out.push(' ');

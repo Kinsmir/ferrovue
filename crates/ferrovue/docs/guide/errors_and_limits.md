@@ -400,10 +400,11 @@ errors, found the first time the code runs:
 - `render`, and the [`Html`](crate::html::Html) and [`Page`](crate::page::Page) methods without `try_`, panic
   with the message of a refusal at render time.
 
-A `computed` whose expression may be refused, calls `t()` or a helper, or reads such a `computed`,
-is worked out where the render first reads it, once, as Vue works it out: one the template reads
-only under a `v-if` that is false, or in slot content a child does not render, is neither refused
-nor panics. One that
+A `computed` whose expression may be refused, calls `t()` or a helper, walks a list (`.filter()`,
+`.map()`, `.reduce()`, a sort or a loop), or reads such a `computed`, is worked out where the render
+first reads it, once, as Vue works it out: one the template reads only under a `v-if` that is
+false, or in slot content a child does not render, is neither refused nor panics, and costs the
+render nothing. One that
 a `v-bind()` in `<style>` reads is worked out as the render starts, where Vue's server works out
 the component's style variables.
 

@@ -348,7 +348,7 @@ describe("types stated with `as` and `satisfies`", () => {
     expect(render(`import { computed } from "vue";\n${card}const props = defineProps<{ on: boolean }>();\nconst c = computed((): Card[] => [props.on ? { label: "a" } : { label: "b" }]);`, '<p v-for="x in c">{{ x.label }}</p>')).toMatch(like(`let s_c = ${tern};`));
     expect(render(`import { computed } from "vue";\n${card}const c = computed((): Card[] => [({ label: "a" })]);`, '<p v-for="x in c">{{ x.label }}</p>')).toMatch(like('let s_c = Vec::from([Card { label: Cow::<str>::Borrowed("a") }]);'));
     expect(render(`import { computed } from "vue";\n${card}const props = defineProps<{ ws: string[] }>();\nconst c = computed((): Card[] => props.ws.map((w) => ({ label: w })));`, '<p v-for="x in c">{{ x.label }}</p>')).toMatch(like(
-      "let s_c = props.ws.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_s1| Card { label: Cow::<str>::Owned(str::to_owned(&*fv_s1)) }).collect::<Vec<_>>();",
+      "let s_c = std::cell::LazyCell::new(|| props.ws.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_s1| Card { label: Cow::<str>::Owned(str::to_owned(&*fv_s1)) }).collect::<Vec<_>>());",
     ));
     expect(render(`import { computed } from "vue";\n${card}const props = defineProps<{ c?: Card }>();\nconst c = computed((): Card => props.c ?? { label: "a" });`, "<p>{{ c.label }}</p>")).toMatch(like(
       'let s_c = props.c.as_ref().cloned().unwrap_or(Card { label: Cow::<str>::Borrowed("a") });',
@@ -1232,7 +1232,7 @@ describe("strings of a union chosen by `??` and `?:` for a child's union prop", 
     );
     expect(out).not.toContain("_ =>");
     expect(out).toMatch(like("ts: props.rows.iter().map(|fv_r| fv_r.tone).map(|v| match v { super::types::Tone::Calm => super::t::TTs::Calm, super::types::Tone::Loud => super::t::TTs::Loud, super::types::Tone::Quiet => super::t::TTs::Quiet }).collect()"));
-    expect(out).toMatch(like("let s_loud = props.tones.iter().copied().filter(|fv_t| *fv_t != super::types::Tone::Calm).collect::<Vec<_>>();"));
+    expect(out).toMatch(like("let s_loud = std::cell::LazyCell::new(|| props.tones.iter().copied().filter(|fv_t| *fv_t != super::types::Tone::Calm).collect::<Vec<_>>());"));
     expect(out).toMatch(like("card: super::types::Card { tones: vec![props.tone, super::types::Tone::Quiet] }"));
   });
 

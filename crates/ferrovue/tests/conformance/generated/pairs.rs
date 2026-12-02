@@ -66,9 +66,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.word.len()
     );
     let fv_refusals = fv::render::Refusals::new(NAME, "components/Pairs.vue");
-    let s_ranked = fv::strings::js_sorted(props.scores.iter(), |fv_a, fv_b| fv::strings::js_order(*fv_b.1 as f64, *fv_a.1 as f64)).collect::<Vec<_>>();
-    let s_named = props.labels.iter().filter(|fv_item| fv_item.0 != &*props.word && !fv_item.1.is_empty()).collect::<Vec<_>>();
-    let s_best = { let fv_top = fv::strings::js_item_at(s_ranked.iter().copied(), 0.0f64); if let Some(fv_top_2) = fv_top { Cow::<str>::Owned(format!("{}:{}", fv_top_2.0, fv::core::Js(*fv_top_2.1))) } else { Cow::<str>::Borrowed("none") } };
+    let s_ranked = std::cell::LazyCell::new(|| fv::strings::js_sorted(props.scores.iter(), |fv_a, fv_b| fv::strings::js_order(*fv_b.1 as f64, *fv_a.1 as f64)).collect::<Vec<_>>());
+    let s_named = std::cell::LazyCell::new(|| props.labels.iter().filter(|fv_item| fv_item.0 != &*props.word && !fv_item.1.is_empty()).collect::<Vec<_>>());
+    let s_best = std::cell::LazyCell::new(|| { let fv_top = fv::strings::js_item_at((*s_ranked).iter().copied(), 0.0f64); if let Some(fv_top_2) = fv_top { Cow::<str>::Owned(format!("{}:{}", fv_top_2.0, fv::core::Js(*fv_top_2.1))) } else { Cow::<str>::Borrowed("none") } });
     out.push_str("<!--[--><p>");
     fv::core::escape_join(out, props.scores.iter().map(|fv_item_2| Cow::<str>::Owned(format!("{}={}", fv_item_2.0, fv::core::Js(*fv_item_2.1)))), ";");
     out.push('|');
@@ -100,11 +100,11 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push_str("</p><p>");
     fv::core::escape_into(out, &s_best);
     out.push('|');
-    fv::core::escape_join(out, s_ranked.iter().copied().map(|fv_item_12| Cow::<str>::Borrowed(fv_item_12.0)), ",");
+    fv::core::escape_join(out, (*s_ranked).iter().copied().map(|fv_item_12| Cow::<str>::Borrowed(fv_item_12.0)), ",");
     out.push('|');
-    fv::core::push_int(out, s_named.iter().copied().count() as i64);
+    fv::core::push_int(out, (*s_named).len() as i64);
     out.push('|');
-    fv::core::escape_join(out, s_named.iter().copied().map(|fv_item_13| Cow::<str>::Owned(format!("{}{}", fv_item_13.0, fv_item_13.1))), "+");
+    fv::core::escape_join(out, (*s_named).iter().copied().map(|fv_item_13| Cow::<str>::Owned(format!("{}{}", fv_item_13.0, fv_item_13.1))), "+");
     out.push('|');
     fv::core::escape_join(out, props.seats.iter().map(|fv_item_14| Cow::<str>::Borrowed(fv_item_14.0)), ",");
     out.push('|');
@@ -121,7 +121,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         out.push_str("</li>");
     }
     out.push_str("<!--]--></ul><ul><!--[-->");
-    for fv_item_17 in s_ranked.iter().copied() {
+    for fv_item_17 in (*s_ranked).iter().copied() {
         out.push_str("<li title=\"");
         fv::core::escape_into(out, fv_item_17.0);
         out.push_str("\">");

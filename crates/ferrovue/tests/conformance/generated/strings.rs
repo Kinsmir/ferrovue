@@ -61,7 +61,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     let fv_units_text_2 = fv::strings::UnitCursor::new();
     let fv_refusals = fv::render::Refusals::new(NAME, "components/Strings.vue");
     let s_initial = fv::strings::js_char_at(&props.text, 0.0f64).to_uppercase().to_owned();
-    let s_words = fv::strings::js_split(&props.text, " ").into_iter().collect::<Vec<_>>();
+    let s_words = std::cell::LazyCell::new(|| fv::strings::js_split(&props.text, " ").into_iter().collect::<Vec<_>>());
     let s_short = fv::strings::js_slice(&props.text, 0.0f64, Some(3.0f64)).into_owned();
     let s_last = fv::strings::js_at(&props.text.to_uppercase(), -1.0f64).map(|v| Cow::<str>::Owned(v.to_owned()));
     out.push_str("<section><p>");
@@ -111,11 +111,11 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         out.push_str("</li>");
     }
     out.push_str("<!--]--></ul><p>");
-    fv::core::push_int(out, s_words.len() as i64);
+    fv::core::push_int(out, (*s_words).len() as i64);
     out.push('|');
     fv::core::escape_join(out, fv::strings::js_split(&props.text, ","), " / ");
     out.push('|');
-    fv::core::escape_join(out, s_words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 2), "+");
+    fv::core::escape_join(out, (*s_words).iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w_2| fv::strings::js_length(fv_w_2) > 2), "+");
     out.push('|');
     fv::core::push_int(out, fv::strings::js_split(&props.text, &props.sep).len() as i64);
     out.push_str("</p><p>");

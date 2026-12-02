@@ -1,0 +1,18 @@
+[package]
+name = "ferrovue-example-bench"
+description = "Times Vue components compiled by ferrovue against Vue's own server renderer"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ferrovue.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
