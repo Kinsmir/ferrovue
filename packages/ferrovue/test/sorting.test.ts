@@ -6,7 +6,7 @@ import { refusals, rendered } from "./project.ts";
 const PROPS = `import type { Float } from "ferrovue/types";
 interface Pt { k: number; s: string; f: Float; b: boolean }
 defineProps<{ x: number; ns: number[]; ws: string[]; fs: Float[]; bs: boolean[]; ds: Date[]; ps: Pt[]; r: Record<string, number>; tp: [string, number][] }>();`;
-const sortedBy = (call: string) => /push_int\(out, (.*)\.count\(\) as i64\);/.exec(rendered(PROPS, `<i>{{ ${call}.length }}</i>`))?.[1];
+const sortedBy = (call: string) => /push_int\(out, (.*)\.(?:count\(\)|len\(\)) as i64\);/.exec(rendered(PROPS, `<i>{{ ${call}.length }}</i>`))?.[1];
 const refused = (call: string) => refusals(PROPS, `<i>{{ ${call}.length }}</i>`);
 
 const SORTED: [string, string][] = [
@@ -25,9 +25,9 @@ const SORTED: [string, string][] = [
   ["ns.toSorted((a, b) => (a >= b ? (a > b ? 1 : 0) : -1))", "fv::strings::js_sorted(props.ns.iter().copied(), |fv_a, fv_b| fv::strings::js_order(*fv_a as f64, *fv_b as f64))"],
   ["ns.toSorted((a, b) => (a <= b ? (a < b ? -1 : 0) : 1))", "fv::strings::js_sorted(props.ns.iter().copied(), |fv_a, fv_b| fv::strings::js_order(*fv_a as f64, *fv_b as f64))"],
   ["ns.toSorted((a, b) => (a > b ? 1 : a === b ? 0 : -1))", "fv::strings::js_sorted(props.ns.iter().copied(), |fv_a, fv_b| fv::strings::js_order(*fv_a as f64, *fv_b as f64))"],
-  ["ns.toSorted((a, b) => 0)", "props.ns.iter().copied()"],
-  ["ns.toSorted((a, b) => (0))", "props.ns.iter().copied()"],
-  ["ns.toSorted((a, b) => (a < b ? 0 : 0))", "props.ns.iter().copied()"],
+  ["ns.toSorted((a, b) => 0)", "props.ns"],
+  ["ns.toSorted((a, b) => (0))", "props.ns"],
+  ["ns.toSorted((a, b) => (a < b ? 0 : 0))", "props.ns"],
   ["ns.toSorted((a, b) => (a < b ? -2 : a > b ? 5 : 0))", "fv::strings::js_sorted(props.ns.iter().copied(), |fv_a, fv_b| fv::strings::js_order(*fv_a as f64, *fv_b as f64))"],
   ["ns.toSorted((a, b) => (a < b ? -1 : a > b ? +1 : -0))", "fv::strings::js_sorted(props.ns.iter().copied(), |fv_a, fv_b| fv::strings::js_order(*fv_a as f64, *fv_b as f64))"],
   ["ns.toSorted((a, b) => (a < b ? -(1) : a > b ? (1) : 0))", "fv::strings::js_sorted(props.ns.iter().copied(), |fv_a, fv_b| fv::strings::js_order(*fv_a as f64, *fv_b as f64))"],

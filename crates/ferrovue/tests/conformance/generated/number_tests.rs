@@ -61,9 +61,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + 37 * props.inputs.len()
         + props.inputs.iter().map(|v| v.len()).sum::<usize>()
     );
-    let s_parsed = props.inputs.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_s| fv::strings::js_number(&fv_s)).collect::<Vec<_>>();
+    let s_parsed = std::cell::LazyCell::new(|| props.inputs.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_s| fv::strings::js_number(&fv_s)).collect::<Vec<_>>());
     let s_finite = (props.x / props.n as f64).is_finite();
-    let s_kept = s_parsed.iter().copied().filter(|fv_v| !fv_v.is_nan() && fv_v.is_finite()).collect::<Vec<_>>();
+    let s_kept = std::cell::LazyCell::new(|| (*s_parsed).iter().copied().filter(|fv_v| !fv_v.is_nan() && fv_v.is_finite()).collect::<Vec<_>>());
     out.push_str("<section><p>false|true|true|");
     out.push_str(if (-9_007_199_254_740_991..=9_007_199_254_740_991).contains(&props.n) { "true" } else { "false" });
     out.push_str("|false|true</p><p>");
@@ -145,11 +145,11 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         out.push_str("</li>");
     }
     out.push_str("<!--]--></ul><p>");
-    fv::core::escape_join_numbers(out, s_kept.iter().copied(), ", ");
+    fv::core::escape_join_numbers(out, (*s_kept).iter().copied(), ", ");
     out.push('|');
-    out.push_str(if s_parsed.iter().copied().any(|fv_v_2| fv_v_2.is_nan()) { "true" } else { "false" });
+    out.push_str(if (*s_parsed).iter().copied().any(|fv_v_2| fv_v_2.is_nan()) { "true" } else { "false" });
     out.push('|');
-    fv::core::push_int(out, s_parsed.iter().copied().filter(|fv_v_3| matches!(*fv_v_3, v if v.fract() == 0.0 && v.abs() <= 9_007_199_254_740_991.0)).count() as i64);
+    fv::core::push_int(out, (*s_parsed).iter().copied().filter(|fv_v_3| matches!(*fv_v_3, v if v.fract() == 0.0 && v.abs() <= 9_007_199_254_740_991.0)).count() as i64);
     out.push_str("</p></section>");
     Ok(())
 }

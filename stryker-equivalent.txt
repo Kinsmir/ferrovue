@@ -1234,19 +1234,19 @@ packages/ferrovue/src/members.ts: StringLiteral: "record" => "" in if (r.ty.k ==
 
 # members.ts, `computedLength`: `.*` with the `s` flag matches from the start, so the first match
 # starts at 0 with or without `^`.
-# fingerprint: 784b1e24c6e1bdd0
+# fingerprint: 38a2192167720b77
 packages/ferrovue/src/members.ts: Regex: /^(.*)\.into_iter\(\)$/s => /(.*)\.into_iter\(\)$/s in const vec = /^(.*)\.into_iter\(\)$/s.exec(iter)?.[1];
 packages/ferrovue/src/members.ts: Regex: /^(.*)\.(?:into_)?iter\(\)$/s => /(.*)\.(?:into_)?iter\(\)$/s in const held = /^(.*)\.(?:into_)?iter\(\)$/s.exec(mapped)?.[1];
 
 # members.ts, `computedLength`: the items of a computed list start with an expression, never with
 # `.map(`, so `.map(` is never at 0.
-# fingerprint: 1afe92eb1546e074
+# fingerprint: 4801c838c81d50dc
 packages/ferrovue/src/members.ts: EqualityOperator: at > 0 => at >= 0 in while (at > 0 && !enclosed(iter.slice(at + 4))) at = iter.indexOf(".map(", at + 1);
-packages/ferrovue/src/members.ts: EqualityOperator: at > 0 => at >= 0 in const mapped = at > 0 ? iter.slice(0, at) : iter;
+packages/ferrovue/src/members.ts: EqualityOperator: at > 0 => at >= 0 in const mapped = (at > 0 ? iter.slice(0, at) : iter).replace(/\.copied\(\)$/, "");
 
 # members.ts, `computedLength`: the line is reached only where `vec` is defined, the other case
 # having returned.
-# fingerprint: 058ed6d433a214e4
+# fingerprint: 31d451403cfdbd16
 packages/ferrovue/src/members.ts: StringLiteral: `${atom(iter)}.count() as i64` => `` in return { code: vec !== undefined ? `${atom(vec)}.len() as i64` : `${atom(iter)}.count() as i64`, ty: INT, upTo: COUNT };
 packages/ferrovue/src/members.ts: ConditionalExpression: vec !== undefined => true in return { code: vec !== undefined ? `${atom(vec)}.len() as i64` : `${atom(iter)}.count() as i64`, ty: INT, upTo: COUNT };
 
@@ -1255,7 +1255,7 @@ packages/ferrovue/src/members.ts: ConditionalExpression: vec !== undefined => tr
 # `.iter()` with or without `into_`, so it writes the same `.len()` with the same bound. No
 # `.map(` in such a list is followed only by its arguments, the list ending in `.into_iter()`,
 # so the search for one leaves the list whole.
-# fingerprint: 5f4be87404d30b30
+# fingerprint: cdef1c978ef53a7a
 packages/ferrovue/src/members.ts: Regex: /^(.*)\.into_iter\(\)$/s => /^(.)\.into_iter\(\)$/s in const vec = /^(.*)\.into_iter\(\)$/s.exec(iter)?.[1];
 packages/ferrovue/src/members.ts: ConditionalExpression: vec === undefined => true in if (vec === undefined) {
 
@@ -2254,13 +2254,13 @@ packages/ferrovue/src/flat.ts: ConditionalExpression: given.type === "Identifier
 
 # flat.ts, `flattened` and `flatMapped`: every description `describeTy` gives an item that can
 # reach these messages starts with "a " or "an ", so the first match is at the start.
-# fingerprint: 3495d323058c85a4
+# fingerprint: ffc97bb24f83f505
 packages/ferrovue/src/flat.ts: Regex: /^an? / => /an? / in fail(comp, "FV0834", `\`.flat()\` makes a list of strings, … s are ${describeTy(innermost).replace(/^an? /, "")}s`, n);
 packages/ferrovue/src/flat.ts: Regex: /^an? / => /an? / in fail(comp, "FV0834", `\`.flatMap()\` makes a list of strin … describeTy(out.ty.of).replace(/^an? /, "")}s`}`, fn.body);
 
 # flat.ts, `flatMapped`: only an integer carries `f64`, and `RISKS_NEGATIVE_ZERO` does not match
 # the text `undefined`, so a value that is no integer, or has no `f64`, is never made a float.
-# fingerprint: 271822f54643e2c9
+# fingerprint: 42b0bc1bfd649e1e
 packages/ferrovue/src/flat.ts: ConditionalExpression: out.ty.k === "int" => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/flat.ts: ConditionalExpression: out.ty.k === "int" && out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };
 packages/ferrovue/src/flat.ts: ConditionalExpression: out.f64 !== undefined => true in if (out.ty.k === "int" && out.f64 !== undefined && RISKS_N … test(out.f64)) out = { ...out, code: out.f64, ty: FLOAT };

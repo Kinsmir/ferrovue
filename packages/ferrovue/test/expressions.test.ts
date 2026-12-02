@@ -153,7 +153,7 @@ defineProps<{ item: Item; items: Item[] }>();
   it("builds a computed's literal as the struct of its return type, in the order the keys are written, an optional field left out absent", () => {
     const out = x(`const c = computed((): Card => (props.n > 0 ? { count: props.n, title: props.name, owner: null, tags: [] } : { title: "none", count: 0, owner: props.name, tags: props.words, note: props.note }));`, "{{ c.title }}");
     expect(out).toContain(
-      'let s_c = if props.n as f64 > 0.0 { Card { count: props.n, title: Cow::<str>::Borrowed(&*props.name), owner: None, tags: Vec::new(), note: None } } else { Card { title: Cow::<str>::Borrowed("none"), count: 0i64, owner: Some(Cow::<str>::Borrowed(&*props.name)), tags: props.words.iter().map(|v| Cow::Borrowed(&**v)).collect(), note: props.note.as_deref().map(Cow::<str>::Borrowed) } };',
+      'let s_c = std::cell::LazyCell::new(|| if props.n as f64 > 0.0 { Card { count: props.n, title: Cow::<str>::Borrowed(&*props.name), owner: None, tags: Vec::new(), note: None } } else { Card { title: Cow::<str>::Borrowed("none"), count: 0i64, owner: Some(Cow::<str>::Borrowed(&*props.name)), tags: props.words.iter().map(|v| Cow::Borrowed(&**v)).collect(), note: props.note.as_deref().map(Cow::<str>::Borrowed) } });',
     );
     expect(out).toContain("fv::core::escape_into(out, &s_c.title);");
   });
@@ -190,10 +190,10 @@ const p = computed((): Pair => ({ left: { [KEY]: "l", count: 1, owner: null, tag
 
   it("builds a `.map()` callback's literal as the item type of the list it makes, owning what it reads from the callback's own values", () => {
     const typed = x("const rows = computed<Card[]>(() => props.words.map((w, i) => ({ title: w.toUpperCase(), count: i, owner: w, tags: [] })));", '<p v-for="r in rows">{{ r.title }}</p>');
-    expect(typed).toContain("Card { title: Cow::<str>::Owned(fv_w.to_uppercase()), count: fv_i, owner: Some(Cow::<str>::Owned(str::to_owned(&*fv_w))), tags: Vec::new(), note: None } }).collect::<Vec<_>>();");
+    expect(typed).toContain("Card { title: Cow::<str>::Owned(fv_w.to_uppercase()), count: fv_i, owner: Some(Cow::<str>::Owned(str::to_owned(&*fv_w))), tags: Vec::new(), note: None } }).collect::<Vec<_>>());");
     expect(typed).toContain("for fv_r in s_rows.iter() {");
     const returned = x("const rows = computed(() => props.words.map((w): Card => ({ title: w, count: 0, owner: null, tags: [] })));", "{{ rows.length }}");
-    expect(returned).toContain(".collect::<Vec<_>>();");
+    expect(returned).toContain(".collect::<Vec<_>>());");
     expect(returned).toContain("s_rows.len() as i64");
   });
 
@@ -626,8 +626,8 @@ ${script}
 
   it("carries a sum in an f64 the loop adds to, and writes it as JavaScript writes the number", () => {
     const body = render("const total = computed(() => {\n  let sum = 0;\n  for (const r of props.rows) sum += r.n;\n  return sum;\n});", "{{ total }}");
-    expect(body).toContain("let s_total = { let mut fv_sum: f64 = 0.0f64; for fv_r in props.rows.iter() { fv_sum += fv_r.n as f64; } fv_sum };");
-    expect(body).toContain("fv::core::push_number(out, s_total);");
+    expect(body).toContain("let s_total = std::cell::LazyCell::new(|| { let mut fv_sum: f64 = 0.0f64; for fv_r in props.rows.iter() { fv_sum += fv_r.n as f64; } fv_sum });");
+    expect(body).toContain("fv::core::push_number(out, *s_total);");
     expect(body).not.toContain("try_int");
   });
 
@@ -706,7 +706,7 @@ const total = computed(() => {
 
   it("names a local fv_ and its JavaScript name in snake case, a value the compiler makes by its role, and a name the function holds already with _2", () => {
     const out = compile(island(x(), { Y: other("") })).get("x.rs")!;
-    expect(out).toContain("let s_total = { let mut fv_row_count: f64 = 0.0f64; for fv_row in props.rows.iter() { fv_row_count += fv_row.n as f64; } fv_row_count };");
+    expect(out).toContain("let s_total = std::cell::LazyCell::new(|| { let mut fv_row_count: f64 = 0.0f64; for fv_row in props.rows.iter() { fv_row_count += fv_row.n as f64; } fv_row_count });");
     expect(out).toContain("if let Some(fv_title) = props.title.as_deref().filter(|v| !v.is_empty()) {");
     expect(out).toContain("for (fv_i, fv_item) in props.rows.iter().enumerate() {\n        let fv_i = fv_i as i64;");
     expect(out).toContain(".filter(|fv_item_2| !fv_item_2.is_empty())");

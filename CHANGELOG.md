@@ -40,6 +40,9 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 - The compiler refuses a component, store, locale file, routes file or pages folder that leads out of the project's root through a symbolic link or a `../` path (FV1125), as its text would ship in the binary. The new `sharedDirectories` key lists the directories outside the root, such as a monorepo's shared locale files, that may still be read.
   [Files outside the project](https://docs.rs/ferrovue/latest/ferrovue/guide/security/index.html#files-outside-the-project).
 
+- A `computed` that walks a list is worked out where the render first reads it, as Vue works it out, so one read only under a `v-if` that is false costs the render nothing; `.length` of a `computed` list reads its length without walking it, and `.flatMap()` to a list field of each item no longer copies the items.
+  [Errors and limits](https://docs.rs/ferrovue/latest/ferrovue/guide/errors_and_limits/index.html).
+
 ### Removed
 
 - **Breaking:** the `chrono` feature, as chrono is no longer maintained (RUSTSEC-2026-0543). A project that named `chrono::DateTime<chrono::Utc>` as `dateType` names `jiff::Timestamp` with the `jiff` feature, `time::UtcDateTime` with the `time` feature, or a type of its own.

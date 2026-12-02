@@ -104,8 +104,8 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.lead.as_ref().map_or(0, |v| v.title.len() + v.by_name.iter().map(|(k, _)| k.len()).sum::<usize>())
     );
     let fv_refusals = fv::render::Refusals::new(NAME, "components/DateRows.vue");
-    let s_edits = props.rows.iter().filter(|fv_r| fv_r.edited.as_ref().map(fv::date::js_time_of).is_some()).count() as i64;
-    let s_first = fv::strings::js_item_at(props.days.iter().map(fv::date::js_time_of), 0.0f64);
+    let s_edits = std::cell::LazyCell::new(|| props.rows.iter().filter(|fv_r| fv_r.edited.as_ref().map(fv::date::js_time_of).is_some()).count() as i64);
+    let s_first = std::cell::LazyCell::new(|| fv::strings::js_item_at(props.days.iter().map(fv::date::js_time_of), 0.0f64));
     out.push_str("<section><!--[-->");
     for fv_row in props.rows.iter() {
         out.push_str("<article><h3>");
@@ -196,7 +196,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push_str("<!--]--><p>");
     fv::core::push_int(out, props.rows.len() as i64);
     out.push_str(" rows, ");
-    fv::core::push_int(out, s_edits);
+    fv::core::push_int(out, *s_edits);
     out.push_str(" edited, ");
     fv::core::push_int(out, props.days.len() as i64);
     out.push_str(" days");
@@ -213,7 +213,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         fv::core::push_number(out, fv::date::js_utc_month(fv_day) + 1.0);
         out.push_str("</i>");
     }
-    if let Some(fv_first) = s_first {
+    if let Some(fv_first) = *s_first {
         out.push_str("<!--]--><b>");
         fv::core::push_number(out, fv_first);
         out.push_str("</b>");

@@ -449,10 +449,10 @@ const sorted = computed(() => [...long.value].sort());
 const later = computed(() => long.value.filter((w) => w !== "x"));`,
         `<p v-for="w in long" :key="w">{{ w }}</p><i v-for="w in words" :key="w">{{ w }}</i><b v-for="w in both" :key="w">{{ w }}</b><s v-for="w in sorted" :key="w">{{ w }}</s><u v-for="w in later" :key="w">{{ w }}</u>`,
       );
-      expect(out).toContain("let s_long = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w| fv::strings::js_length(fv_w) > 2).collect::<Vec<_>>();");
-      expect(out).toContain('let s_words = fv::strings::js_split(&props.text, " ").into_iter().collect::<Vec<_>>();');
+      expect(out).toContain("let s_long = std::cell::LazyCell::new(|| props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_w| fv::strings::js_length(fv_w) > 2).collect::<Vec<_>>());");
+      expect(out).toContain('let s_words = std::cell::LazyCell::new(|| fv::strings::js_split(&props.text, " ").into_iter().collect::<Vec<_>>());');
       expect(out).toContain("[fv_a, &*props.b].iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>()");
-      expect(out).toMatch(/let s_later = s_long\.iter\(\)\.map\(\|v\| Cow::<str>::Borrowed\(&\*\*v\)\)\.filter\([^;]*\)\.collect::<Vec<_>>\(\);/);
+      expect(out).toMatch(/let s_later = std::cell::LazyCell::new\(\|\| \(\*s_long\)\.iter\(\)\.map\(\|v\| Cow::<str>::Borrowed\(&\*\*v\)\)\.filter\([^;]*\)\.collect::<Vec<_>>\(\)\);/);
       expect(out).not.toContain("into_owned");
     });
 
@@ -463,10 +463,22 @@ const first = computed(() => { const all = props.words.filter((w) => w.length > 
 const found = computed(() => { const all = props.words.filter((w) => w.length > 1); return all.find((w) => w !== "x") ?? "-"; });`,
         `<p v-for="t in tags" :key="t">{{ t }}</p><i v-for="w in first" :key="w">{{ w }}</i>{{ found }}`,
       );
-      expect(out).toContain("fv_p.tags.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>()");
-      expect(out).toMatch(/let s_first = \{ let fv_all = props\.words[^;]*\.collect::<Vec<_>>\(\); fv::strings::js_slice_items\(fv_all\.iter\(\)\.map\(fv::strings::kept\), [^;]*\)\.collect::<Vec<_>>\(\) \};/);
+      expect(out).toContain("props.posts.iter().flat_map(|fv_p| fv_p.tags.iter().map(|v| Cow::<str>::Borrowed(&**v))).collect::<Vec<_>>()");
+      expect(out).toMatch(/let s_first = std::cell::LazyCell::new\(\|\| \{ let fv_all = props\.words[^;]*\.collect::<Vec<_>>\(\); fv::strings::js_slice_items\(fv_all\.iter\(\)\.map\(fv::strings::kept\), [^;]*\)\.collect::<Vec<_>>\(\) \}\);/);
       expect(out).toMatch(/fv_all_2\.iter\(\)\.map\(fv::strings::kept\)\.find\(/);
       expect(out.split("\n").filter((l) => l.includes("into_owned"))).toEqual([expect.stringContaining("let s_found = ")]);
+    });
+
+    it("keeps borrowed the strings of rows an earlier computed list keeps, and flattens their lists where they are", () => {
+      const out = held(
+        `const kept = computed(() => props.posts.filter((p) => p.tags.length > 1));
+const tags = computed(() => kept.value.flatMap((p) => p.tags));
+const built = computed(() => props.posts.toSorted((a, b) => a.tags.length - b.tags.length).flatMap((p) => p.tags));`,
+        `<p v-for="t in tags" :key="t">{{ t }}</p><i v-for="t in built" :key="t">{{ t }}</i>{{ kept.length }}`,
+      );
+      expect(out).toContain("let s_tags = std::cell::LazyCell::new(|| (*s_kept).iter().copied().flat_map(|fv_p_2| fv_p_2.tags.iter().map(|v| Cow::<str>::Borrowed(&**v))).collect::<Vec<_>>());");
+      expect(out).toContain("(*s_kept).len() as i64");
+      expect(out).toMatch(/let s_built = [^\n]*\.flat_map\([^\n]*\.collect::<Vec<_>>\(\)\)/);
     });
 
     it("owns the strings it takes from a string a closure is handed", () => {
@@ -687,9 +699,16 @@ ${setup}
       expect(out).toMatch(/props\.item\.as_ref\(\)\.map\(\|(fv_item_3)\| &\1\.children\)\.map\(\|v\| &v\[\.\.\]\)\.unwrap_or\(&props\.others\[\.\.\]\)\.len\(\)/);
     });
 
+    it("works out a computed that walks a list where the render first reads it, and one that does not before the render", () => {
+      const out = tree("const a = computed(() => props.others.filter((o) => o.flag));\nconst n = computed(() => props.label.length + 1);", `<i v-if="flag">{{ a.length }}</i>{{ n }}`);
+      expect(out).toContain("let s_a = std::cell::LazyCell::new(|| props.others.iter().filter(");
+      expect(out).toMatch(/let s_n = [^L\n]*;/);
+      expect(out).toMatch(/if props\.flag \{[^}]*\(\*s_a\)\.len\(\)/);
+    });
+
     it("collects a computed list chosen against an empty one", () => {
       const out = tree("const a = computed(() => (props.flag ? props.others.map((o) => o.label) : []));", `<i>{{ a.join() }}</i>`);
-      expect(out).toMatch(/let s_a = if props\.flag \{ props\.others\.iter\(\)\.map\(.*\.collect::<Vec<_>>\(\) \} else \{ Vec::new\(\) \};/);
+      expect(out).toMatch(/let s_a = std::cell::LazyCell::new\(\|\| if props\.flag \{ props\.others\.iter\(\)\.map\(.*\.collect::<Vec<_>>\(\) \} else \{ Vec::new\(\) \}\);/);
     });
 
     it("reads an object field through `?.` by reference", () => {

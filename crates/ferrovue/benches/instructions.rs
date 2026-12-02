@@ -37,10 +37,10 @@ impl ferrovue::html::TrustedHtml for Sanitised {
     }
 }
 
-use generated::{dashboard, lists, nav, route_table, tree};
+use generated::{computed_chain, dashboard, deep_watch, lists, nav, route_table, tree};
 use scenarios::{
-    SMALL_ROUTE, check, check_runtime, fractions, head, list_props, merged_attrs, page_props,
-    small_props, tree_props,
+    SMALL_ROUTE, check, check_runtime, computed_props, fractions, head, list_props, merged_attrs,
+    page_props, small_props, tree_props, watch_props,
 };
 
 fn small_input() -> (nav::Props<'static>, Route<'static>) {
@@ -66,6 +66,20 @@ fn tree_input() -> tree::Props<'static> {
 fn page_input() -> dashboard::Props<'static> {
     let props = page_props();
     check("page", |out| dashboard::render(out, &props));
+    props
+}
+
+/// Leaked, so that dropping the props is not counted with the render.
+fn computed_input() -> &'static computed_chain::Props<'static> {
+    let props = Box::leak(Box::new(computed_props()));
+    check("computed", |out| computed_chain::render(out, props));
+    props
+}
+
+/// Leaked, so that dropping the props is not counted with the render.
+fn watch_input() -> &'static deep_watch::Props<'static> {
+    let props = Box::leak(Box::new(watch_props()));
+    check("watch", |out| deep_watch::render(out, props));
     props
 }
 
@@ -107,6 +121,22 @@ fn render_page(props: dashboard::Props<'static>) -> String {
 }
 
 #[library_benchmark]
+#[bench::computed(computed_input())]
+fn render_computed(props: &'static computed_chain::Props<'static>) -> String {
+    let mut out = String::new();
+    computed_chain::render(&mut out, black_box(props));
+    out
+}
+
+#[library_benchmark]
+#[bench::watch(watch_input())]
+fn render_watch(props: &'static deep_watch::Props<'static>) -> String {
+    let mut out = String::new();
+    deep_watch::render(&mut out, black_box(props));
+    out
+}
+
+#[library_benchmark]
 #[bench::attrs_into(runtime_input())]
 fn render_attrs(mut out: String) -> String {
     merged_attrs(black_box(&mut out));
@@ -128,7 +158,14 @@ fn render_head(_: String) -> ferrovue::head::HeadHtml {
 
 library_benchmark_group!(
     name = renderers,
-    benchmarks = [render_small, render_list, render_tree, render_page]
+    benchmarks = [
+        render_small,
+        render_list,
+        render_tree,
+        render_page,
+        render_computed,
+        render_watch
+    ]
 );
 library_benchmark_group!(
     name = runtime,

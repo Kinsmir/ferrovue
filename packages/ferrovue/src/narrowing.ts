@@ -7,7 +7,7 @@ import { ownKeyTest, pickPresent } from "./constants.ts";
 import { isObjectCall } from "./calls.ts";
 import { ctx } from "./context.ts";
 import { claim } from "./plugin.ts";
-import { atom, bare, binary, condition, ifElse, logical, not, occurrences, receiver } from "./parens.ts";
+import { atom, bare, binary, condition, ifElse, logical, not, occurrences, receiver, scrutinee } from "./parens.ts";
 import { isNumber, negatedOrder } from "./numbers.ts";
 import { describeTy, expr } from "./expr.ts";
 import { bindsHeld } from "./borrows.ts";
@@ -219,7 +219,7 @@ export function presence(s: Scope, n: N): Presence | null {
   const picked = typeofCompare(n) || strictNull ? null : pickPresent(s, target);
   if (picked !== null) {
     const option = `${atom(picked)}.then_some(())`;
-    return { path, pick: true, of: UNDEF, negated, truthy: byTruth, option, present: picked, pattern: (name) => `let Some(${name}) = ${option}` };
+    return { path, pick: true, of: UNDEF, negated, truthy: byTruth, option, present: picked, pattern: (name) => `let Some(${name}) = ${scrutinee(option)}` };
   }
   const v = expr(s, target);
   if (v.ty.k !== "opt" || v.owned) return null;
@@ -237,14 +237,14 @@ export function presence(s: Scope, n: N): Presence | null {
     const empty = byTruth && (literalsOf(of) ?? def.literals).includes("");
     const option = empty ? `${atom(v.variant!)}.filter(|v| *v != ${variantPath(s.comp, def, "")})` : v.variant!;
     const kept = empty ? keptLiterals(of, (l) => l !== "") : of;
-    return { path, of: kept, negated, truthy: byTruth, option, present: `${atom(option)}.is_some()`, pattern: (name) => `let Some(${name}) = ${option}`, variant: true, source: { code: v.variant!, def } };
+    return { path, of: kept, negated, truthy: byTruth, option, present: `${atom(option)}.is_some()`, pattern: (name) => `let Some(${name}) = ${scrutinee(option)}`, variant: true, source: { code: v.variant!, def } };
   }
   const scalar = of.k === "str" || of.k === "html" || of.k === "int" || of.k === "float" || of.k === "bool";
   const each = scalar ? truthy({ code: "*v", ty: of }) : "true";
   const filtered = byTruth && each !== "true";
   const option = filtered ? `${atom(v.code)}.filter(|v| ${each})` : v.code;
   const present = filtered ? truthy(v) : `${atom(v.code)}.is_some()`;
-  return { path, of: filtered ? filledTy(of) : of, negated, truthy: byTruth, option, present, pattern: (name) => `let Some(${name}) = ${option}` };
+  return { path, of: filtered ? filledTy(of) : of, negated, truthy: byTruth, option, present, pattern: (name) => `let Some(${name}) = ${scrutinee(option)}` };
 }
 
 function ownKeyPresence(s: Scope, call: N, negated: boolean): Presence | null {
@@ -253,7 +253,7 @@ function ownKeyPresence(s: Scope, call: N, negated: boolean): Presence | null {
   if (path === null || found === null || found.test === "true" || found.test === "false") return null;
   const of = literalTy(found.key.ty.k === "int" ? "int" : "str", found.among);
   const option = `${found.test}.then_some(${bare(found.key.code)})`;
-  return { path, of, negated, truthy: false, option, present: found.test, pattern: (name) => `let Some(${name}) = ${option}` };
+  return { path, of, negated, truthy: false, option, present: found.test, pattern: (name) => `let Some(${name}) = ${scrutinee(option)}` };
 }
 
 /** Where the test `n` holds and where it fails, the scopes in which a string of a union of

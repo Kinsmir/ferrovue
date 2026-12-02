@@ -116,7 +116,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     );
     let s_first = super::types::Step { label: Cow::<str>::Borrowed(&*props.label), state: super::types::StepState::Done, align: Some(props.align) };
     let s_chosen = super::types::Step { label: Cow::<str>::Owned(format!("{}!", props.label)), state: match props.state { UnionObjectsState::Todo | UnionObjectsState::Skipped => super::types::StepState::Skipped, UnionObjectsState::Done => super::types::StepState::Done }, align: props.side };
-    let s_steps = props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).enumerate().map(|(fv_i, fv_w)| { let fv_i = fv_i as i64; super::types::Step { label: Cow::<str>::Owned(str::to_owned(&*fv_w)), state: if fv_i as f64 == 0.0 { super::types::StepState::Todo } else { super::types::StepState::Done }, align: Some(super::types::Align::Right) } }).collect::<Vec<_>>();
+    let s_steps = std::cell::LazyCell::new(|| props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).enumerate().map(|(fv_i, fv_w)| { let fv_i = fv_i as i64; super::types::Step { label: Cow::<str>::Owned(str::to_owned(&*fv_w)), state: if fv_i as f64 == 0.0 { super::types::StepState::Todo } else { super::types::StepState::Done }, align: Some(super::types::Align::Right) } }).collect::<Vec<_>>());
     let s_role = if let Some(fv_align) = matches!(props.align, super::types::Align::Left | super::types::Align::Right).then_some(fv::props::Union::as_str(props.align)) { match fv_align { "left" => "<start>", _ => "end & \"after\"" } } else { "none" };
     out.push_str("<section data-role=\"");
     fv::core::escape_into(out, s_role);

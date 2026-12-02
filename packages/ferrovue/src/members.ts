@@ -82,7 +82,7 @@ function computedLength(iter: string): Val {
   if (vec === undefined) {
     let at = iter.indexOf(".map(");
     while (at > 0 && !enclosed(iter.slice(at + 4))) at = iter.indexOf(".map(", at + 1);
-    const mapped = at > 0 ? iter.slice(0, at) : iter;
+    const mapped = (at > 0 ? iter.slice(0, at) : iter).replace(/\.copied\(\)$/, "");
     const held = /^(.*)\.(?:into_)?iter\(\)$/s.exec(mapped)?.[1];
     return { code: held !== undefined ? `${atom(held)}.len() as i64` : `${atom(mapped)}.count() as i64`, ty: INT, ...(held !== undefined ? { upTo: COUNT } : {}) };
   }

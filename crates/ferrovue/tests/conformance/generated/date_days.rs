@@ -55,8 +55,8 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         144
         + props.by.iter().map(|(k, _)| k.len()).sum::<usize>()
     );
-    let s_valid = props.days.iter().map(fv::date::js_time_of).filter(|fv_d| !(*fv_d).is_nan()).collect::<Vec<_>>();
-    let s_sum = fv::strings::js_reduce(props.days.iter().map(fv::date::js_time_of), 0.0f64, |fv_total, fv_d_2| fv_total + fv::date::js_utc_date(fv_d_2));
+    let s_valid = std::cell::LazyCell::new(|| props.days.iter().map(fv::date::js_time_of).filter(|fv_d| !(*fv_d).is_nan()).collect::<Vec<_>>());
+    let s_sum = std::cell::LazyCell::new(|| fv::strings::js_reduce(props.days.iter().map(fv::date::js_time_of), 0.0f64, |fv_total, fv_d_2| fv_total + fv::date::js_utc_date(fv_d_2)));
     out.push_str("<div><!--[-->");
     for fv_day in props.days.iter().map(fv::date::js_time_of) {
         out.push_str("<span>");
@@ -64,9 +64,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         out.push_str("</span>");
     }
     out.push_str("<!--]--><p>");
-    fv::core::push_int(out, s_valid.iter().copied().count() as i64);
+    fv::core::push_int(out, (*s_valid).len() as i64);
     out.push_str(" valid, ");
-    fv::core::push_number(out, s_sum);
+    fv::core::push_number(out, *s_sum);
     out.push_str(", first ");
     if let Some(v) = props.days.iter().map(fv::date::js_time_of).nth(usize::try_from(0i64).unwrap_or(usize::MAX)) {
         fv::core::push_number(out, v);
@@ -92,7 +92,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push(' ');
     fv::core::escape_join_numbers(out, props.by.values().map(fv::date::js_time_of).map(fv::date::js_utc_hours), ",");
     out.push(' ');
-    out.push('['); fv::core::escape_join(out, s_valid.iter().copied().map(fv::date::js_json_date), ","); out.push(']');
+    out.push('['); fv::core::escape_join(out, (*s_valid).iter().copied().map(fv::date::js_json_date), ","); out.push(']');
     out.push_str("</p><!--[-->");
     for fv_at in props.seen.iter().map(|v| v.as_ref().map(fv::date::js_time_of)) {
         out.push_str("<b>");

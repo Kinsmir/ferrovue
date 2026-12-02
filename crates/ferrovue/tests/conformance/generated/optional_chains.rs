@@ -153,9 +153,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.users.iter().map(|v| v.name.len() + v.nick.as_deref().map_or(0, str::len) + v.langs.iter().map(|v| v.len()).sum::<usize>() + v.profile.as_ref().map_or(0, |v| v.bio.len() + v.site.as_deref().map_or(0, str::len))).sum::<usize>()
     );
     let s_loud = props.title.as_deref().map(|fv_title| Cow::<str>::Owned(fv_title.to_uppercase()));
-    let s_kept = props.tags.as_ref().map(|fv_tags_2| fv_tags_2.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_t_2| !fv::strings::js_trim(fv_t_2).is_empty()).count() as i64).unwrap_or(0i64);
+    let s_kept = std::cell::LazyCell::new(|| props.tags.as_ref().map(|fv_tags_2| fv_tags_2.iter().map(|v| Cow::<str>::Borrowed(&**v)).filter(|fv_t_2| !fv::strings::js_trim(fv_t_2).is_empty()).count() as i64).unwrap_or(0i64));
     let s_bio = props.user.as_ref().and_then(|fv_user_2| fv_user_2.profile.as_ref()).map(|fv_profile| fv::strings::js_trim(&fv_profile.bio)).unwrap_or("no bio");
-    let s_first_lang = props.users.first().and_then(|fv_value| fv::strings::js_item_at(fv_value.langs.iter(), 0.0f64).map(|v| &**v));
+    let s_first_lang = std::cell::LazyCell::new(|| props.users.first().and_then(|fv_value| fv::strings::js_item_at(fv_value.langs.iter(), 0.0f64).map(|v| &**v)));
     out.push_str("<!--[--><p>");
     if let Some(v) = props.title.as_deref().map(fv::strings::js_length) {
         fv::core::push_int(out, v);
@@ -285,11 +285,11 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         fv::core::escape_into(out, v);
     }
     out.push('|');
-    fv::core::push_int(out, s_kept);
+    fv::core::push_int(out, *s_kept);
     out.push('|');
     fv::core::escape_into(out, s_bio);
     out.push('|');
-    if let Some(v) = s_first_lang {
+    if let Some(v) = *s_first_lang {
         fv::core::escape_into(out, v);
     }
     out.push('|');

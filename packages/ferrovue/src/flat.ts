@@ -1,9 +1,19 @@
 import { type N, type Scope, type Ty, type Val, FLOAT } from "./model.ts";
 import { fail } from "./locate.ts";
 import { atom } from "./parens.ts";
-import { arrow, collected, computed, items, itemsTy, mapped, untypedEmpty } from "./lists.ts";
+import { arrow, collected, computed, COW, items, itemsTy, mapped, untypedEmpty } from "./lists.ts";
 import { describeTy, expr } from "./expr.ts";
 import { RISKS_NEGATIVE_ZERO } from "./reduce.ts";
+import { ctx } from "./context.ts";
+
+/** A list field of an item that is a reference into the props or the setup's locals, read as its
+ * items (`r.tags`), which `.flat_map()` can walk where it is, without collecting it for each item. */
+function fieldItems(v: Val): string | null {
+  const each = items(v);
+  const m = /^(fv_[a-z0-9_]+)(?:\.[a-z_][a-z0-9_]*)+\.iter\(\)(?:\.copied\(\)|\.map\(\|v\| ([^|]+)::Borrowed\(&\*\*v\)\))?$/.exec(each);
+  if (m === null || ctx.held.get(m[1]!) !== "ref" || (m[2] !== undefined && m[2] !== COW)) return null;
+  return each;
+}
 
 const FLAT_ITEMS = new Set(["str", "int", "float", "bool", "struct", "child"]);
 
@@ -50,7 +60,7 @@ export function flatMapped(s: Scope, target: Val, args: N[], n: N): Val {
     if (!FLAT_ITEMS.has(out.ty.of.k)) {
       fail(comp, "FV0834", `\`.flatMap()\` makes a list of strings, numbers, booleans or objects, and its function gives ${untypedEmpty(out) ? "only `[]`, whose items have no type: give it a typed list, `[] as string[]`" : `a list of ${describeTy(out.ty.of).replace(/^an? /, "")}s`}`, fn.body);
     }
-    return collected(out);
+    return fieldItems(out) ?? collected(out);
   });
   const each = `${items(target)}${enumerate ? ".enumerate()" : ""}`;
   if (out!.ty.k === "list") return computed(`${each}.flat_map(${closure})`, out!.ty.of, out!.lone);

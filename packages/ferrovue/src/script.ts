@@ -170,8 +170,14 @@ export function asyncChildren(comp: Component, ast: N[]): Map<string, string> {
   return found;
 }
 
-function mayPanic(lazies: Map<string, string>, init: string): boolean {
-  if (panicky(init)) return true;
+/** Whether a `computed`'s value walks a list or builds one: work Vue does only where the render
+ * reads the `computed`, which a branch that is not rendered never does. */
+function walks(init: string): boolean {
+  return /\.(?:into_)?iter\(\)|::js_sorted\(/.test(init);
+}
+
+function deferred(lazies: Map<string, string>, init: string): boolean {
+  if (panicky(init) || walks(init)) return true;
   return [...lazies.values()].some((name) => occurrences(init, name) > 0);
 }
 
@@ -447,7 +453,7 @@ function bindValue(s: Setup, local: string, v: Val, isComputed: boolean, isRef: 
   }
   const name = s.setupNames.get(local)!;
   const { init, read } = bindingOf(v);
-  const lazy = isComputed && mayPanic(s.lazies, init);
+  const lazy = isComputed && deferred(s.lazies, init);
   s.lets.push(lazy ? `let ${name} = std::cell::LazyCell::new(|| ${init});` : `let ${name} = ${init};`);
   s.scope.setup.set(local, read(lazy && !v.owned ? `(*${name})` : name));
   if (lazy) s.lazies.set(local, name);

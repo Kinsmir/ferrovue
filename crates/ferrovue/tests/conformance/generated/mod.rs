@@ -37,6 +37,7 @@ pub mod chips;
 pub mod client_side;
 pub mod comment_box;
 pub mod comments;
+pub mod computed_chain;
 pub mod constants;
 pub mod counter;
 pub mod css_vars;
@@ -63,6 +64,7 @@ pub mod date_rows;
 pub mod date_stamp;
 pub mod date_thread;
 pub mod dates;
+pub mod deep_watch;
 pub mod defaults;
 pub mod deferred;
 pub mod destructured;
@@ -518,6 +520,10 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let props: comments::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             comments::try_render(&mut out, &props).map_err(|e| e.to_string())?;
         }
+        "ComputedChain" => {
+            let props: computed_chain::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            computed_chain::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        }
         "Constants" => {
             let props: constants::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             constants::try_render(&mut out, &props).map_err(|e| e.to_string())?;
@@ -636,6 +642,10 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
         "Dates" => {
             let props: dates::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             dates::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        }
+        "DeepWatch" => {
+            let props: deep_watch::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            deep_watch::try_render(&mut out, &props).map_err(|e| e.to_string())?;
         }
         "Defaults" => {
             let props: defaults::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
