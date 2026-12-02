@@ -78,3 +78,9 @@ impl Key {
         i18n.t(self.as_str(), args)
     }
 }
+
+impl AsRef<str> for Key {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
