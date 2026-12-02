@@ -2,7 +2,7 @@
   "name": "ferrovue",
   "version": "0.17.0",
   "description": "Vue templates compiled to Rust render functions: server-side rendering with no JavaScript at run time",
-  "license": "MIT OR Apache-2.0",
+  "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Kinsmir/ferrovue.git",
@@ -27,7 +27,8 @@
     "schema.json",
     "README.md",
     "LICENSE-MIT",
-    "LICENSE-APACHE"
+    "LICENSE-APACHE",
+    "LICENSE-UNICODE"
   ],
   "exports": {
     ".": {
@@ -106,7 +107,7 @@
   },
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
-    "prepack": "pnpm run build && cp ../../README.md ../../LICENSE-MIT ../../LICENSE-APACHE ."
+    "prepack": "pnpm run build && cp ../../README.md ../../LICENSE-MIT ../../LICENSE-APACHE . && cp ../../node_modules/cldr-core/LICENSE LICENSE-UNICODE"
   },
   "dependencies": {
     "@babel/parser": "^7.29.15",

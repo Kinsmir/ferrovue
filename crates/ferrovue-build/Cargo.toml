@@ -4,13 +4,15 @@ description = "Compile Vue components to Rust render functions from build.rs, wi
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# The bundled compiler holds MIT, ISC and BSD code and Unicode CLDR data; `compiler/THIRD-PARTY-LICENSES.md` has
+# each licence, and the bundle step refuses a bundled licence this does not name.
+license = "(MIT OR Apache-2.0) AND MIT AND ISC AND BSD-2-Clause AND BSD-3-Clause AND Unicode-3.0"
 repository.workspace = true
 documentation = "https://docs.rs/ferrovue-build"
 readme = "README.md"
 keywords = ["vue", "ssr", "build-script", "codegen"]
 categories = ["development-tools::build-utils", "template-engine"]
-include = ["/src/", "/build.rs", "/compiler/ferrovue-node.mjs", "/compiler/ferrovue-embedded.js", "/README.md", "/LICENSE-*"]
+include = ["/src/", "/build.rs", "/compiler/ferrovue-node.mjs", "/compiler/ferrovue-embedded.js", "/compiler/THIRD-PARTY-LICENSES.md", "/README.md", "/LICENSE-*"]
 
 [features]
 default = ["embedded"]
