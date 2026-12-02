@@ -14,6 +14,10 @@ Four optional features turn renders into HTTP responses:
 ferrovue = { version = "0.17", features = ["axum"] }
 ```
 
+For whole-page navigation with `@inertiajs/vue3`, the same features make
+[`ferrovue::inertia`](crate::inertia) a handler argument and its answers responses; see
+[`inertia`](crate::guide::inertia).
+
 Every response is `200 OK` with `Content-Type: text/html; charset=utf-8`; each framework's own way
 of changing the status applies.
 

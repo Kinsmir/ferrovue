@@ -1,0 +1,245 @@
+Whole-page navigation with Inertia's protocol: the server renders the first visit, and every
+visit after it is JSON the client turns into the next page.
+
+[Inertia](https://inertiajs.com) is an HTTP protocol plus client adapters. [`ferrovue::inertia`](crate::inertia)
+speaks its server side, so any Rust backend gets single-page navigation with server-rendered Vue
+pages: a handler answers "page `Users/Show` with these props", and ferrovue writes the response.
+The client is `@inertiajs/vue3`, unchanged. The backend needs no Inertia support of its own and no
+Node SSR server.
+
+| Feature | What it adds |
+|---|---|
+| none | [`Inertia`](crate::inertia::Inertia), [`Page`](crate::inertia::Page), [`App`](crate::inertia::App), [`Visit`](crate::inertia::Visit): the protocol for any server |
+| `axum` | `Inertia` as an extractor, `Visit` and the [`Error`](crate::inertia::Error) as responses |
+| `actix-web` | `Inertia` as a `FromRequest`, `Visit` as a `Responder`, the error as a `ResponseError` |
+| `laravel` | the axum extractor in Laravel Rust handlers, and both as Laravel Rust responses |
+
+# The flow
+
+1. **The first visit** is a whole HTML document: the page object `{ component, props, url,
+   version }` in `<script data-page="app" type="application/json">`, then the page rendered on the
+   server in `<div data-server-rendered="true" id="app">`. This is Inertia 3's own server-rendered
+   shape, so `createInertiaApp` hydrates it.
+2. **Every later visit** carries `X-Inertia: true`. The answer is the page object as JSON, and the
+   client swaps in the page component it names. Nothing is rendered on the server.
+3. **A deploy** changes the asset version. An Inertia `GET` carrying an older one gets `409` with
+   `X-Inertia-Location`, and the client loads the page again in full.
+
+# Setting up the app
+
+An [`App`](crate::inertia::App) holds what every page shares: the document a first visit is written
+into, the asset version, and the id of the element the client mounts on (`"app"`). The template
+gets the body, the page object's script and the server-rendered page, and writes the document
+around it with the client's scripts. [`App::from_document`](crate::inertia::App::from_document)
+takes a [`Document`](crate::page::Document) made from the Vite manifest.
+
+The asset version is [`manifest_version`](crate::inertia::manifest_version) of the build's
+`.vite/manifest.json`, which changes exactly when the build's files do. A release id serves as
+well; set it with [`App::with_version`](crate::inertia::App::with_version), or per page with
+[`Response::with_version`](crate::inertia::Response::with_version).
+
+Hand the app to the framework once: as a request extension with axum and Laravel Rust, as
+`app_data` with actix-web, or for the whole process with [`App::install`](crate::inertia::App::install).
+A request that finds none answers `500` with a message saying so.
+
+# Answering with a page
+
+A handler takes [`Inertia`](crate::inertia::Inertia), renders a [`Page`](crate::inertia::Page), adds
+the props computed only on demand, and awaits the answer:
+
+```rust
+# #[cfg(feature = "axum")]
+# fn main() {
+use axum::extract::Path;
+use axum::routing::get;
+use axum::{Extension, Router};
+use ferrovue::inertia::{App, Error, Inertia, Page, Visit, manifest_version};
+
+#[derive(serde::Serialize)]
+struct User {
+    id: u32,
+    name: String,
+}
+
+async fn show(inertia: Inertia, Path(id): Path<u32>) -> Result<Visit, Error> {
+    let user = User { id, name: "Ada".to_owned() };
+    let page = Page::new("Users/Show", &serde_json::json!({ "user": user }))
+        .with_render(|out, props| {
+            out.push_str("<h1>");
+            ferrovue::core::escape_into(out, props["user"]["name"].as_str().unwrap_or_default());
+            out.push_str("</h1>");
+            Ok(())
+        });
+    inertia
+        .render(page)
+        .lazy("posts", move || vec![format!("post of {id}")])
+        .optional_async("audit", move || async move { vec!["created"] })
+        .await
+}
+
+let manifest = r#"{ "client/app.ts": { "file": "assets/app-4f2a.js", "isEntry": true } }"#;
+let app = App::new(|out, body| {
+    out.push_str("<!DOCTYPE html><html><head><title>Shop</title></head><body>");
+    out.push_str(body);
+    out.push_str(r#"<script type="module" src="/assets/app-4f2a.js"></script></body></html>"#);
+})
+.with_version(manifest_version(manifest));
+
+let router: Router = Router::new()
+    .route("/users/{id}", get(show))
+    .layer(Extension(app));
+# let version = manifest_version(manifest);
+# let run = |request: axum::http::Request<axum::body::Body>| {
+#     tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
+#         use axum::response::IntoResponse;
+#         use axum::extract::FromRequestParts;
+#         let (mut parts, _) = request.into_parts();
+#         parts.extensions.insert(App::new(|out, body| out.push_str(body)).with_version(version.clone()));
+#         let inertia = Inertia::from_request_parts(&mut parts, &()).await.unwrap();
+#         let response = show(inertia, Path(7)).await.into_response();
+#         let status = response.status();
+#         (status, axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap())
+#     })
+# };
+# let first = run(axum::http::Request::get("/users/7").body(axum::body::Body::empty()).unwrap());
+# assert_eq!(first.0, 200);
+# assert!(first.1.ends_with(br#"<div data-server-rendered="true" id="app"><h1>Ada</h1></div>"#));
+# let json = run(axum::http::Request::get("/users/7").header("X-Inertia", "true")
+#     .header("X-Inertia-Version", manifest_version(manifest)).body(axum::body::Body::empty()).unwrap());
+# assert_eq!(json.1, format!(
+#     r#"{{"component":"Users/Show","props":{{"user":{{"id":7,"name":"Ada"}},"posts":["post of 7"],"errors":{{}}}},"url":"/users/7","version":"{}"}}"#,
+#     manifest_version(manifest)
+# ));
+# }
+# #[cfg(not(feature = "axum"))]
+# fn main() {}
+```
+
+[`Page::new`](crate::inertia::Page::new) takes the page component's name, as the client's `resolve`
+looks it up, and anything serde writes as an object, a field per prop.
+[`with_render`](crate::inertia::Page::with_render) renders the first visit on the server from the
+props the visit sends; a page without it is left to the client, which mounts it into an empty
+`<div id="app">`. [`Inertia::named`](crate::inertia::Inertia::named) makes such a page in one call.
+
+## Props
+
+| Method | Sent on a full visit | Sent on a partial reload |
+|---|---|---|
+| props of the `Page`, [`prop`](crate::inertia::Response::prop) | yes | when named |
+| [`lazy`](crate::inertia::Response::lazy), [`lazy_async`](crate::inertia::Response::lazy_async) | yes, computed then | when named, computed then |
+| [`optional`](crate::inertia::Response::optional), [`optional_async`](crate::inertia::Response::optional_async) | never | when named, computed then |
+| [`errors`](crate::inertia::Response::errors) | always | always |
+
+A partial reload (`router.reload({ only: ["posts"] })`) names the props it wants with
+`X-Inertia-Partial-Data`, or the ones it doesn't with `X-Inertia-Partial-Except`, which wins
+over the first. A lazy or optional prop the reload leaves out is never computed, so its cost is
+paid only when the client asks. A partial reload of another page component is a full visit.
+
+The `errors` prop is always sent, an empty object when there are none. A request naming an error bag
+(`useForm`'s `errorBag`, sent as `X-Inertia-Error-Bag`) gets the errors under the bag's name.
+
+## Shared props
+
+Props every page of a request carries, such as the signed-in user or flash messages, are a
+[`Shared`](crate::inertia::Shared) in the request's extensions, put there by a middleware. A page's
+own prop of the same name wins.
+
+```rust
+# #[cfg(feature = "axum")]
+# fn main() {
+use axum::extract::Request;
+use axum::middleware::Next;
+use axum::response::Response;
+use ferrovue::inertia::Shared;
+
+async fn share(mut request: Request, next: Next) -> Response {
+    let shared = Shared::new().with("auth", &serde_json::json!({ "name": "Grace" }));
+    request.extensions_mut().insert(shared);
+    next.run(request).await
+}
+
+let router: axum::Router = axum::Router::new().layer(axum::middleware::from_fn(share));
+# }
+# #[cfg(not(feature = "axum"))]
+# fn main() {}
+```
+
+# Redirects
+
+After a form, answer with [`Inertia::redirect`](crate::inertia::Inertia::redirect): `303 See Other`
+after `PUT`, `PATCH` or `DELETE`, so the client follows with a `GET`, and `302 Found` after the
+others. An Inertia request redirected to a location with a `#fragment` gets `409` with
+`X-Inertia-Redirect`, so the client keeps the fragment.
+
+[`Inertia::location`](crate::inertia::Inertia::location) sends the browser to a URL with a full page
+load, such as another site or a page outside the Inertia app: `409` with `X-Inertia-Location` for an
+Inertia request, a plain `302` for any other.
+
+# Other frameworks
+
+With `actix-web`, `Inertia` is extracted from the request and the app is `app_data`:
+
+```rust
+# #[cfg(feature = "actix-web")]
+# fn main() {
+use actix_web::{App as ActixApp, Responder, web};
+use ferrovue::inertia::{App, Inertia};
+
+async fn home(inertia: Inertia) -> impl Responder {
+    inertia.named("Home", &serde_json::json!({ "greeting": "Hello" })).await
+}
+
+let inertia_app = App::new(|out, body| out.push_str(body));
+let app = ActixApp::new()
+    .app_data(inertia_app)
+    .route("/", web::get().to(home));
+# }
+# #[cfg(not(feature = "actix-web"))]
+# fn main() {}
+```
+
+Laravel Rust handlers take the axum extractor as one of their arguments; install the app once at
+start-up with [`App::install`](crate::inertia::App::install), or add it as a request extension from a
+middleware. Any other server makes a [`Request`](crate::inertia::Request) from the method, the path
+and query, and the headers, answers with [`Inertia::new`](crate::inertia::Inertia::new), and sends
+the [`Visit`](crate::inertia::Visit)'s status, headers and body.
+
+# The client
+
+The client is `@inertiajs/vue3`'s `createInertiaApp`, its `resolve` finding the page components by
+the names the server uses:
+
+```ts
+import { createInertiaApp } from "@inertiajs/vue3";
+import { createSSRApp, h } from "vue";
+
+createInertiaApp({
+  resolve: (name) => {
+    const pages = import.meta.glob("./pages/**/*.vue", { eager: true });
+    return pages[`./pages/${name}.vue`];
+  },
+  setup({ el, App, props, plugin }) {
+    createSSRApp({ render: () => h(App, props) }).use(plugin).mount(el);
+  },
+});
+```
+
+# What is supported
+
+The protocol is implemented in tiers. A first release covers the core:
+
+| Part of the protocol | Supported |
+|---|---|
+| First visit, JSON visits, `Vary: X-Inertia` | yes |
+| Asset version and the `409` reload | yes |
+| Partial reloads with `only` and `except` | yes, by top-level prop name |
+| Lazy and optional props, sync or async | yes |
+| Shared props, validation errors, error bags | yes |
+| `303` after `PUT`, `PATCH` and `DELETE`, fragment redirects, external redirects | yes |
+| Deferred props, merge props, flash data, `clearHistory` | not yet |
+| Once props, scroll props, history encryption, precognition | not yet |
+| Live props over websockets | out of scope |
+
+Inertia pages navigate as a whole. A page that is mostly static with a few islands keeps
+[`renderPage` and `linkRoutes`](crate::guide::islands_and_hydration), which fetch the next page's
+HTML. Both live in one app, each under its own layout.

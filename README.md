@@ -195,6 +195,12 @@ The crate's features:
   `greeting::into_html(props)` and add headers or cookies with its `with_header` and `with_cookie`.
   It turns on `axum`, which Laravel Rust is built on, and needs Rust 1.99, as Laravel Rust does
   (`examples/laravel`).
+- With any of the three, `ferrovue::inertia::Inertia` is a handler argument too: pages navigate
+  with `@inertiajs/vue3`, the first visit rendered on the server and every later one sent as JSON
+  ([Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html)).
+- With any of the three, `ferrovue::inertia::Inertia` is a handler argument too: pages navigate
+  with `@inertiajs/vue3`, the first visit rendered on the server and every later one sent as JSON
+  ([Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html)).
 - `stream`, which `axum`, `actix-web` and `laravel` turn on: `HtmlStream`, a page sent in the order its parts
   are ready.
 - `maud`: `ferrovue::html::Html` implements `maud::Render`, so `(greeting::html(&props))` goes straight
