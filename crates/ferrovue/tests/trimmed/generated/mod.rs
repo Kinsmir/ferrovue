@@ -9,7 +9,7 @@
 // it needs.
 #![allow(dead_code)]
 
-ferrovue::__compat!(9);
+ferrovue::__compat!(10);
 
 pub mod trim_button;
 pub mod trim_inline;

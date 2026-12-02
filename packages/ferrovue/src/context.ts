@@ -205,7 +205,7 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
   }
   if (raw.i18n !== undefined) {
     const i = raw.i18n;
-    if (!isObject(i)) return wrong("i18n", "an object: `{ messages, locale?, fallbackLocale?, rust? }`");
+    if (!isObject(i)) return wrong("i18n", "an object: `{ messages, locale?, fallbackLocale?, rust?, partialLocales? }`");
     keys(i, "i18n", shape.i18n);
     string(i, "messages", "i18n.messages", true);
     string(i, "locale", "i18n.locale");
@@ -215,6 +215,7 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
       keys(i.rust, "i18n.rust", shape.i18n?.properties?.rust);
       if (i.rust.keys !== undefined && !isStrings(i.rust.keys)) wrong("i18n.rust.keys", 'a list of message keys or groups of them, as `["email", "notify.title"]`');
     }
+    if (i.partialLocales !== undefined && !isStrings(i.partialLocales)) wrong("i18n.partialLocales", 'a list of locales, as `["en-GB"]`');
   }
   if (raw.helpers !== undefined) {
     const h = raw.helpers;

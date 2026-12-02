@@ -74,6 +74,10 @@
         "greeting",
         "shout"
       ]
-    }
+    },
+    "partialLocales": [
+      "en",
+      "nl"
+    ]
   }
 }

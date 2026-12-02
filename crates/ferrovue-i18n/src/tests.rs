@@ -259,3 +259,103 @@ fn a_plural_number_beyond_i64_counts_as_many() {
     assert_eq!(u32::MAX.plural_number(), 4_294_967_295);
     assert_eq!(i64::MIN.plural_number(), i64::MIN);
 }
+
+fn accepted(header: &str) -> Vec<&str> {
+    accept_language(header).collect()
+}
+
+#[test]
+fn accept_language_orders_tags_by_weight_keeping_the_header_order_among_equals() {
+    assert_eq!(accepted("nl-BE,nl;q=0.9,en;q=0.8"), ["nl-BE", "nl", "en"]);
+    assert_eq!(
+        accepted("en;q=0.5, fr, de;q=0.5, nl"),
+        ["fr", "nl", "en", "de"]
+    );
+    assert_eq!(
+        accepted("a;q=0.001,b;q=0.01,c;q=0.1,d;q=1.000"),
+        ["d", "c", "b", "a"]
+    );
+    assert_eq!(
+        accepted(" en-GB ; Q = 0.7 , pt_BR ;level=1"),
+        ["pt_BR", "en-GB"]
+    );
+}
+
+#[test]
+fn accept_language_leaves_out_weight_zero_the_wildcard_and_malformed_entries() {
+    assert_eq!(accepted("nl;q=0, en;q=0.000, *, fr"), ["fr"]);
+    assert_eq!(
+        accepted("a;q=1.5,b;q=1.001,c;q=0.1234,d;q=.5,e;q=,f;q=x,g;q=2,h;q=0.5"),
+        ["h"]
+    );
+    assert_eq!(accepted("a;q,b;;c,d"), ["d"]);
+    assert_eq!(accepted("zh.Hant, en us, <b>, , ;q=1, en"), ["en"]);
+    assert_eq!(accepted("a;q=1.,b;q=0."), ["a"]);
+    assert_eq!(accepted(""), Vec::<&str>::new());
+}
+
+#[test]
+fn accept_language_reads_each_q_value_in_thousandths() {
+    assert_eq!(q_weight("0"), Some(0));
+    assert_eq!(q_weight("1"), Some(1000));
+    assert_eq!(q_weight("1.0"), Some(1000));
+    assert_eq!(q_weight("0.5"), Some(500));
+    assert_eq!(q_weight("0.25"), Some(250));
+    assert_eq!(q_weight("0.125"), Some(125));
+    assert_eq!(q_weight("0.999"), Some(999));
+    assert_eq!(q_weight("1.01"), None);
+    assert_eq!(q_weight("01"), None);
+    assert_eq!(q_weight("0.-1"), None);
+}
+
+#[test]
+fn accept_language_feeds_negotiate() {
+    assert_eq!(
+        Locale::negotiate(
+            NEGOTIATED,
+            accept_language("de, zh-Hant-TW;q=0.8, en;q=0.9")
+        )
+        .map(|l| l.name),
+        Some("en")
+    );
+    assert_eq!(
+        Locale::negotiate(NEGOTIATED, accept_language("de, nl;q=0")).map(|l| l.name),
+        None
+    );
+}
+
+static CHECKED: &[Locale] = &[
+    Locale::new(
+        "en",
+        &[
+            ("", Message::new(&[&[Part::Text("empty")]])),
+            ("a", Message::new(&[&[Part::Text("A")]])),
+            ("b", Message::new(&[])),
+        ],
+    ),
+    Locale::new("nl", &[("c", Message::new(&[&[Part::Text("C")]]))]),
+    Locale::new("de", &[("d", Message::new(&[&[Part::Text("D")]]))]),
+];
+
+#[test]
+fn te_checks_the_locales_t_looks_in() {
+    let i18n = I18n::new(CHECKED, "nl", &["en"]);
+    assert!(i18n.te("a"));
+    assert!(i18n.te("b"));
+    assert!(i18n.te("c"));
+    assert!(!i18n.te("d"));
+    assert!(!i18n.te(""));
+    assert!(!i18n.te("A"));
+    assert!(!I18n::new(CHECKED, "fr", &[]).te("a"));
+}
+
+#[test]
+fn te_in_checks_one_locale_with_no_fallback() {
+    let i18n = I18n::new(CHECKED, "nl", &["en"]);
+    assert!(i18n.te_in("d", "de"));
+    assert!(i18n.te_in("a", "en"));
+    assert!(!i18n.te_in("a", "nl"));
+    assert!(!i18n.te_in("a", "EN"));
+    assert!(!i18n.te_in("a", "fr"));
+    assert!(!i18n.te_in("", "en"));
+}

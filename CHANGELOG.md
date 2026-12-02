@@ -22,8 +22,14 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
   [Messages for Rust code](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#messages-for-rust-code).
 - `t!` translates in Rust code as `t()` does in a template, its arguments written as `format!` takes them: `t!(i18n, Key::EmailSubject, name = user.name)`, `t!(i18n, "apples"; n)`.
   [Translating with `t!`](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#translating-with-t).
-- `Locale::negotiate` picks the locale that serves a reader best from the tags they ask for, `nl-BE` taking `nl`.
+- `Locale::negotiate` picks the locale that serves a reader best from the tags they ask for, `nl-BE` taking `nl`, and `accept_language` reads an `Accept-Language` header's tags in the order of their `q` weights.
   [Choosing the locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#choosing-the-locale).
+- `ferrovue/locales`, written by the Vite plugin, gives the client every locale's messages merged as the compiler merges them, with the default and fallback locales, for `createI18n`.
+  [A folder per locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#a-folder-per-locale).
+- `$te` and `useI18n()`'s `te` render on the server, with a key alone or a key and a locale, through `I18n::te` and `I18n::te_in`; generated code is version 10.
+  [What is supported](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#what-is-supported).
+- The compiler warns of a locale that lacks a message another locale has (FV1420), and the new `i18n.partialLocales` lists the locales that may.
+  [Missing messages](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#missing-messages).
 
 ### Changed
 
