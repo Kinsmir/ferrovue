@@ -25,21 +25,23 @@
 //! 15. [`streaming`]: holes, for sending a page in the order its parts are ready.
 //! 16. [`web_frameworks`]: responding with a component or a streamed page from axum,
 //!     actix-web or Laravel Rust.
-//! 17. [`numbers`]: JavaScript's number semantics in Rust.
-//! 18. [`strings`]: JavaScript's strings in Rust: UTF-16 indices, halves of pairs, ordering,
+//! 17. [`inertia`]: whole-page navigation with Inertia's protocol, the first visit rendered on
+//!     the server and every later one sent as JSON, with `@inertiajs/vue3` as the client.
+//! 18. [`numbers`]: JavaScript's number semantics in Rust.
+//! 19. [`strings`]: JavaScript's strings in Rust: UTF-16 indices, halves of pairs, ordering,
 //!     conversions to and from numbers.
-//! 19. [`dates_and_prices`]: dates from ISO strings and numbers, read in UTC, and prices and
+//! 20. [`dates_and_prices`]: dates from ISO strings and numbers, read in UTC, and prices and
 //!     formatted dates written in Rust or translated, since `Intl` differs between browsers.
-//! 20. [`escaping`]: what is escaped, where, and the one way to write raw HTML.
-//! 21. [`security`]: the threat model: every place data from readers is written, the guarantee
+//! 21. [`escaping`]: what is escaped, where, and the one way to write raw HTML.
+//! 22. [`security`]: the threat model: every place data from readers is written, the guarantee
 //!     there, and what is inherited from Vue.
-//! 22. [`testing`]: holding your own components to Vue, with fixtures and two calls.
-//! 23. [`errors_and_limits`]: what the compiler refuses, what a render refuses as it runs, and
+//! 23. [`testing`]: holding your own components to Vue, with fixtures and two calls.
+//! 24. [`errors_and_limits`]: what the compiler refuses, what a render refuses as it runs, and
 //!     what can still go wrong at run time.
-//! 24. [`error_codes`]: every error code the compiler raises.
+//! 25. [`error_codes`]: every error code the compiler raises.
 #![cfg_attr(
     feature = "dioxus",
-    doc = "25. [`dioxus`]: islands in a page that Dioxus renders, with the `dioxus` feature."
+    doc = "26. [`dioxus`]: islands in a page that Dioxus renders, with the `dioxus` feature."
 )]
 //!
 //! Moving an existing app, and what is supported:
@@ -112,6 +114,8 @@ pub mod streaming {}
 
 #[doc = include_str!("../docs/guide/web_frameworks.md")]
 pub mod web_frameworks {}
+#[doc = include_str!("../docs/guide/inertia.md")]
+pub mod inertia {}
 
 #[doc = include_str!("../docs/guide/numbers.md")]
 pub mod numbers {}
