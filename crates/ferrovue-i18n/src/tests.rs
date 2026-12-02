@@ -359,3 +359,87 @@ fn te_in_checks_one_locale_with_no_fallback() {
     assert!(!i18n.te_in("a", "fr"));
     assert!(!i18n.te_in("", "en"));
 }
+
+fn cases(locale: &str, cases: usize, numbers: &[f64]) -> Vec<usize> {
+    let rule = plural::rule_of(locale).expect("a CLDR language");
+    numbers.iter().map(|&n| rule.index(n, cases)).collect()
+}
+
+#[test]
+fn cldr_cases_are_the_categories_integers_take_with_an_optional_first_case_for_zero() {
+    assert_eq!(
+        cases("ru", 3, &[1.0, 2.0, 5.0, 21.0, 0.0, 1.5]),
+        [0, 1, 2, 0, 2, 2]
+    );
+    assert_eq!(cases("ru", 4, &[0.0, 1.0, 2.0, 5.0]), [0, 1, 2, 3]);
+    assert_eq!(cases("ru", 2, &[1.0, 2.0, 5.0]), [0, 1, 1]);
+    assert_eq!(
+        cases(
+            "en",
+            2,
+            &[1.0, -1.0, 0.0, 2.0, 1.5, f64::NAN, f64::INFINITY]
+        ),
+        [0, 0, 1, 1, 1, 1, 1]
+    );
+    assert_eq!(
+        cases("ar", 6, &[0.0, 1.0, 2.0, 3.0, 11.0, 100.0]),
+        [0, 1, 2, 3, 4, 5]
+    );
+    assert_eq!(cases("fr", 3, &[0.0, 1.0, 2.0, 1e6]), [0, 0, 2, 1]);
+    assert_eq!(cases("ja", 2, &[0.0, 1.0, 7.0]), [0, 1, 1]);
+    assert_eq!(cases("cs", 3, &[1.0, 3.0, 5.0, 1.5]), [0, 1, 2, 2]);
+    assert_eq!(
+        cases("lt", 3, &[1.0, 21.0, 2.0, 10.0, 0.5]),
+        [0, 0, 1, 2, 2]
+    );
+    assert_eq!(cases("en", 2, &[1e21, 1e-7]), [1, 1]);
+    assert_eq!(
+        cases("sl", 4, &[1.0, 101.0, 2.0, 3.0, 5.0, 0.2]),
+        [0, 0, 1, 2, 3, 2]
+    );
+}
+
+#[test]
+fn a_cldr_rule_is_found_by_the_tag_in_any_case_then_by_its_language() {
+    let same =
+        |a: &str, b: &str| std::ptr::eq(plural::rule_of(a).unwrap(), plural::rule_of(b).unwrap());
+    assert!(same("pt-PT", "pt_pt"));
+    assert!(!same("pt-PT", "pt"));
+    assert!(same("pt_BR", "pt"));
+    assert!(same(" ZH-Hant-TW ", "zh"));
+    assert!(plural::rule_of("x-klingon").is_none());
+    assert!(plural::rule_of("").is_none());
+}
+
+#[test]
+fn cldr_rules_follow_the_locale_a_message_was_found_in_and_keep_it_through_links() {
+    static LOCALES: &[Locale] = &[
+        Locale::new(
+            "en",
+            &[(
+                "n",
+                Message::new(&[&[Part::Text("en one")], &[Part::Text("en other")]]),
+            )],
+        ),
+        Locale::new(
+            "fr",
+            &[(
+                "link",
+                Message::new(&[&[Part::Linked {
+                    key: "n",
+                    modifier: None,
+                }]]),
+            )],
+        ),
+        Locale::new("x-klingon", &[]),
+    ];
+    let fr = I18n::new(LOCALES, "fr", &["en"]).with_plural_rules(PluralRules::Cldr);
+    assert_eq!(fr.t("n", &Args::new().with_plural(0)), "en other");
+    assert_eq!(fr.t("link", &Args::new().with_plural(0)), "en one");
+    let unknown = I18n::new(LOCALES, "x-klingon", &["en"]).with_plural_rules(PluralRules::Cldr);
+    assert_eq!(unknown.t("n", &Args::new().with_plural(0)), "en other");
+    let vue = I18n::new(LOCALES, "fr", &["en"])
+        .with_plural_rules(PluralRules::Cldr)
+        .with_plural_rules(PluralRules::VueI18n);
+    assert_eq!(vue.t("link", &Args::new().with_plural(0)), "en other");
+}

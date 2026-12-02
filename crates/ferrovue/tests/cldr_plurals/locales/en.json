@@ -1,0 +1,8 @@
+{
+  "apples": "{count} apple | {count} apples",
+  "files": "no files | one file | {n} files",
+  "link": "see @:apples",
+  "only": "always {count}",
+  "seen": "seen once | seen {count} times",
+  "seeing": "@:seen"
+}

@@ -25,6 +25,7 @@ export interface I18nSetup {
   locale: string;
   fallback: string[];
   rust: { keys: string[] | null } | null;
+  cldr: boolean;
 }
 
 interface I18nRun {
@@ -70,7 +71,7 @@ function readLocales(root: string, config: NonNullable<Config["i18n"]>): I18nSet
   warnMissing(config.messages, locales, new Set(config.partialLocales ?? []));
   const fallback = config.fallbackLocale === undefined ? [] : Array.isArray(config.fallbackLocale) ? config.fallbackLocale : [config.fallbackLocale];
   const rust = config.rust === undefined ? null : { keys: config.rust.keys ?? null };
-  return { dir: config.messages, locales, locale: config.locale ?? "en", fallback, rust };
+  return { dir: config.messages, locales, locale: config.locale ?? "en", fallback, rust, cldr: config.pluralRules === "cldr" };
 }
 
 const LISTED = 10;
@@ -153,9 +154,9 @@ pub static LOCALES: &[Locale] = &[
 ${tablesSource(setup, () => true)}
 ];
 
-/// The messages in \`locale\`, with the configured fallbacks: build one per request.
+/// The messages in \`locale\`, with the configured fallbacks${setup.cldr ? " and CLDR's plural rules" : ""}: build one per request.
 pub fn i18n(locale: &str) -> ferrovue::i18n::I18n {
-    ferrovue::i18n::I18n::new(LOCALES, locale, FALLBACK)
+    ferrovue::i18n::I18n::new(LOCALES, locale, FALLBACK)${setup.cldr ? ".with_plural_rules(ferrovue::i18n::PluralRules::Cldr)" : ""}
 }
 `;
 }
@@ -244,10 +245,10 @@ pub const FALLBACK: &[&str] = super::i18n::FALLBACK;
 
 ${tables}
 
-/// The messages in \`locale\`, with the configured fallbacks: build one per request or recipient.
+/// The messages in \`locale\`, with the configured fallbacks${setup.cldr ? " and CLDR's plural rules" : ""}: build one per request or recipient.
 #[must_use]
 pub fn i18n(locale: &str) -> I18n {
-    I18n::new(LOCALES, locale, FALLBACK)
+    I18n::new(LOCALES, locale, FALLBACK)${setup.cldr ? ".with_plural_rules(ferrovue::i18n::PluralRules::Cldr)" : ""}
 }
 
 /// The key of a message Rust code translates, checked when the crate compiles.

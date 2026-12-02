@@ -1,0 +1,4 @@
+{
+  "apples": "{count} jabłko | {count} jabłka | {count} jabłek",
+  "files": "{n} plik | {n} pliki"
+}
