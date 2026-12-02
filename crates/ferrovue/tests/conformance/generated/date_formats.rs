@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DateFormats";
 
 /// The props `DateFormats.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(with = "fv::date::date_prop")]
     pub posted: ferrovue::date::JsDate,

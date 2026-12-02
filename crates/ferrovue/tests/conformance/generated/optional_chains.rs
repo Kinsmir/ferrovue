@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "OptionalChains";
 
 /// `Profile` in `OptionalChains.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Profile<'a> {
     pub bio: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -31,8 +30,7 @@ impl<'a> Profile<'a> {
 }
 
 /// `User` in `OptionalChains.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct User<'a> {
     pub name: Cow<'a, str>,
     pub nick: Option<Cow<'a, str>>,
@@ -61,8 +59,7 @@ impl<'a> User<'a> {
 }
 
 /// The props `OptionalChains.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub user: Option<User<'a>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -13,6 +13,12 @@ ferrovue::__compat!(11);
 
 pub mod hello;
 
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("Hello", "components/Hello.vue", Some(|out, json| ferrovue::registry::render_json(out, json, hello::try_render))),
+];
+
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]
 pub fn render_json(component: &str, json: &str) -> Result<String, String> {

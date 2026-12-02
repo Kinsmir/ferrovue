@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Tab";
 
 /// The props `Tab.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub name: Cow<'a, str>,
     pub title: Cow<'a, str>,

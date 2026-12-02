@@ -17,6 +17,15 @@ pub mod plain;
 pub mod strong;
 pub mod types;
 
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("Lookups", "components/Lookups.vue", Some(|out, json| ferrovue::registry::render_json(out, json, lookups::try_render))),
+    ferrovue::registry::Component::new("Picked", "components/Picked.vue", Some(|out, json| ferrovue::registry::render_json(out, json, picked::try_render))),
+    ferrovue::registry::Component::new("Plain", "components/Plain.vue", Some(|out, json| ferrovue::registry::render_json(out, json, plain::try_render))),
+    ferrovue::registry::Component::new("Strong", "components/Strong.vue", Some(|out, json| ferrovue::registry::render_json(out, json, strong::try_render))),
+];
+
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]
 pub fn render_json(component: &str, json: &str) -> Result<String, String> {

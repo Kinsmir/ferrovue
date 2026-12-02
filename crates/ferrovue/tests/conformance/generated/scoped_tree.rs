@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "ScopedTree";
 
 /// The props `ScopedTree.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub label: Cow<'a, str>,
     pub children: Vec<Props<'a>>,

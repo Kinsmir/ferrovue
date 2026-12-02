@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "JoinedAttrs";
 
 /// The props `JoinedAttrs.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub words: Vec<Cow<'a, str>>,
     pub nums: Vec<i64>,

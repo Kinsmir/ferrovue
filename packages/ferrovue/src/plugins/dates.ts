@@ -13,7 +13,7 @@ declare module "../model.ts" {
 
 const GUIDE = "see the `dates_and_prices` guide";
 
-const PORTABLE = /^([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{3})?)?(Z|[+-](\d{2}):(\d{2}))?)?$/;
+const PORTABLE = /^([+-]\d{6}|\d{4})(?:-(\d{2})(?:-(\d{2}))?)?(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{3}))?)?(Z|[+-](\d{2}):(\d{2}))?)?$/;
 
 function daysInMonth(year: number, month: number): number {
   if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
@@ -25,18 +25,26 @@ function daysInMonth(year: number, month: number): number {
  * fields within their ranges. `undefined` for any other string, which an engine may read by rules of
  * its own, or in the time zone of the machine running it, and for a date and time whose fields lie
  * beyond ±8.64 × 10¹⁵ ms read as UTC while its offset brings it within, which Safari reads as an
- * invalid date and the other engines as a valid one. */
+ * invalid date and the other engines as a valid one. Computed without the engine's own `Date`, so
+ * every engine running the compiler folds it alike. */
 export function portableTime(s: string): number | undefined {
   const m = PORTABLE.exec(s);
-  if (!m || m[1] === "-000000" || (m[4] !== undefined && m[7] === undefined)) return undefined;
-  const [year, month, day, hours, minutes, seconds, , zoneHours, zoneMinutes] = m.slice(1).map((x) => (x === undefined ? undefined : Number(x)));
+  if (!m || m[1] === "-000000" || (m[4] !== undefined && m[8] === undefined)) return undefined;
+  const [year, month, day, hours, minutes, seconds, ms, , zoneHours, zoneMinutes] = m.slice(1).map((x) => (x === undefined ? undefined : Number(x)));
   const within = (x: number | undefined, low: number, high: number) => x === undefined || (x >= low && x <= high);
   const fields = [within(month, 1, 12), within(day, 1, daysInMonth(year!, month ?? 1)), within(hours, 0, 23), within(minutes, 0, 59), within(seconds, 0, 59), within(zoneHours, 0, 23), within(zoneMinutes, 0, 59)];
   if (!fields.every(Boolean)) return undefined;
-  const t = Date.parse(s);
-  const zone = m[7];
-  if (zone !== undefined && zone !== "Z" && Number.isNaN(Date.parse(s.slice(0, -zone.length) + "Z")) && !Number.isNaN(t)) return undefined;
+  const read = v8Day(year!, (month ?? 1) - 1, day ?? 1) * 86_400_000 + (hours ?? 0) * 3_600_000 + (minutes ?? 0) * 60_000 + (seconds ?? 0) * 1000 + (ms ?? 0);
+  const zone = m[8];
+  const offset = zone === undefined || zone === "Z" ? 0 : (zone.startsWith("-") ? -1 : 1) * (zoneHours! * 60 + zoneMinutes!) * 60_000;
+  const t = clipped(read - offset);
+  if (offset !== 0 && Number.isNaN(clipped(read)) && !Number.isNaN(t)) return undefined;
   return t;
+}
+
+/** ECMAScript's TimeClip: `NaN` beyond ±8.64 × 10¹⁵ ms, the integer part within, `-0` read as `0`. */
+function clipped(t: number): number {
+  return Math.abs(t) <= 8.64e15 ? Math.trunc(t) + 0 : NaN;
 }
 
 const COMMON_DAYS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
@@ -50,27 +58,29 @@ function v8Day(year: number, month: number, date: number): number {
   return before(y) - before(1970) + COMMON_DAYS[m]! + (leap && m >= 2 ? 1 : 0) - 1 + Math.trunc(date);
 }
 
-/** Whether `Date.UTC(...parts)` gives what every JavaScript engine gives. V8 reads a year beyond
+/** What `Date.UTC(...parts)` gives in every JavaScript engine, computed without the engine's own
+ * `Date`, so every engine running the compiler folds it alike; `undefined` where engines differ. V8 reads a year beyond
  * ±1,000,000, a month beyond ±10,000,000, and a year before −399,999 once the month is carried into
  * it by rules of its own, which Firefox and Safari do not share, so those are portable only where
  * the date is invalid in every engine; and a part worth more than 2⁵³ ms that the others bring back
  * within the range of dates is rounded by Node otherwise than by the browsers. */
-export function portableUtc(parts: readonly number[]): boolean {
+export function utcTime(parts: readonly number[]): number | undefined {
   const [year = NaN, month = 0, date = 1, hours = 0, minutes = 0, seconds = 0, ms = 0] = parts;
-  if (![year, month, date, hours, minutes, seconds, ms].every(Number.isFinite)) return true;
+  if (![year, month, date, hours, minutes, seconds, ms].every(Number.isFinite)) return NaN;
   const int = Math.trunc;
   const terms = [int(hours) * 3_600_000, int(minutes) * 60_000, int(seconds) * 1000];
   const time = terms[0]! + terms[1]! + terms[2]! + int(ms);
-  if (!Number.isFinite(time)) return true;
+  if (!Number.isFinite(time)) return NaN;
   const y = int(year) >= 0 && int(year) <= 99 ? 1900 + int(year) : year;
   const carried = int(y) + Math.floor(int(month) / 12);
   if (!(Math.abs(y) <= 1e6 && Math.abs(month) <= 1e7 && carried >= -399_999)) {
-    return Math.abs(carried) >= 399_999 && Math.abs(int(date)) <= 1e7 && Math.abs(time) <= 1e15;
+    return Math.abs(carried) >= 399_999 && Math.abs(int(date)) <= 1e7 && Math.abs(time) <= 1e15 ? NaN : undefined;
   }
   const days = v8Day(y, month, date) * 86_400_000;
   const t = days + time;
   const largest = Math.max(Math.abs(days), ...terms.map(Math.abs));
-  return !(Number.isFinite(t) && largest > 2 ** 53 && Math.abs(t) <= 8.64e15 + largest * 2 ** -50);
+  if (Number.isFinite(t) && largest > 2 ** 53 && Math.abs(t) <= 8.64e15 + largest * 2 ** -50) return undefined;
+  return clipped(t);
 }
 
 const UTC_DEFAULTS = ["0.0f64", "1.0f64", "0.0f64", "0.0f64", "0.0f64", "0.0f64"];
@@ -85,10 +95,11 @@ function fromParts(s: Scope, n: N): Val {
   });
   if (vals.every((v) => v.num !== undefined)) {
     const parts = vals.map((v) => v.num!);
-    if (!portableUtc(parts)) {
+    const folded = utcTime(parts);
+    if (folded === undefined) {
       return fail(s.comp, "FV1808", `\`Date.UTC(${parts.join(", ")})\` is a date engines compute differently: V8 reads a year beyond ±1,000,000, a month beyond ±10,000,000 and a year before −399,999 by rules of its own, and Node rounds a part beyond 2⁵³ ms otherwise than the browsers (${GUIDE})`, n);
     }
-    return numberVal(Date.UTC(...(parts as [number])), false);
+    return numberVal(folded, false);
   }
   const code = [...vals.map((v) => bare(asF64(v))), ...UTC_DEFAULTS.slice(vals.length - 1)].join(", ");
   return { code: kept(`fv::date::try_date_utc(${code})`, refusalAt(s.comp, n)), ty: FLOAT };

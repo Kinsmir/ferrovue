@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "UnionReturned";
 
 /// The props `UnionReturned.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub mood: super::types::Mood,
     pub mark: super::types::Mark,

@@ -69,8 +69,7 @@ impl ferrovue::props::Union for UnionObjectsState {
 }
 
 /// The props `UnionObjects.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub label: Cow<'a, str>,
     #[serde(with = "fv::props::union_prop")]

@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "PlacedHtml";
 
 /// The props `PlacedHtml.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     pub cell: crate::Sanitised,
     pub label: crate::Sanitised,

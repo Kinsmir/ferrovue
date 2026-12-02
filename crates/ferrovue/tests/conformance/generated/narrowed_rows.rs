@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "NarrowedRows";
 
 /// `Shelf` in `NarrowedRows.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Shelf<'a> {
     pub tags: Vec<Cow<'a, str>>,
 }
@@ -23,8 +22,7 @@ impl<'a> Shelf<'a> {
 }
 
 /// The props `NarrowedRows.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub shelves: Vec<Shelf<'a>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

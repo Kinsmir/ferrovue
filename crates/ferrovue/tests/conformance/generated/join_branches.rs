@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "JoinBranches";
 
 /// The props `JoinBranches.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub shape: Cow<'a, str>,
     pub head: Cow<'a, str>,

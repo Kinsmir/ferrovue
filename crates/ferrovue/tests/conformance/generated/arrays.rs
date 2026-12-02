@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Arrays";
 
 /// `Item` in `Arrays.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Item<'a> {
     pub id: i64,
     pub label: Cow<'a, str>,
@@ -34,8 +33,7 @@ impl<'a> Item<'a> {
 }
 
 /// The props `Arrays.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub items: Vec<Item<'a>>,
     pub words: Vec<Cow<'a, str>>,

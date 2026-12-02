@@ -16,6 +16,15 @@ pub mod forest;
 pub mod leaderboard;
 pub mod post;
 
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("Feed", "components/Feed.vue", Some(|out, json| ferrovue::registry::render_json(out, json, feed::try_render))),
+    ferrovue::registry::Component::new("Forest", "components/Forest.vue", Some(|out, json| ferrovue::registry::render_json(out, json, forest::try_render))),
+    ferrovue::registry::Component::new("Leaderboard", "components/Leaderboard.vue", Some(|out, json| ferrovue::registry::render_json(out, json, leaderboard::try_render))),
+    ferrovue::registry::Component::new("Post", "components/Post.vue", Some(|out, json| ferrovue::registry::render_json(out, json, post::try_render))),
+];
+
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]
 pub fn render_json(component: &str, json: &str) -> Result<String, String> {

@@ -69,8 +69,7 @@ impl ferrovue::props::Union for LoopEdgesMode {
 }
 
 /// The props `LoopEdges.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub tags: Vec<Cow<'a, str>>,
     pub counts: ferrovue::props::Record<'a, i64>,

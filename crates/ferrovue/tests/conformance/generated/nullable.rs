@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Nullable";
 
 /// The props `Nullable.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub label: Option<Cow<'a, str>>,
     pub count: Option<i64>,

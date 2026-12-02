@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Meter";
 
 /// The props `Meter.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     pub value: f64,
     pub max: f64,

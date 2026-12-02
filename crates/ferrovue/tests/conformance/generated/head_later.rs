@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "HeadLater";
 
 /// The props `HeadLater.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub site: Cow<'a, str>,
     pub names: Vec<Cow<'a, str>>,

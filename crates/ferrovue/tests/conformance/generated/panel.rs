@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Panel";
 
 /// The props `Panel.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub title: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "UriParts";
 
 /// The props `UriParts.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub q: Cow<'a, str>,
     pub path: Cow<'a, str>,

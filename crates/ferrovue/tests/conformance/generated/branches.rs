@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Branches";
 
 /// `Author` in `Branches.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Author<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -31,8 +30,7 @@ impl<'a> Author<'a> {
 }
 
 /// The props `Branches.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub kind: Cow<'a, str>,
     pub count: i64,

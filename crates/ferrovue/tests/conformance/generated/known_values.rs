@@ -121,8 +121,7 @@ impl ferrovue::props::Union for Mark {
 }
 
 /// `Part` in `KnownValues.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Part<'a> {
     pub label: Cow<'a, str>,
     pub tags: Vec<Cow<'a, str>>,
@@ -136,8 +135,7 @@ impl<'a> Part<'a> {
 }
 
 /// The props `KnownValues.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub kind: Kind,
     pub mark: Mark,

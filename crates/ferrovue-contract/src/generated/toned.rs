@@ -21,8 +21,7 @@ fn tone_gives_each_member_its_literal() {
 }
 
 /// The props `Toned.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     #[serde(with = "fv::props::union_prop")]
     pub tone: crate::domain::Tone,

@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "UnionPlacing";
 
 /// `Place` in `UnionPlacing.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Place {
     pub align: super::types::Align,
     pub shade: super::types::Shade,
@@ -22,8 +21,7 @@ impl Place {
 }
 
 /// `Slot` in `UnionPlacing.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Slot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<Place>,
@@ -44,8 +42,7 @@ impl Slot {
 }
 
 /// The props `UnionPlacing.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<Place>,

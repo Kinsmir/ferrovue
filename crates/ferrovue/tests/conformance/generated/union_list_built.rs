@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "UnionListBuilt";
 
 /// `Swatch` in `UnionListBuilt.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Swatch<'a> {
     pub name: Cow<'a, str>,
     pub hue: super::types::Hue,
@@ -24,8 +23,7 @@ impl<'a> Swatch<'a> {
 }
 
 /// The props `UnionListBuilt.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub swatches: Vec<Swatch<'a>>,
     pub hues: Vec<super::types::Hue>,

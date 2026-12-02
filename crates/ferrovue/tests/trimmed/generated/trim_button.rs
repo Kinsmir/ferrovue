@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "TrimButton";
 
 /// The props `TrimButton.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub kind: Cow<'a, str>,
 }

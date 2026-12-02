@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "CssVarsRoot";
 
 /// The props `CssVarsRoot.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub tint: Cow<'a, str>,
     pub shade: Cow<'a, str>,

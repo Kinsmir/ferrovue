@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "TupleBadge";
 
 /// `TupleBadgePair` in `TupleBadge.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleBadgePair<'a>(pub Cow<'a, str>, pub i64);
 
 impl<'a> TupleBadgePair<'a> {
@@ -21,8 +20,7 @@ impl<'a> TupleBadgePair<'a> {
 }
 
 /// `TupleBadgeRest` in `TupleBadge.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleBadgeRest<'a>(pub Cow<'a, str>, pub i64);
 
 impl<'a> TupleBadgeRest<'a> {
@@ -33,8 +31,7 @@ impl<'a> TupleBadgeRest<'a> {
 }
 
 /// The props `TupleBadge.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub pair: TupleBadgePair<'a>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

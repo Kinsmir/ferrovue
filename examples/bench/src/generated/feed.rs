@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Feed";
 
 /// `Entry` in `Feed.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Entry<'a> {
     pub id: i64,
     pub title: Cow<'a, str>,
@@ -27,8 +26,7 @@ impl<'a> Entry<'a> {
 }
 
 /// The props `Feed.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub entries: Vec<Entry<'a>>,
 }

@@ -69,8 +69,7 @@ impl ferrovue::props::Union for OnPropsKidOnTone {
 }
 
 /// The props `OnPropsKid.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on1: Option<i64>,

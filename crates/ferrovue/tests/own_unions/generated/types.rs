@@ -128,8 +128,7 @@ fn shade_gives_each_member_its_literal() {
 }
 
 /// `Step` in `types/unions.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Step<'a> {
     pub label: Cow<'a, str>,
     pub state: StepState,

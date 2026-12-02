@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "RankLine";
 
 /// The props `RankLine.vue` declares.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub best: Option<i64>,

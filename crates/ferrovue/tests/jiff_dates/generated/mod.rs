@@ -16,6 +16,15 @@ pub mod date_post;
 pub mod date_rows;
 pub mod date_stamp;
 
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("DateDays", "components/DateDays.vue", Some(|out, json| ferrovue::registry::render_json(out, json, date_days::try_render))),
+    ferrovue::registry::Component::new("DatePost", "components/DatePost.vue", Some(|out, json| ferrovue::registry::render_json(out, json, date_post::try_render))),
+    ferrovue::registry::Component::new("DateRows", "components/DateRows.vue", Some(|out, json| ferrovue::registry::render_json(out, json, date_rows::try_render))),
+    ferrovue::registry::Component::new("DateStamp", "components/DateStamp.vue", Some(|out, json| ferrovue::registry::render_json(out, json, date_stamp::try_render))),
+];
+
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]
 pub fn render_json(component: &str, json: &str) -> Result<String, String> {

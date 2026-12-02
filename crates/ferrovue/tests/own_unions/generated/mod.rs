@@ -21,6 +21,19 @@ pub mod union_step;
 pub mod union_types;
 pub mod types;
 
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("UnionChild", "components/UnionChild.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_child::try_render))),
+    ferrovue::registry::Component::new("UnionEnums", "components/UnionEnums.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_enums::try_render))),
+    ferrovue::registry::Component::new("UnionList", "components/UnionList.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_list::try_render))),
+    ferrovue::registry::Component::new("UnionListItem", "components/UnionListItem.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_list_item::try_render))),
+    ferrovue::registry::Component::new("UnionObjects", "components/UnionObjects.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_objects::try_render))),
+    ferrovue::registry::Component::new("UnionShade", "components/UnionShade.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_shade::try_render))),
+    ferrovue::registry::Component::new("UnionStep", "components/UnionStep.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_step::try_render))),
+    ferrovue::registry::Component::new("UnionTypes", "components/UnionTypes.vue", Some(|out, json| ferrovue::registry::render_json(out, json, union_types::try_render))),
+];
+
 /// Render one component from its props as JSON, for the conformance suite.
 #[cfg(test)]
 pub fn render_json(component: &str, json: &str) -> Result<String, String> {

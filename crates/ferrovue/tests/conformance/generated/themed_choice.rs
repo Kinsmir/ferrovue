@@ -121,8 +121,7 @@ impl ferrovue::props::Union for ThemedChoiceTag {
 }
 
 /// The props `ThemedChoice.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub kind: ThemedChoiceKind,
     pub tag: ThemedChoiceTag,

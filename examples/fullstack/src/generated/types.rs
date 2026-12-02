@@ -9,8 +9,7 @@ use std::borrow::Cow;
 use ferrovue as fv;
 
 /// `Book` in `client/components/types.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Book<'a> {
     pub id: Cow<'a, str>,
     pub title: Cow<'a, str>,
@@ -26,8 +25,7 @@ impl<'a> Book<'a> {
 }
 
 /// `Review` in `client/components/types.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Review<'a> {
     pub reader: Cow<'a, str>,
     pub stars: i64,
@@ -50,8 +48,7 @@ impl<'a> Review<'a> {
 }
 
 /// `Stock` in `client/components/types.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Stock<'a> {
     pub copies: i64,
     pub warehouse: Cow<'a, str>,
@@ -73,8 +70,7 @@ impl<'a> Stock<'a> {
 }
 
 /// `Warehouse` in `client/components/types.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Warehouse<'a> {
     pub city: Cow<'a, str>,
     pub days: i64,

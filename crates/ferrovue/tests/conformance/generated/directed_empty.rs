@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DirectedEmpty";
 
 /// The props `DirectedEmpty.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub id: Cow<'a, str>,
     pub label: Cow<'a, str>,

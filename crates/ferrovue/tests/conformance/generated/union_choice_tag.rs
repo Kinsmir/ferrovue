@@ -73,8 +73,7 @@ impl ferrovue::props::Union for UnionChoiceTagChoice {
 }
 
 /// The props `UnionChoiceTag.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub choice: UnionChoiceTagChoice,
     pub label: Cow<'a, str>,

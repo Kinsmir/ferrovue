@@ -65,8 +65,7 @@ impl ferrovue::props::Union for TagContentTag {
 }
 
 /// The props `TagContent.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub tag: TagContentTag,
     pub items: Vec<Cow<'a, str>>,

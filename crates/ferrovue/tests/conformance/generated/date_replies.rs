@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DateReplies";
 
 /// The props `DateReplies.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub replies: Vec<super::types::Reply<'a>>,
     pub depth: i64,

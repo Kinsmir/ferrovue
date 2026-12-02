@@ -69,8 +69,7 @@ impl ferrovue::props::Union for OnPropsTone {
 }
 
 /// The props `OnProps.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub n: i64,
     pub text: Cow<'a, str>,

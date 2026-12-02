@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "ImportedPropsMixed";
 
 /// `Extra` in `ImportedPropsMixed.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Extra {
     pub mood: super::types::Mood,
 }
@@ -23,8 +22,7 @@ impl Extra {
 }
 
 /// The props `ImportedPropsMixed.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub mood: super::types::Mood,
     pub label: Cow<'a, str>,

@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "FilledComputed";
 
 /// `Tally` in `FilledComputed.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Tally<'a> {
     pub n: i64,
     pub tags: Vec<Cow<'a, str>>,
@@ -24,8 +23,7 @@ impl<'a> Tally<'a> {
 }
 
 /// The props `FilledComputed.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub a: Option<Cow<'a, str>>,

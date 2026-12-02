@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "DollarNames";
 
 /// `Meta` in `DollarNames.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Meta<'a> {
     #[serde(rename = "$tag")]
     pub tag_2: Cow<'a, str>,
@@ -27,8 +26,7 @@ impl<'a> Meta<'a> {
 }
 
 /// `Entry` in `DollarNames.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Entry<'a> {
     #[serde(rename = "$meta")]
     pub meta: Meta<'a>,
@@ -43,8 +41,7 @@ impl<'a> Entry<'a> {
 }
 
 /// The props `DollarNames.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub title: Cow<'a, str>,
     #[serde(rename = "price$")]

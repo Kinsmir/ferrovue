@@ -29,6 +29,8 @@ pub mod loaders;
 pub mod page;
 /// The types of props beside the scalars: dictionaries and unions of string literals.
 pub mod props;
+/// Components found by name: the table each generated `mod.rs` holds, and a registry over several.
+pub mod registry;
 /// What a render takes beside its props and what it refuses: slots, and the refusals of a render
 /// Vue would fail.
 pub mod render;

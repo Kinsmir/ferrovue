@@ -201,8 +201,7 @@ impl ferrovue::props::Union for UnionFoldedRefNone {
 }
 
 /// The props `UnionFoldedRef.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub label: Cow<'a, str>,
 }

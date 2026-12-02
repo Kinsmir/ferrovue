@@ -189,8 +189,7 @@ impl ferrovue::props::Union for UnionChildFixed {
 }
 
 /// The props `UnionChild.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub align: super::types::Align,
     pub text: Cow<'a, str>,

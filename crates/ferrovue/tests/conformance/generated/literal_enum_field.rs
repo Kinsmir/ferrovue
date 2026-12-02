@@ -177,8 +177,7 @@ impl ferrovue::props::Union for RowMood {
 }
 
 /// `Row` in `LiteralEnumField.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Row<'a> {
     pub text: Cow<'a, str>,
     pub kind: RowKind,
@@ -200,8 +199,7 @@ impl<'a> Row<'a> {
 }
 
 /// The props `LiteralEnumField.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub text: Cow<'a, str>,
     pub loud: bool,

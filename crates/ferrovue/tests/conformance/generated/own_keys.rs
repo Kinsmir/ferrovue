@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "OwnKeys";
 
 /// The props `OwnKeys.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub role: Cow<'a, str>,
     pub size: Cow<'a, str>,

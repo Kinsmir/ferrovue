@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "CssVarsShow";
 
 /// The props `CssVarsShow.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub tone: Cow<'a, str>,
     pub on: bool,

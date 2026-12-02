@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Leaderboard";
 
 /// `Player` in `Leaderboard.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Player<'a> {
     pub id: i64,
     pub name: Cow<'a, str>,
@@ -27,8 +26,7 @@ impl<'a> Player<'a> {
 }
 
 /// The props `Leaderboard.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub players: Vec<Player<'a>>,
     pub query: Cow<'a, str>,

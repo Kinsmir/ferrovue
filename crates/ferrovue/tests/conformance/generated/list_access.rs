@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "ListAccess";
 
 /// `Row` in `ListAccess.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Row<'a> {
     pub name: Cow<'a, str>,
     pub n: i64,
@@ -32,8 +31,7 @@ impl<'a> Row<'a> {
 }
 
 /// The props `ListAccess.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub words: Vec<Cow<'a, str>>,
     pub nums: Vec<i64>,

@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "FallbackBlock";
 
 /// The props `FallbackBlock.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub s: Cow<'a, str>,
     pub on: Option<Cow<'a, str>>,

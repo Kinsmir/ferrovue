@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "TupleTypes";
 
 /// `TupleTypesScore` in `TupleTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleTypesScore<'a>(pub Cow<'a, str>, pub i64);
 
 impl<'a> TupleTypesScore<'a> {
@@ -21,8 +20,7 @@ impl<'a> TupleTypesScore<'a> {
 }
 
 /// `TupleTypesScores` in `TupleTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleTypesScores<'a>(pub Cow<'a, str>, pub i64);
 
 impl<'a> TupleTypesScores<'a> {
@@ -33,8 +31,7 @@ impl<'a> TupleTypesScores<'a> {
 }
 
 /// `TupleTypesWhen` in `TupleTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleTypesWhen<'a>(#[serde(with = "fv::date::date_prop")] pub ferrovue::date::JsDate, pub Cow<'a, str>);
 
 impl<'a> TupleTypesWhen<'a> {
@@ -45,8 +42,7 @@ impl<'a> TupleTypesWhen<'a> {
 }
 
 /// `TupleTypesNested` in `TupleTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleTypesNested<'a>(pub TupleTypesNested0<'a>, pub bool);
 
 impl<'a> TupleTypesNested<'a> {
@@ -57,8 +53,7 @@ impl<'a> TupleTypesNested<'a> {
 }
 
 /// `TupleTypesNested0` in `TupleTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleTypesNested0<'a> {
     pub name: Cow<'a, str>,
     pub tags: Vec<Cow<'a, str>>,
@@ -72,8 +67,7 @@ impl<'a> TupleTypesNested0<'a> {
 }
 
 /// `TupleTypesExtra` in `TupleTypes.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TupleTypesExtra<'a>(pub Cow<'a, str>, pub i64);
 
 impl<'a> TupleTypesExtra<'a> {
@@ -84,8 +78,7 @@ impl<'a> TupleTypesExtra<'a> {
 }
 
 /// The props `TupleTypes.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub booking: super::types::Booking<'a>,
     pub spans: Vec<super::types::Span<'a>>,

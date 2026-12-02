@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "Counter";
 
 /// The props `Counter.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props {
     pub count: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "FallBare";
 
 /// The props `FallBare.vue` declares.
-#[derive(Debug, Clone, Default, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Props {}
 
 impl Props {

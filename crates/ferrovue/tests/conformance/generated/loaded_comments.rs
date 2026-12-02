@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "LoadedComments";
 
 /// The props `LoadedComments.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub article: Cow<'a, str>,
     pub page: i64,

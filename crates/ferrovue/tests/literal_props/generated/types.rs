@@ -7,8 +7,7 @@
 use std::borrow::Cow;
 
 /// `Owner` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Owner<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -16,8 +15,7 @@ pub struct Owner<'a> {
 }
 
 /// `Tag` in `types/models.ts`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Tag<'a> {
     pub label: Cow<'a, str>,
     pub hint: Option<Cow<'a, str>>,

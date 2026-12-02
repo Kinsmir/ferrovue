@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "TypeofTests";
 
 /// `Owner` in `TypeofTests.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Owner<'a> {
     pub name: Cow<'a, str>,
 }
@@ -23,8 +22,7 @@ impl<'a> Owner<'a> {
 }
 
 /// The props `TypeofTests.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<Cow<'a, str>>,

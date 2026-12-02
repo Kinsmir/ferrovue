@@ -9,8 +9,7 @@ use ferrovue as fv;
 pub const NAME: &str = "LocalFunctions";
 
 /// `Member` in `LocalFunctions.vue`.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Member<'a> {
     pub name: Cow<'a, str>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -32,8 +31,7 @@ impl<'a> Member<'a> {
 }
 
 /// The props `LocalFunctions.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub members: Vec<Member<'a>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -259,8 +259,7 @@ builds:
 # pub const NAME: &str = "Post";
 #
 /// The props `Post.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub title: Cow<'a, str>,
     #[serde(with = "fv::date::date_prop")]

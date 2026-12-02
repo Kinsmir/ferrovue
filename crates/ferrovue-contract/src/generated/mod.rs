@@ -75,6 +75,36 @@ impl Fixture {
     }
 }
 
+
+/// Every component, sorted by name, for [`ferrovue::registry::Registry`].
+pub static COMPONENTS: &[ferrovue::registry::Component] = &[
+    ferrovue::registry::Component::new("Blank", "components/Blank.vue", Some(|out, json| ferrovue::registry::render_json(out, json, blank::try_render))),
+    ferrovue::registry::Component::new("BooksId", "pages/books/[id].vue", Some(|out, json| ferrovue::registry::render_json(out, json, books_id::try_render))),
+    ferrovue::registry::Component::new("CartBadge", "components/CartBadge.vue", None),
+    ferrovue::registry::Component::new("Counter", "components/Counter.vue", Some(|out, json| ferrovue::registry::render_json(out, json, counter::try_render))),
+    ferrovue::registry::Component::new("DataList", "components/DataList.vue", None),
+    ferrovue::registry::Component::new("Found", "components/Found.vue", None),
+    ferrovue::registry::Component::new("Greeting", "components/Greeting.vue", Some(|out, json| ferrovue::registry::render_json(out, json, greeting::try_render))),
+    ferrovue::registry::Component::new("HeadNote", "components/HeadNote.vue", None),
+    ferrovue::registry::Component::new("Index", "pages/index.vue", Some(|out, json| ferrovue::registry::render_json(out, json, index::try_render))),
+    ferrovue::registry::Component::new("Joined", "components/Joined.vue", Some(|out, json| ferrovue::registry::render_json(out, json, joined::try_render))),
+    ferrovue::registry::Component::new("Modal", "components/Modal.vue", None),
+    ferrovue::registry::Component::new("Picker", "components/Picker.vue", Some(|out, json| ferrovue::registry::render_json(out, json, picker::try_render))),
+    ferrovue::registry::Component::new("Posted", "components/Posted.vue", Some(|out, json| ferrovue::registry::render_json(out, json, posted::try_render))),
+    ferrovue::registry::Component::new("Rated", "components/Rated.vue", Some(|out, json| ferrovue::registry::render_json(out, json, rated::try_render))),
+    ferrovue::registry::Component::new("Scored", "components/Scored.vue", Some(|out, json| ferrovue::registry::render_json(out, json, scored::try_render))),
+    ferrovue::registry::Component::new("Shell", "components/Shell.vue", None),
+    ferrovue::registry::Component::new("Shouted", "components/Shouted.vue", Some(|out, json| ferrovue::registry::render_json(out, json, shouted::try_render))),
+    ferrovue::registry::Component::new("Sized", "components/Sized.vue", Some(|out, json| ferrovue::registry::render_json(out, json, sized::try_render))),
+    ferrovue::registry::Component::new("Stamped", "components/Stamped.vue", Some(|out, json| ferrovue::registry::render_json(out, json, stamped::try_render))),
+    ferrovue::registry::Component::new("ThemeScope", "components/ThemeScope.vue", None),
+    ferrovue::registry::Component::new("ThemedButton", "components/ThemedButton.vue", None),
+    ferrovue::registry::Component::new("Timeline", "components/Timeline.vue", Some(|out, json| ferrovue::registry::render_json(out, json, timeline::try_render))),
+    ferrovue::registry::Component::new("Toned", "components/Toned.vue", Some(|out, json| ferrovue::registry::render_json(out, json, toned::try_render))),
+    ferrovue::registry::Component::new("Translated", "components/Translated.vue", None),
+    ferrovue::registry::Component::new("Wrap", "components/Wrap.vue", None),
+];
+
 /// What was teleported, after a marker, as the conformance suite writes Vue's: `{"target":"…"}`.
 #[cfg(test)]
 fn teleports_into(out: &mut String, teleports: ferrovue::page::Teleports) {

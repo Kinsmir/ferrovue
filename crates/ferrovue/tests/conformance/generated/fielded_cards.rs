@@ -7,8 +7,7 @@ use ferrovue as fv;
 pub const NAME: &str = "FieldedCards";
 
 /// The props `FieldedCards.vue` declares.
-#[derive(Debug, Clone, serde::Serialize)]
-#[cfg_attr(test, derive(serde::Deserialize))]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub lead: super::types::Fielded<'a>,
     pub cards: Vec<super::types::Fielded<'a>>,
