@@ -46,6 +46,8 @@
 //!
 //! Moving an existing app, and what is supported:
 //!
+//! - [`build_script`]: compiling the components in the crate's `build.rs` with `ferrovue-build`,
+//!   and moving a project there from the `ferrovue` command.
 //! - [`porting`]: moving a Vue 3 server-rendered app to ferrovue, from configuration to checking
 //!   the output against Vue.
 //! - [`support`]: the versions of Vue, Node and Rust supported, which releases receive fixes,
@@ -65,6 +67,9 @@
 
 #[doc = include_str!("../docs/guide/quick_start.md")]
 pub mod quick_start {}
+
+#[doc = include_str!("../docs/guide/build_script.md")]
+pub mod build_script {}
 
 #[doc = include_str!("../docs/guide/generated_code.md")]
 pub mod generated_code {}

@@ -54,7 +54,7 @@ directory, and refuses one outside the project's root (FV1125) unless it lies in
 `sharedDirectories` lists:
 
 ```json
-{ "components": "src/components", "out": "src/generated", "sharedDirectories": ["../shared/locales"] }
+{ "components": "src/components", "sharedDirectories": ["../shared/locales"] }
 ```
 
 That is how the packages of a monorepo share locale files or components: list the shared

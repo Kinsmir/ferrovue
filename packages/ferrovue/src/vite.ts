@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite";
 import { type Alias, write, type Written } from "./compiler.ts";
-import { type Config, CONFIG_FILE, loadConfig, type WhitespaceMode } from "./config.ts";
+import { type Config, CONFIG_FILE, configFileOf, loadConfig, type WhitespaceMode } from "./config.ts";
 import { templateComments } from "./context.ts";
 import { type GenError } from "./errors.ts";
 import { formatRefusal, formatWarning, isRefusal } from "./diagnostics.ts";
@@ -308,7 +308,7 @@ export default function ferrovue(options: FerrovueOptions = {}): Plugin {
       islands = written.islands;
       return written;
     } finally {
-      inputs = inputsOf(root, configFile, config);
+      inputs = inputsOf(root, configFileOf(root, configFile), config);
     }
   };
   const pagesModule = (): string => {
@@ -382,7 +382,7 @@ export default function ferrovue(options: FerrovueOptions = {}): Plugin {
           config = loadConfig(root, configFile, ignore);
         } catch {
         }
-        inputs = inputsOf(root, configFile, config);
+        inputs = inputsOf(root, configFileOf(root, configFile), config);
       }
       server.watcher.add(watched(inputs));
       const onChange = (file: string): void => {

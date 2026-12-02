@@ -1,15 +1,13 @@
 //! A bookshop served by axum: pages rendered by Vue components compiled to Rust by ferrovue, and
 //! hydrated in the browser by a Vite build of the same components.
 
-#[rustfmt::skip]
-mod generated;
+ferrovue::include_components!();
 
-mod assets;
 mod catalogue;
 mod pages;
 mod ui;
 
-ferrovue::conformance!("fixtures", generated::render_json, at_least = 30);
+ferrovue::conformance!("fixtures", components::render_json, at_least = 30);
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,12 +18,15 @@ use axum::http::{StatusCode, Uri};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use ferrovue::vite::Assets;
 use ferrovue::web::HtmlStream;
 use tower_http::services::ServeDir;
 
-use assets::Assets;
-use generated::delivery;
+use components::delivery;
 use pages::{Page, Site};
+
+/// The client's entry module, as `vite.config.ts` names it.
+const ENTRY: &str = "client/main.ts";
 
 const REVIEW_DELAY: Duration = Duration::from_millis(800);
 
@@ -42,7 +43,7 @@ async fn main() {
         [] => serve(dist).await,
         [flag, path] if flag == "--render" => {
             let site = Site::new(
-                Assets::from_manifest(&dist).unwrap_or(Assets::None),
+                Assets::from_dist(&dist, ENTRY).unwrap_or_else(|_| Assets::none()),
                 Duration::ZERO,
             );
             let (_, html) = site.render_to_string(path).await;
@@ -56,7 +57,11 @@ async fn main() {
 }
 
 async fn serve(dist: PathBuf) {
-    let site = Arc::new(Site::new(Assets::from_env(&dist), REVIEW_DELAY));
+    let assets = Assets::from_env(&dist, ENTRY);
+    if let Some(problem) = assets.problem() {
+        eprintln!("no client build ({problem}); pages will not hydrate. Run `pnpm build` first.");
+    }
+    let site = Arc::new(Site::new(assets, REVIEW_DELAY));
     let app = Router::new()
         .nest_service("/assets", ServeDir::new(dist.join("assets")))
         .route("/books/{id}/reviews", get(reviews))
@@ -117,11 +122,13 @@ async fn delivery(Query(query): Query<DeliveryQuery>) -> Response {
     }
 }
 
-async fn stock(Path(id): Path<String>) -> Json<generated::types::Stock<'static>> {
+async fn stock(Path(id): Path<String>) -> Json<components::types::Stock<'static>> {
     Json(catalogue::stock(&id))
 }
 
-async fn warehouse(Path(code): Path<String>) -> Json<Option<generated::types::Warehouse<'static>>> {
+async fn warehouse(
+    Path(code): Path<String>,
+) -> Json<Option<components::types::Warehouse<'static>>> {
     Json(catalogue::warehouse(&code))
 }
 
@@ -143,10 +150,7 @@ mod tests {
             "Pick": "assets/Pick.js",
             "Reviews": "assets/Reviews.js"
         }"#;
-        let assets = Assets::Built {
-            script: "/assets/main.js".to_owned(),
-            chunks: ferrovue::page::Chunks::from_manifest(manifest, islands).unwrap(),
-        };
+        let assets = Assets::from_manifest(ENTRY, manifest, islands).unwrap();
         Site::new(assets, Duration::ZERO).with_island_key(|| ferrovue::html::IslandKey::new("k3y"))
     }
 

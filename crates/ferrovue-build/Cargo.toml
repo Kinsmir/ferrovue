@@ -1,0 +1,28 @@
+[package]
+name = "ferrovue-build"
+description = "Compile Vue components to Rust render functions from build.rs, with nothing generated in the repository"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/ferrovue-build"
+readme = "README.md"
+keywords = ["vue", "ssr", "build-script", "codegen"]
+categories = ["development-tools::build-utils", "template-engine"]
+include = ["/src/", "/build.rs", "/compiler/ferrovue-node.mjs", "/compiler/ferrovue-embedded.js", "/README.md", "/LICENSE-*"]
+
+[features]
+default = ["embedded"]
+embedded = ["dep:rquickjs", "dep:sha2", "dep:md4", "dep:twox-hash"]
+
+[dependencies]
+md4 = { workspace = true, optional = true }
+rquickjs = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = { workspace = true, optional = true }
+twox-hash = { workspace = true, optional = true }
+
+[lints]
+workspace = true

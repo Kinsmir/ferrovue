@@ -331,10 +331,14 @@ export interface Written {
 
 /** Write what \`generate\` produces to the configured directory: only the files whose text changed,
  * so a Rust build that watches them rebuilds no more than it must, and removing what no component
- * produces any more. */
+ * produces any more. A configuration with no \`out\`, whose project compiles from \`build.rs\`,
+ * has the components compiled and nothing written. */
 export function write(root: string, config: Config = loadConfig(root), options: ResolveOptions = {}): Written {
   const files = generate(root, config, new Map(), options);
-  const target = join(root, config.out);
+  const islands = Object.fromEntries([...ctx.components.values()].filter(isIsland).map((c) => [c.name, c.file]));
+  const out = config.out;
+  if (out === undefined) return { files: [...files.keys()], changed: [], removed: [], islands };
+  const target = join(root, out);
   mkdirSync(target, { recursive: true });
   const changed: string[] = [];
   const old = new Map<string, string | null>();
@@ -345,7 +349,7 @@ export function write(root: string, config: Config = loadConfig(root), options: 
     } catch {
     }
     if (text !== null && !text.startsWith(GENERATED)) {
-      const shown = posix.join(config.out.replaceAll("\\", "/"), name);
+      const shown = posix.join(out.replaceAll("\\", "/"), name);
       throw new GenError("FV1124", `${shown} is not a file ferrovue wrote: it does not open with \`${GENERATED}\`, so it is left alone. Point \`out\` at a directory of generated modules, or move the file away`, { file: shown });
     }
     old.set(name, text);
@@ -358,7 +362,6 @@ export function write(root: string, config: Config = loadConfig(root), options: 
   }
   const removed = readdirSync(target).filter((f) => f.endsWith(".rs") && !files.has(f) && isGenerated(join(target, f)));
   for (const f of removed) rmSync(join(target, f));
-  const islands = Object.fromEntries([...ctx.components.values()].filter(isIsland).map((c) => [c.name, c.file]));
   return { files: [...files.keys()], changed, removed, islands };
 }
 

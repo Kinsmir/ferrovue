@@ -346,7 +346,6 @@ the one the generated code is in, names that enum for the union's `type` alias u
 ```json
 {
   "components": "components",
-  "out": "src/generated",
   "unions": { "Tone": "app_domain::Tone" }
 }
 ```
@@ -809,8 +808,8 @@ TypeScript and Vite resolve it:
 ```
 
 `import { LABELS } from "@/lib/catalog"` then reads `src/lib/catalog.ts` (or `catalog/index.ts`).
-`ferrovue --check` in CI runs without Vite, so declare in tsconfig.json an alias the CLI should
-know. A name the server reads that is imported from a module no relative path or alias leads to a
+The build script and the `ferrovue` command run without Vite, so declare in tsconfig.json an alias
+they should know. A name the server reads that is imported from a module no relative path or alias leads to a
 `.ts` file of the project, a package included, is refused with
 [`FV0110`](crate::guide::error_codes#fv0110), naming the specifier and where it was looked for; a
 name only an event handler uses stays the client's.

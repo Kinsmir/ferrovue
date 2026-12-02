@@ -5,6 +5,9 @@
 ```ts
 
 // @public
+export const CARGO_MANIFEST = "Cargo.toml";
+
+// @public
 export interface Config {
     $schema?: string;
     builders?: boolean;
@@ -32,7 +35,7 @@ export interface Config {
     };
     inlineBlockClasses?: string[];
     isProduction?: boolean;
-    out: string;
+    out?: string;
     preserveWhitespace?: {
         classes: string[];
     };
@@ -59,6 +62,9 @@ export interface Config {
 export const CONFIG_FILE = "ferrovue.config.json";
 
 // @public
+export function configFileOf(root: string, configPath?: string): string;
+
+// @public
 export interface HelperSpec {
     maxLen?: number;
     params: TypeName[];
@@ -68,6 +74,9 @@ export interface HelperSpec {
 
 // @public
 export function loadConfig(root: string, configPath?: string, warn?: (warning: GenError) => void): Config;
+
+// @public
+export function outDir(config: Config): string;
 
 // @public
 export type RoutesSource = string | {

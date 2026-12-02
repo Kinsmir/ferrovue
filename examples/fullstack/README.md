@@ -7,8 +7,8 @@ this repository, depend on `ferrovue` from crates.io and npm, and
 replace the `*.workspace = true` keys in `Cargo.toml` with your own.
 
 ```text
-client/components/*.vue ──ferrovue──▶ src/generated/*.rs ──axum──▶ HTML ─┐
-                        └──Vite────▶ dist/assets/main-*.js ──────────────┴─▶ browser hydrates
+client/components/*.vue ──build.rs──▶ OUT_DIR/*.rs ──axum──▶ HTML ─┐
+                        └──Vite──────▶ dist/assets/main-*.js ─────────┴─▶ browser hydrates
 ```
 
 ## Running it
@@ -18,13 +18,13 @@ From the repository root:
 ```sh
 pnpm install
 pnpm --filter ferrovue build                     # the ferrovue package itself (only inside this repo)
-pnpm --filter ferrovue-example-fullstack build   # the client into dist/, and src/generated/
-cargo run -p ferrovue-example-fullstack          # http://localhost:3000 (PORT to change it, DIST_DIR for another client build)
+pnpm --filter ferrovue-example-fullstack build   # the client into dist/
+cargo run -p ferrovue-example-fullstack          # compiles the components; http://localhost:3000 (PORT to change it, DIST_DIR for another client build)
 ```
 
-While you work on the components, run Vite's dev server and point the Rust server at it. The
-ferrovue plugin regenerates `src/generated/` whenever a component, store or the routes change, and
-Vite hot-reloads the client:
+While you work on the components, run Vite's dev server and point the Rust server at it. Vite
+hot-reloads the client, and the ferrovue plugin shows a component the compiler refuses in its error
+overlay:
 
 ```sh
 pnpm --filter ferrovue-example-fullstack dev                         # Vite on :5173
@@ -32,16 +32,17 @@ VITE_DEV_SERVER=http://localhost:5173 cargo run -p ferrovue-example-fullstack
 ```
 
 That is the client half of hot reload. For the server half, run the Rust server under
-[bacon](https://dystroy.org/bacon/) in place of `cargo run`. bacon watches `src/`, which holds
-`src/generated/`, so each time the ferrovue plugin rewrites a module, it rebuilds the server and
+[bacon](https://dystroy.org/bacon/) in place of `cargo run`, with `client/` among the paths it
+watches (`watch = ["client"]` in a `bacon.toml` beside `Cargo.toml`): each time a component, store
+or page changes, it rebuilds the server, whose build script compiles the components again, and
 restarts it:
 
 ```sh
 VITE_DEV_SERVER=http://localhost:5173 bacon run-long -- -p ferrovue-example-fullstack
 ```
 
-The plugin writes only the modules whose text changed, so an edit that changes no generated Rust
-restarts nothing.
+The build script writes only the modules whose text changed, so an edit that changes no generated
+Rust recompiles nothing.
 
 `tsconfig.json` names the `ferrovue/volar` plugin, so in VS Code with the Vue (Official) extension a
 component's errors are underlined as you edit it (see the quick start's "Diagnostics in your
@@ -57,7 +58,8 @@ cargo run -p ferrovue-example-fullstack -- --render /books/dune
 
 | File | Demonstrates |
 |---|---|
-| `ferrovue.config.json` | A `router` block (a folder of pages, `linkActiveClass`), a `stores` directory, output in `src/generated/`, `"scopeId": "filepath"` |
+| `build.rs` | `ferrovue_build::compile()`, which compiles the components into `OUT_DIR` on each build; `ferrovue::include_components!()` in `src/main.rs` declares them as `components` |
+| `ferrovue.config.json` | A `router` block (a folder of pages, `linkActiveClass`), a `stores` directory, `"scopeId": "filepath"` |
 | `vite.config.ts` | `@vitejs/plugin-vue` with `componentIdGenerator: "filepath"`, so the build and the dev server give scoped styles the ids the server writes |
 | `client/pages/` | The routes, from the pages' file names as vue-router's file-based routing reads them: `index.vue` (`/`), `books/[id].vue` (`/books/:id`), `picks.vue` and the catch-all `[...missing].vue`, named `/`, `/books/[id]`, `/picks` and `/[...missing]`. ferrovue builds the server's `route_table.rs` from them and compiles each page (`index.rs`, `books_id.rs`, `picks.rs`, `missing.rs`); the Vite plugin gives the client the same routes as `ferrovue/routes` |
 | `client/stores/basket.ts` | A Pinia option store with getters (`count`, `empty`) |
@@ -75,12 +77,11 @@ cargo run -p ferrovue-example-fullstack -- --render /books/dune
 | `client/pages/[...missing].vue` | The page for an unknown book or path, which the server sends with status 404 |
 | `client/vendor/` | Stand-ins for a component library's components, which ferrovue does not compile: `StarRating`, rendered on the server by its Rust twin, and `ShareLink`, rendered only in the browser |
 | `src/ui.rs` | The Rust twin of `StarRating`, listed under `twins` in `ferrovue.config.json` |
-| `fixtures/`, `test/conformance.test.ts`, `ferrovue::conformance!` in `src/main.rs` | The conformance suite, in two calls: every component's fixtures rendered by Vue through `conformanceSuite` from `ferrovue/testing` (`FERROVUE_FIXTURES_WRITE=1` records the `.html`) and by the generated Rust, byte for byte, which proves the twin too; the generated Rust checked to be current, and every recorded `.html` hydrated with no mismatch |
+| `fixtures/`, `test/conformance.test.ts`, `ferrovue::conformance!` in `src/main.rs` | The conformance suite, in two calls: every component's fixtures rendered by Vue through `conformanceSuite` from `ferrovue/testing` (`FERROVUE_FIXTURES_WRITE=1` records the `.html`) and by the generated Rust, byte for byte, which proves the twin too; the project checked to compile, and every recorded `.html` hydrated with no mismatch |
 | `client/app.ts` | A router over `ferrovue/routes` whose every page renders nothing (`routeRecords` from `ferrovue/route-records`), `hydrateState`, `mountPage` on a page that carries a record, then `mountIslands` of `ferrovue/islands`, which the Vite plugin writes: every island by name, each loaded only on a page that holds it, with one Pinia and one router for them all; on the staff picks, `linkRoutes` in place of the router, whose `navigate` shows the next pick with `readPage` and `renderPage` |
 | `src/pages.rs` | Rendering pages from the generated `route_table::router()`, `Props::new(…)`, `Slots`, `ferrovue::page::state_script_into`, `ferrovue::page::hole()`, and `reviews::into_island()`, a page holding its props that a handler returns; `ferrovue::page::Page` for the staff picks, whose record is the last hole, rendered with `loaders::load` and followed by `Loads::script_into`; a `ferrovue::head::Head` per page, rendered after the body and written into `<head>` |
 | `src/catalogue.rs` | The shop's books, reviews and stock, standing in for a database; the reviews arrive after a delay so the page has something to stream; `Catalogue`, the app's implementation of the generated `Loaders` trait |
-| `src/main.rs` | The axum server: a `ferrovue::web::HtmlStream` per page, a book's reviews alone at `/books/{id}/reviews`, the loaders' results as JSON at `/api/stock/{id}` and `/api/warehouses/{code}`, `Delivery` at `/delivery?ordered=2024-05-01&days=3` rendered with `try_render`, which answers a date browsers read differently (`?ordered=May 1, 2024`) or a delivery beyond the range of dates with `400 Bad Request` and the refusal's message, `dist/assets` served beside it, and `--render` |
-| `src/assets.rs` | Finding the entry's hashed script in Vite's manifest and linking its stylesheets through `ferrovue::page::Chunks`, the lazily loaded islands' included, or loading from the dev server |
+| `src/main.rs` | The axum server: a `ferrovue::web::HtmlStream` per page, a book's reviews alone at `/books/{id}/reviews`, the loaders' results as JSON at `/api/stock/{id}` and `/api/warehouses/{code}`, `Delivery` at `/delivery?ordered=2024-05-01&days=3` rendered with `try_render`, which answers a date browsers read differently (`?ordered=May 1, 2024`) or a delivery beyond the range of dates with `400 Bad Request` and the refusal's message, `dist/assets` served beside it, the client's scripts and stylesheets from `ferrovue::vite::Assets::from_env` (the dev server, the build's manifest, or none), and `--render` |
 | `test/hydration.test.ts` | The proof: the server's own HTML hydrates with no mismatch, carries the scope ids the client build's stylesheet selects, and a staff picks page fetched from the server renders from its record in place of the one hydrated, its stock from the loaders' results it carries |
 | `adopter/peers.test.ts`, `vitest.adopter.config.ts` | `fixtureApp` loaded from ferrovue's built package with Node, as an application's vitest run loads it, rendering fixtures with stores and a route through the application's own Pinia and vue-router |
 | `browser/hydration.test.ts` | The same in Chromium, Firefox and WebKit: the server started on a free port, its pages opened, the islands clicked, the reviews scrolled into view on a short screen before their code is fetched, one pick featured after another without a reload, with no request to the loaders' routes (`pnpm test:browser`) |
@@ -163,7 +164,7 @@ const stock = await loadStock(props.id);
 ```
 
 `client/components/loaders.ts` declares both with `defineLoader`, and ferrovue writes
-`src/generated/loaders.rs` from them: a struct for each loader's call and a `Loaders` trait with a
+`loaders.rs` from them: a struct for each loader's call and a `Loaders` trait with a
 method for each. `Catalogue` in `src/catalogue.rs` implements it from the shop's data. The
 staff picks are rendered inside `loaders::load(&Catalogue, |loads| …)`: the first render stops at
 `StockLevel`, the second at `Shipping`, and the third has every result. After the app's

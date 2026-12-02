@@ -1,9 +1,8 @@
 //! Renders a page from two Vue components, with no JavaScript at run time.
 
-#[rustfmt::skip]
-mod generated;
+ferrovue::include_components!();
 
-use generated::{greeting, layout, route_table};
+use components::{greeting, layout, route_table};
 
 fn main() {
     let router = route_table::router();

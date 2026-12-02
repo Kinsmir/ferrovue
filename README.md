@@ -42,10 +42,14 @@ element structure, attribute order, whitespace and fragment markers.
 ### 1. Install both halves
 
 ```sh
-pnpm add -D ferrovue
 cargo add ferrovue serde --features serde/derive
+cargo add --build ferrovue-build   # compiles the components from build.rs
 cargo add --dev serde_json    # the generated conformance helper uses it under cfg(test)
+pnpm add -D ferrovue          # for a Vite client's plugin, or the `ferrovue` command
 ```
+
+`ferrovue-build` carries the compiler, written in JavaScript, and runs it on Node.js 22 or newer
+when one is on `PATH`, and on an engine built into the crate otherwise.
 
 ferrovue needs Rust **1.89** or later (CI tests that and the latest stable); its `laravel` feature
 needs 1.99, as Laravel Rust does. Generated code uses
@@ -53,14 +57,14 @@ let-chains, so the crate that includes it needs **edition 2024**.
 
 ### 2. Configure
 
-`pnpm ferrovue init` writes a starter `ferrovue.config.json` and `components/Hello.vue`. Or write
-the configuration at your project root yourself:
+`pnpm ferrovue init` writes a starter `ferrovue.config.json`, `components/Hello.vue` and
+`build.rs`. Or write the configuration beside `Cargo.toml` yourself, or put the same keys in
+`Cargo.toml` under `[package.metadata.ferrovue]`:
 
 ```json
 {
   "$schema": "https://cdn.jsdelivr.net/npm/ferrovue@0.17.0/schema.json",
-  "components": "client/components",
-  "out": "src/generated"
+  "components": "client/components"
 }
 ```
 
@@ -73,7 +77,7 @@ read `$schema`. Offline, the copy in the installed package works as well:
 | Key | Required | Meaning |
 |---|---|---|
 | `components` | yes | Directory of `.vue` files to compile |
-| `out` | yes | Directory the Rust modules are written to. **Every module ferrovue wrote there is replaced**, and one no component produces any more is removed; a `.rs` file without ferrovue's `// @generated` header is left alone, and `--check` reports it |
+| `out` | no | Directory the `ferrovue` command writes the Rust modules to, for a project that commits them; a build script writes to `OUT_DIR`. **Every module ferrovue wrote there is replaced**, and one no component produces any more is removed; a `.rs` file without ferrovue's `// @generated` header is left alone, and `--check` reports it |
 | `routes` | no | JSON file listing the app's routes: each a vue-router path, or `{ "path", "name", "children" }`. Or `{ "pages": "client/pages" }`: a folder of pages, whose file names give the routes as vue-router's file-based routing reads them (`index.vue`, `[id].vue`, `[[id]].vue`, `[...path].vue`, `(group)` folders, a `name.vue` beside `name/` as its layout), each page compiled as a component. Needed for `<RouterLink>`, `<RouterView>` and `useRoute()` |
 | `router` | no | Instead of `routes`: `{ routes, base?, linkActiveClass?, linkExactActiveClass?, strict?, sensitive? }`, matching `createWebHistory(base)` and `createRouter`'s options |
 | `stores` | no | Directory of Pinia option stores whose state components may read |
@@ -108,7 +112,19 @@ defineProps<{ name: string; unread: number; note?: string }>();
 </template>
 ```
 
-### 4. Generate and render
+### 4. Build and render
+
+```rust
+// build.rs
+fn main() {
+    ferrovue_build::compile();
+}
+```
+
+`cargo build` compiles the components into `OUT_DIR`, again whenever one changes, and stops at a
+refused construct with its code, file and line; see
+[compiling from build.rs](https://docs.rs/ferrovue/latest/ferrovue/guide/build_script/index.html).
+A project that commits the Rust instead sets `out` and runs the `ferrovue` command:
 
 ```sh
 pnpm ferrovue           # writes src/generated/{greeting.rs, mod.rs}
@@ -145,10 +161,9 @@ errors as JSON with the exit status unchanged; the
 has a VS Code problem matcher that puts them in the Problems panel.
 
 ```rust
-#[rustfmt::skip]
-mod generated;
+ferrovue::include_components!();
 
-use generated::greeting::{self, Props};
+use components::greeting::{self, Props};
 
 // `new` takes the required props; each optional one has a setter.
 let props = Props::new("Ada", 3).note("welcome back");

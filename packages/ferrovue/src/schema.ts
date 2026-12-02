@@ -108,6 +108,6 @@ export const CONFIG_SCHEMA: Schema = {
     },
     builders: { type: "boolean", default: true },
   },
-  required: ["components", "out"],
+  required: ["components"],
   additionalProperties: false,
 };

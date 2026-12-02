@@ -5,6 +5,7 @@ members = [
     "crates/ferrovue-i18n",
     "crates/ferrovue",
     "crates/ferrovue-contract",
+    "crates/ferrovue-build",
     "examples/greeting",
     "examples/fullstack",
     "examples/dioxus",
@@ -22,6 +23,7 @@ repository = "https://github.com/Kinsmir/ferrovue"
 
 [workspace.dependencies]
 ferrovue = { path = "crates/ferrovue", version = "=0.17.0" }
+ferrovue-build = { path = "crates/ferrovue-build", version = "=0.17.0" }
 ferrovue-core = { path = "crates/ferrovue-core", version = "=0.17.0" }
 ferrovue-i18n = { path = "crates/ferrovue-i18n", version = "=0.17.0" }
 ferrovue-router = { path = "crates/ferrovue-router", version = "=0.17.0" }
@@ -41,13 +43,17 @@ http = "1.5.0"
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
 laravel-rust = { version = "0.1.4", default-features = false }
 maud = "0.27.0"
+md4 = "0.11.0"
 proptest = "1.12.0"
+rquickjs = { version = "0.14.0", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+sha2 = "0.11.1"
 time = { version = "0.3.55", default-features = false, features = ["std"] }
 tokio = "1.54.1"
 tower-http = "0.7.1"
 trybuild = "1.0.122"
+twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash64"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -47,6 +47,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/packages"
           crates=$(node scripts/release.ts crates)
+          node scripts/bundle-compiler.ts
           cargo package $(printf -- '-p %s ' $crates) --locked --no-verify $ALLOW_DIRTY
           for crate in $crates; do cp "target/package/$crate-$VERSION.crate" "$RUNNER_TEMP/packages/"; done
           (cd packages/ferrovue && pnpm pack --pack-destination "$RUNNER_TEMP/packages")

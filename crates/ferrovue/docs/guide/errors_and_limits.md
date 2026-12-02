@@ -243,7 +243,7 @@ passes beyond the props together with the scope ids the root takes. A template u
 attribute (`<VBtn block>`) is `true`, as Vue casts them.
 
 ```rust
-# mod generated { pub mod twins {
+# mod components { pub mod twins {
 # use ferrovue as fv;
 # #[derive(Debug, Clone, Copy)]
 # pub struct VBtnProps<'a> {
@@ -258,7 +258,7 @@ attribute (`<VBtn block>`) is `true`, as Vue casts them.
 # const _: VBtnRender = crate::v_btn;
 # } }
 use ferrovue::attrs::{Attr, Attrs};
-use generated::twins::{VBtnProps, VBtnSlots};
+use components::twins::{VBtnProps, VBtnSlots};
 
 // What `h("button", { class: ["v-btn", { block }] }, [label, slots.default?.()])` renders.
 pub fn v_btn(out: &mut String, props: &VBtnProps<'_>, slots: VBtnSlots<'_>, attrs: &Attrs<'_>) {

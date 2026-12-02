@@ -346,8 +346,8 @@ defineProps<{ note?: string }>();
       const config = loadConfig(root);
       expect(config.builders).toBe(false);
       const out = generate(root, config);
-      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
     });
   });
 
@@ -355,8 +355,8 @@ defineProps<{ note?: string }>();
     const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/closed_unions");
     const config = loadConfig(root);
     const out = generate(root, config);
-    expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-    for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+    expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+    for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
   });
 
   describe("the version of generated code", () => {
@@ -376,8 +376,8 @@ defineProps<{ note?: string }>();
       const config = loadConfig(root);
       expect(config.trustedHtml).toBe("ferrovue::html::Sanitised");
       const out = generate(root, config);
-      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
     });
   });
 
@@ -390,8 +390,8 @@ defineProps<{ note?: string }>();
         expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
       }
       const out = generate(root, config);
-      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
     });
   });
 
@@ -404,8 +404,8 @@ defineProps<{ note?: string }>();
         expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
       }
       const out = generate(root, config);
-      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
     });
   });
 
@@ -418,8 +418,8 @@ defineProps<{ note?: string }>();
         expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
       }
       const out = generate(root, config);
-      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
     });
   });
 
@@ -433,8 +433,8 @@ defineProps<{ note?: string }>();
       }
       expect(readFileSync(join(root, "types/unions.ts"), "utf8")).toBe(readFileSync(join(root, "../conformance/types/unions.ts"), "utf8"));
       const out = generate(root, config);
-      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
-      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out!)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out!, name), "utf8"), name).toBe(text);
     });
   });
 

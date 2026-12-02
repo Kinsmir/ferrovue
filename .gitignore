@@ -17,3 +17,4 @@ dist/
 /site/changelog.md
 /site/.generated/
 /site/.vitepress/cache/
+/crates/ferrovue-build/compiler/
