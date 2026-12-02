@@ -23,8 +23,8 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 - `Locale::negotiate` picks the locale that serves a reader best from the tags they ask for, `nl-BE` taking `nl`.
   [Choosing the locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#choosing-the-locale).
 
-- The `jiff` feature: `jiff::Timestamp` as a `Date` prop's `dateType`, with conversions to and from `JsDate`, in place of chrono, which is no longer maintained.
-  [jiff](https://docs.rs/ferrovue/latest/ferrovue/guide/dates_and_prices/index.html#jiff).
+- The `jiff` and `time` features: `jiff::Timestamp` or `time::UtcDateTime` as a `Date` prop's `dateType`, with conversions to and from `JsDate`, in place of chrono, which is no longer maintained.
+  [jiff and time](https://docs.rs/ferrovue/latest/ferrovue/guide/dates_and_prices/index.html#jiff-and-time).
 
 ### Changed
 
@@ -40,8 +40,8 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 
 ### Removed
 
-- **Breaking:** the `chrono` feature, as chrono is no longer maintained (RUSTSEC-2026-0543). A project that named `chrono::DateTime<chrono::Utc>` as `dateType` names `jiff::Timestamp` with the `jiff` feature, or a type of its own.
-  [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html#chrono-gives-way-to-jiff).
+- **Breaking:** the `chrono` feature, as chrono is no longer maintained (RUSTSEC-2026-0543). A project that named `chrono::DateTime<chrono::Utc>` as `dateType` names `jiff::Timestamp` with the `jiff` feature, `time::UtcDateTime` with the `time` feature, or a type of its own.
+  [Upgrading to 0.17](https://docs.rs/ferrovue/latest/ferrovue/guide/upgrading_to_0_17/index.html#chrono-gives-way-to-jiff-and-time).
 
 ### Fixed
 

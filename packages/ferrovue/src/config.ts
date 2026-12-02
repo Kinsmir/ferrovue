@@ -55,7 +55,8 @@ export interface Config {
    * Without it, only an `InlineHtml` prop may reach `v-html`. */
   trustedHtml?: string;
   /** The Rust type a `Date` prop is, which must implement `ferrovue::date::JsTime`:
-   * `ferrovue::date::JsDate` by default, or `jiff::Timestamp` with the crate's `jiff` feature. */
+   * `ferrovue::date::JsDate` by default, `jiff::Timestamp` with the crate's `jiff` feature,
+   * or `time::UtcDateTime` with its `time` feature. */
   dateType?: string;
   /** The application's own Rust enum for a union of string literals, by the union's `type` alias:
    * `{ "Tone": "crate::domain::Tone" }`. Generated code uses that enum, which must implement

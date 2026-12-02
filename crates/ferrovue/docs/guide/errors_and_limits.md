@@ -306,7 +306,7 @@ refused, with a code from the same list as the compiler's refusals:
 | [FV1803](crate::guide::error_codes#fv1803) | `new Date(s)` or `Date.parse(s)` of a string outside the format every browser reads alike |
 | [FV1808](crate::guide::error_codes#fv1808) | `Date.UTC()` of parts engines compute differently |
 | [FV1811](crate::guide::error_codes#fv1811) | `.toISOString()` of an invalid date, where JavaScript throws |
-| [FV1812](crate::guide::error_codes#fv1812) | a date a child's `Date` prop cannot hold, with a `dateType` such as jiff's |
+| [FV1812](crate::guide::error_codes#fv1812) | a date a child's `Date` prop cannot hold, with a `dateType` such as jiff's or time's |
 | [FV0714](crate::guide::error_codes#fv0714) | `.repeat()` by a negative or infinite count, where JavaScript throws |
 | [FV0725](crate::guide::error_codes#fv0725) | `.repeat()`, `.padStart()` or `.padEnd()` beyond the longest string V8 makes |
 | [FV0724](crate::guide::error_codes#fv0724) | an integer beyond the range of `i64` where the generated code holds one: a child's `number` prop, an index, the count of a `v-for` over a range, or an integer a `computed`, a variable, a list or a callback such as `.reduce()`'s keeps |

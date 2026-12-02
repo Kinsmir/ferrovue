@@ -386,6 +386,20 @@ defineProps<{ note?: string }>();
     });
   });
 
+  describe("time::UtcDateTime", () => {
+    it("is what the Rust test of time Date props compiles, from the conformance suite's components", () => {
+      const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/time_dates");
+      const config = loadConfig(root);
+      expect(config.dateType).toBe("time::UtcDateTime");
+      for (const name of readdirSync(join(root, config.components))) {
+        expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
+      }
+      const out = generate(root, config);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+    });
+  });
+
   describe("a dateType of the project's own", () => {
     it("is what the Rust test of clipped time values compiles, from the conformance suite's component", () => {
       const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/own_dates");

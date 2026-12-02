@@ -54,17 +54,19 @@ them. A module changes where Vue 3.5.46 compiles its template otherwise: a compo
 A CI job that runs `pnpm ferrovue --check` reports those modules as stale until they are generated
 again and committed. See [the version check](crate::guide::generated_code#the-version-check).
 
-## 3. Name jiff in place of chrono
+## 3. Name jiff or time in place of chrono
 
 The `chrono` feature is gone, as chrono is no longer maintained. A project whose `dateType` was
-`chrono::DateTime<chrono::Utc>` turns on the `jiff` feature in place of `chrono`:
+`chrono::DateTime<chrono::Utc>` turns on the `jiff` or the `time` feature in place of `chrono`,
+whichever library it already uses:
 
 ```toml
 ferrovue = { version = "0.17", features = ["jiff"] }
 ```
 
-names `"dateType": "jiff::Timestamp"` in `ferrovue.config.json`, and generates its components
-again. See [chrono gives way to jiff](#chrono-gives-way-to-jiff).
+names `"dateType": "jiff::Timestamp"` (or `"time::UtcDateTime"`) in `ferrovue.config.json`, and
+generates its components again. See [chrono gives way to jiff and
+time](#chrono-gives-way-to-jiff-and-time).
 
 ## 4. Record the fixtures again
 
@@ -74,15 +76,16 @@ renders](crate::guide::testing#seeing-what-a-change-renders).
 
 # Behaviour that changed
 
-## chrono gives way to jiff
+## chrono gives way to jiff and time
 
-`jiff::Timestamp` takes the place of `chrono::DateTime<Utc>`: `JsTime` for it, `From<Timestamp>` for
-`JsDate`, and `TryFrom<JsDate>` for `Timestamp`, whose error is still `DateOutOfRange`. jiff holds
-the dates from −009999-01-02 to 9999-12-30, where chrono held ±262,142 years, so a date beyond them,
-such as `+010000-01-01`, is now refused as the props are read, and as a child's prop with FV1812.
-Code of the project's own that converts between chrono and `JsDate` converts between jiff and
-`JsDate` instead, or through `JsDate::from_millis` and `time_value`. See
-[jiff](crate::guide::dates_and_prices#jiff).
+`jiff::Timestamp` and `time::UtcDateTime` take the place of `chrono::DateTime<Utc>`: `JsTime` for
+each, `From` it for `JsDate`, and `TryFrom<JsDate>` for it, whose error is still `DateOutOfRange`.
+Both hold the years −9999 to 9999, where chrono held ±262,142 years, so a date beyond them, such as
+`+010000-01-01`, is now refused as the props are read, and as a child's prop with FV1812; time with
+its own `large-dates` feature holds every date JavaScript holds. `DateOutOfRange` now reads `… is
+beyond the dates the type holds`. Code of the project's own that converts between chrono and
+`JsDate` converts between jiff or time and `JsDate` instead, or through `JsDate::from_millis` and
+`time_value`. See [jiff and time](crate::guide::dates_and_prices#jiff-and-time).
 
 ## CSS variables reach the elements of a root `v-for`
 

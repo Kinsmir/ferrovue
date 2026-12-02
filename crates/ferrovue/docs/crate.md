@@ -208,7 +208,7 @@ the values a render needs besides its props.
 | A generated `provides::Provides`, empty or holding what the client app gives `app.provide` | calls `provide` or `inject`, or renders one that does ([`guide::provide_inject`](crate::guide::provide_inject)) |
 | [`head::Head`] | calls `useHead` or `useSeoMeta`, or renders one that does ([`guide::head`](crate::guide::head)) |
 | [`html::BasicHtml`], [`html::InlineHtml`], `html::Sanitised` (the `ammonia` feature), or your own type implementing [`html::TrustedHtml`] | renders `v-html` |
-| [`date::JsDate`], `jiff::Timestamp` (the `jiff` feature), or your own type implementing [`date::JsTime`] | takes a `Date` prop ([`guide::dates_and_prices`](crate::guide::dates_and_prices#date-props)) |
+| [`date::JsDate`], `jiff::Timestamp` (the `jiff` feature), `time::UtcDateTime` (the `time` feature), or your own type implementing [`date::JsTime`] | takes a `Date` prop ([`guide::dates_and_prices`](crate::guide::dates_and_prices#date-props)) |
 
 A prop declared `Record<string, T>` is a [`props::Record`], which keeps JavaScript's order of keys.
 
@@ -266,7 +266,8 @@ stable.
 | `axum` | off | `stream`, and `IntoResponse` for `Html` and `web::HtmlStream`, so a handler returns `greeting::into_html(props)` ([`guide::web_frameworks`](crate::guide::web_frameworks)) |
 | `actix-web` | off | `stream`, and `Responder` for `Html` and `web::HtmlStream` |
 | `ammonia` | off | `html::Sanitised`, HTML cleaned by ammonia, to name as `trustedHtml` for `v-html` props ([`guide::escaping`](crate::guide::escaping) shows a policy of your own, with `ammonia` 4 as your own dependency) |
-| `jiff` | off | `JsTime` for `jiff::Timestamp`, to name as `dateType` for `Date` props, `From<Timestamp>` for [`date::JsDate`], and `TryFrom<JsDate>` for `Timestamp`, whose error, `date::DateOutOfRange`, is an invalid date or one beyond jiff's years −9999 to 9999 ([`guide::dates_and_prices`](crate::guide::dates_and_prices#jiff)) |
+| `jiff` | off | `JsTime` for `jiff::Timestamp`, to name as `dateType` for `Date` props, `From<Timestamp>` for [`date::JsDate`], and `TryFrom<JsDate>` for `Timestamp`, whose error, `date::DateOutOfRange`, is an invalid date or one beyond jiff's years −9999 to 9999 ([`guide::dates_and_prices`](crate::guide::dates_and_prices#jiff-and-time)) |
+| `time` | off | The same for `time::UtcDateTime`: `JsTime`, `From<UtcDateTime>` for [`date::JsDate`] and `TryFrom<JsDate>` for `UtcDateTime`, refusing dates beyond time's years −9999 to 9999 ([`guide::dates_and_prices`](crate::guide::dates_and_prices#jiff-and-time)) |
 | `dioxus` | off | The `dioxus` module: `Html::to_element` and `impl IntoDynNode for Html`, so `{greeting::island(&props)}` can go straight into Dioxus 0.7's `rsx!`, and `dioxus::state_script`; the guide's `dioxus` page shows a page |
 
 An application with neither routes nor translations can turn the default features off

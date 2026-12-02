@@ -34,7 +34,7 @@ cargo add --dev serde_json
 
 The crate that includes the generated code uses edition 2024.
 [`quick_start`](crate::guide::quick_start#1-install-both-halves) says what each dependency is for,
-and the crate's feature flags (`axum`, `actix-web`, `stream`, `router`, `i18n`, `jiff`,
+and the crate's feature flags (`axum`, `actix-web`, `stream`, `router`, `i18n`, `jiff`, `time`,
 `ammonia`, …) are listed on [the crate's front page](crate#feature-flags).
 
 # 2. Configure

@@ -246,12 +246,15 @@ mod jiff_dates {
             assert_eq!(refused.date(), JsDate::parse(beyond).unwrap());
             assert_eq!(
                 refused.to_string(),
-                format!("{beyond} is beyond the dates jiff holds")
+                format!("{beyond} is beyond the dates the type holds")
             );
             assert!(Timestamp::from_time_value(refused.date().time_value()).is_none());
         }
         let invalid = Timestamp::try_from(JsDate::INVALID).unwrap_err();
-        assert_eq!(invalid.to_string(), "an invalid date has no jiff timestamp");
+        assert_eq!(
+            invalid.to_string(),
+            "an invalid date has no value in the type"
+        );
     }
 
     #[test]
@@ -279,6 +282,98 @@ mod jiff_dates {
         assert_eq!(date, Timestamp::UNIX_EPOCH);
         assert!(panics(|| js_date_prop::<Timestamp>(f64::NAN)));
         assert!(panics(|| js_date_prop::<Timestamp>(8.64e15)));
+    }
+}
+
+#[cfg(feature = "time")]
+mod time_dates {
+    use time::{Duration, UtcDateTime};
+
+    use super::*;
+
+    fn panics<T>(run: impl FnOnce() -> T + std::panic::UnwindSafe) -> bool {
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(|_| {}));
+        let thrown = std::panic::catch_unwind(run).is_err();
+        std::panic::set_hook(hook);
+        thrown
+    }
+
+    #[test]
+    fn every_time_date_is_a_js_date_floored_to_the_millisecond() {
+        let min = JsDate::from(UtcDateTime::MIN);
+        let max = JsDate::from(UtcDateTime::MAX);
+        assert_eq!(
+            min.to_iso_string().as_deref(),
+            Some("-009999-01-01T00:00:00.000Z")
+        );
+        assert_eq!(
+            max.to_iso_string().as_deref(),
+            Some("9999-12-31T23:59:59.999Z")
+        );
+        let before = UtcDateTime::UNIX_EPOCH - Duration::nanoseconds(1);
+        assert_eq!(JsDate::from(before).time_value(), -1.0);
+        assert_eq!(before.time_value(), -1.0);
+        let after = UtcDateTime::UNIX_EPOCH + Duration::nanoseconds(999_999);
+        assert_eq!(JsDate::from(after), JsDate::UNIX_EPOCH);
+    }
+
+    #[test]
+    fn a_js_date_beyond_time_is_refused() {
+        let edge = |iso: &str| UtcDateTime::try_from(JsDate::parse(iso).unwrap());
+        let min = edge("-009999-01-01T00:00:00.000Z").unwrap();
+        assert_eq!(min, UtcDateTime::MIN);
+        let max = edge("9999-12-31T23:59:59.999Z").unwrap();
+        assert_eq!(JsDate::from(max), JsDate::from(UtcDateTime::MAX));
+        for beyond in [
+            "-010000-12-31T23:59:59.999Z",
+            "+010000-01-01T00:00:00.000Z",
+            "-271821-04-20T00:00:00.000Z",
+            "+275760-09-13T00:00:00.000Z",
+        ] {
+            let refused = edge(beyond).unwrap_err();
+            assert_eq!(refused.date(), JsDate::parse(beyond).unwrap());
+            assert_eq!(
+                refused.to_string(),
+                format!("{beyond} is beyond the dates the type holds")
+            );
+            assert!(UtcDateTime::from_time_value(refused.date().time_value()).is_none());
+        }
+        let invalid = UtcDateTime::try_from(JsDate::INVALID).unwrap_err();
+        assert_eq!(
+            invalid.to_string(),
+            "an invalid date has no value in the type"
+        );
+    }
+
+    #[test]
+    fn a_time_prop_reads_and_writes_as_a_js_date() {
+        #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+        struct Time {
+            #[serde(with = "date_prop")]
+            posted: UtcDateTime,
+            #[serde(default, with = "opt_date_prop")]
+            deleted: Option<UtcDateTime>,
+        }
+        let json = r#"{"posted":"9999-01-01T00:00:00.000Z","deleted":null}"#;
+        let read: Time = serde_json::from_str(json).unwrap();
+        assert_eq!(crate::json::to_string(&read), json);
+        assert_eq!(
+            read.posted.unix_timestamp_nanos() / 1_000_000,
+            253_370_764_800_000
+        );
+        let refused = serde_json::from_str::<Time>(r#"{"posted":"+010000-01-01"}"#);
+        assert!(
+            refused
+                .unwrap_err()
+                .to_string()
+                .contains("beyond what the prop's Rust type holds")
+        );
+        assert!(serde_json::from_str::<Time>(r#"{"posted":9e15}"#).is_err());
+        let date: UtcDateTime = js_date_prop(0.0);
+        assert_eq!(date, UtcDateTime::UNIX_EPOCH);
+        assert!(panics(|| js_date_prop::<UtcDateTime>(f64::NAN)));
+        assert!(panics(|| js_date_prop::<UtcDateTime>(8.64e15)));
     }
 }
 
