@@ -7,24 +7,10 @@ The notes of 0.1.0 to 0.11.0 as first written, with more detail, are in
 [CHANGELOG.md at v0.11.0](https://github.com/Kinsmir/ferrovue/blob/v0.11.0/CHANGELOG.md).
 From 0.16.0, each version opens with a line saying whether it changes the HTML pages render, and
 for which constructs, so a project knows whether to record its fixtures again.
+What the next release will ship is in [changes/](https://github.com/Kinsmir/ferrovue/tree/main/changes), a file per change, which the release
+gathers here.
 
 ## [Unreleased]
-
-Rendered output: unchanged.
-
-### Added
-
-- `ferrovue::inertia` speaks the server side of Inertia's protocol for any Rust backend: a server-rendered first visit, JSON visits, the asset-version reload, partial reloads, lazy and optional props, shared props, errors and redirects, with `@inertiajs/vue3` as the client.
-  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html).
-- With the `axum`, `actix-web` and `laravel` features, `inertia::Inertia` is a handler argument and its answer a response; the new `http` feature reads an `http` request.
-  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#other-frameworks).
-- `COMPONENTS` in the generated `mod.rs` lists every component by name and file, and `ferrovue::registry::Registry` renders one by name from its props as JSON, over one or several crates' tables; generated code is version 11.
-  [Components by name](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#components-by-name).
-
-### Changed
-
-- Generated props structs and the structs of their types derive `serde::Deserialize` in every build, where they did under `cfg(test)` only.
-  [A component's module](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#a-components-module).
 
 ## [0.17.0] - 2026-12-02
 

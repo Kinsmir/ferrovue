@@ -5,6 +5,10 @@ import {
   cargoVersion,
   changelogNotes,
   checkRelease,
+  changeProblems,
+  gatherChanges,
+  readChanges,
+  unreleasedProblems,
   lockedVersions,
   setLockedVersions,
   setDocVersions,
@@ -133,6 +137,44 @@ describe("release chores", () => {
     expect(() => releaseChangelog(CHANGELOG.replace("### Added", "### Notes"), "0.2.0", "2026-11-01")).toThrow(/has a section "Notes"/);
     const files = { cargo: CARGO, pkg: PKG, changelog: CHANGELOG.replace("## [0.1.0] - 2026-10-04\n\n", "## [0.1.0] - 2026-10-04\n\n### Fixed\n\n- x\n\n### Added\n\n"), crates: CRATE_MANIFESTS };
     expect(checkRelease("v0.1.0", files).join("\n")).toMatch(/in the order Added/);
+  });
+
+  it("gathers the change files under the new version, in their order, and their rendered constructs in one line", () => {
+    const empty = releaseChangelog(CHANGELOG, "0.2.0", "2026-11-01");
+    const changes = [
+      { name: "router.md", text: "Rendered output: changes for a `<RouterLink>`'s query.\n\n### Changed\n\n- Router.\n  [Router](https://docs.rs/x).\n" },
+      { name: "head.md", text: "### Added\n\n- Head.\n\n### Fixed\n\n- A fix.\n" },
+      { name: "css.md", text: "Rendered output: changes for CSS variables\n\n### Added\n\n- CSS.\n" },
+    ];
+    const out = releaseChangelog(empty, "0.3.0", "2026-12-01", changes);
+    expect(changelogNotes(out, "0.3.0")).toBe(
+      "Rendered output: changes for a `<RouterLink>`'s query; CSS variables.\n\n### Added\n\n- Head.\n- CSS.\n\n### Changed\n\n- Router.\n  [Router](https://docs.rs/x).\n\n### Fixed\n\n- A fix.",
+    );
+    expect(changelogNotes(out, "Unreleased")).toBe("");
+    expect(changelogNotes(out, "0.2.0")).toBe("Rendered output: unchanged.\n\n### Added\n\n- A thing.");
+    expect(gatherChanges([changes[1]!])).toBe("Rendered output: unchanged.\n\n### Added\n\n- Head.\n\n### Fixed\n\n- A fix.");
+    expect(() => releaseChangelog(CHANGELOG, "0.2.0", "2026-11-01", changes)).toThrow(/entries under \[Unreleased\]/);
+    expect(() => releaseChangelog(empty, "0.3.0", "2026-12-01", [{ name: "x.md", text: "### Notes\n\n- a\n" }])).toThrow(/has a section "Notes"/);
+  });
+
+  it("checks each change file's name, subsections and entries", () => {
+    expect(changeProblems({ name: "inertia-reloads.md", text: "Rendered output: changes for `<a>`.\n\n### Added\n\n- a\n  [A](https://docs.rs/x).\n" })).toEqual([]);
+    expect(changeProblems({ name: "Inertia.md", text: "### Added\n\n- a\n" })).toEqual([
+      'changes/Inertia.md: name it in lowercase words joined by "-", ending in .md, such as inertia-partial-reloads.md',
+    ]);
+    expect(changeProblems({ name: "x.md", text: "### Fixed\n\n- a\n\n### Added\n\n- b\n" }).join("\n")).toMatch(/in the order Added/);
+    expect(changeProblems({ name: "x.md", text: "### Added\n\n- a\n  b\n  c\n" })).toEqual(["changes/x.md:5: an entry is at most two lines, its detail in the guide page it links"]);
+    expect(changeProblems({ name: "x.md", text: "Rendered output: unchanged.\n\n### Added\n\n- a\n" }).join("\n")).toMatch(/x\.md:1 comes before the first subsection/);
+    expect(changeProblems({ name: "x.md", text: "## [Unreleased]\n\n### Added\n\n- a\n" }).join("\n")).toMatch(/x\.md:1 is a heading of its own/);
+    expect(changeProblems({ name: "x.md", text: "### Added\n\nSome prose.\n" }).join("\n")).toMatch(/x\.md:3 is outside an entry[\s\S]*has no entry/);
+    expect(unreleasedProblems(releaseChangelog(CHANGELOG, "0.2.0", "2026-11-01"), [])).toEqual([]);
+    expect(unreleasedProblems(CHANGELOG, []).join("\n")).toMatch(/entries under \[Unreleased\]/);
+  });
+
+  it("reads the repository's change files, which CI holds to the same checks", () => {
+    const changes = readChanges();
+    expect(changes.map((c) => c.name)).not.toContain("README.md");
+    expect(changes.flatMap(changeProblems)).toEqual([]);
   });
 
   it("moves the [Unreleased] link on, and links the new version from the tag before it", () => {

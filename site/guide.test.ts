@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Items, benchmarks, description, generate, guideGroups, slugify, transform } from "./guide.ts";
+import { Items, benchmarks, description, generate, guideGroups, slugify, transform, withUnreleased } from "./guide.ts";
 
 const items = new Items();
 items.scan("pub struct Html;\nimpl Html {\n    pub fn render_to(&self) {}\n}\npub trait JsTime {\n    fn time_value(&self) -> f64;\n}\npub fn push_int() {}\n");
@@ -8,6 +8,14 @@ items.scan("pub use ferrovue_i18n as i18n;\n");
 const guide = new Set(["props", "quick_start"]);
 
 describe("the site's guide", () => {
+  it("shows the next release's change files under the changelog's [Unreleased]", () => {
+    const changelog = "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-10-04\n\n- First.\n";
+    expect(withUnreleased(changelog, [])).toBe(changelog);
+    expect(withUnreleased(changelog, [{ name: "a.md", text: "### Added\n\n- A.\n" }])).toBe(
+      "# Changelog\n\n## [Unreleased]\n\nRendered output: unchanged.\n\n### Added\n\n- A.\n\n## [0.1.0] - 2026-10-04\n\n- First.\n",
+    );
+  });
+
   it("drops hidden doctest lines and keeps escaped ones", () => {
     const out = transform("```rust\n# use x;\n#\nlet a = 1;\n## [attr]\n#[rustfmt::skip]\n```", { items, from: "t.md", guide });
     expect(out).toBe("```rust\nlet a = 1;\n# [attr]\n#[rustfmt::skip]\n```");

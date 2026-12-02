@@ -8,6 +8,7 @@ ts:
     pnpm typecheck
     pnpm lint
     pnpm test
+    node scripts/release.ts changes
 
 # The Rust tests, Clippy and rustfmt.
 rust:
