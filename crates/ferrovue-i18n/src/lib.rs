@@ -161,6 +161,69 @@ impl Locale {
     }
 }
 
+/// The language tags of an `Accept-Language` header, most wanted first, for
+/// [`Locale::negotiate`].
+///
+/// Tags are ordered by their `q` weight, highest first, and keep the header's order among equal
+/// weights; a tag without a weight has weight 1. A tag of weight 0, the wildcard `*`, and an
+/// entry whose tag or weight is malformed are left out.
+///
+/// # Example
+///
+/// ```
+/// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+/// use ferrovue::i18n::{accept_language, Locale};
+///
+/// static LOCALES: &[Locale] = &[Locale::new("en", &[]), Locale::new("nl", &[])];
+///
+/// let header = "fr;q=0.9, nl-BE, en;q=0.8, *;q=0.1";
+/// assert_eq!(accept_language(header).collect::<Vec<_>>(), ["nl-BE", "fr", "en"]);
+/// assert_eq!(Locale::negotiate(LOCALES, accept_language(header)).map(|l| l.name), Some("nl"));
+/// ```
+pub fn accept_language(header: &str) -> impl Iterator<Item = &str> {
+    let mut tags: Vec<(u16, &str)> = header.split(',').filter_map(weighted_tag).collect();
+    tags.sort_by_key(|&(weight, _)| std::cmp::Reverse(weight));
+    tags.into_iter().map(|(_, tag)| tag)
+}
+
+fn weighted_tag(entry: &str) -> Option<(u16, &str)> {
+    let mut parts = entry.split(';');
+    let tag = parts.next()?.trim();
+    if tag.is_empty()
+        || !tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    {
+        return None;
+    }
+    let mut weight = 1000;
+    for param in parts {
+        let (name, value) = param.split_once('=')?;
+        if name.trim().eq_ignore_ascii_case("q") {
+            weight = q_weight(value.trim())?;
+        }
+    }
+    (weight > 0).then_some((weight, tag))
+}
+
+/// A `q` value in thousandths: `0`, `1`, or either with up to three decimals, `1` only with zeros.
+fn q_weight(value: &str) -> Option<u16> {
+    let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
+    if fraction.len() > 3 || !fraction.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let thousandths = fraction
+        .bytes()
+        .chain(std::iter::repeat(b'0'))
+        .take(3)
+        .fold(0, |n, b| n * 10 + u16::from(b - b'0'));
+    match whole {
+        "0" => Some(thousandths),
+        "1" if thousandths == 0 => Some(1000),
+        _ => None,
+    }
+}
+
 /// A value interpolated into a message, written as `toDisplayString` writes it.
 ///
 /// `count` and `n` take the plural number when they are not given, or are given a falsy value.
@@ -608,6 +671,58 @@ impl I18n {
             }
             None => Ok(key.to_owned()),
         }
+    }
+
+    /// `te(key)`: whether a locale of the chain has a message under `key`, the locales
+    /// [`t`](Self::t) looks in, as vue-i18n's `te` checks. An empty key has none.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+    /// use ferrovue::i18n::{I18n, Locale, Message, Part};
+    ///
+    /// static LOCALES: &[Locale] = &[
+    ///     Locale::new("en", &[("hi", Message::new(&[&[Part::Text("hi")]]))]),
+    ///     Locale::new("nl", &[]),
+    /// ];
+    ///
+    /// let i18n = I18n::new(LOCALES, "nl", &["en"]);
+    /// assert!(i18n.te("hi"));
+    /// assert!(!i18n.te("bye"));
+    /// ```
+    #[must_use]
+    pub fn te(&self, key: &str) -> bool {
+        !key.is_empty() && self.find(0, key).is_some()
+    }
+
+    /// `te(key, locale)`: whether the locale named `locale` itself has a message under `key`,
+    /// with no fallback, as vue-i18n's `te` checks a locale it is given.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+    /// use ferrovue::i18n::{I18n, Locale, Message, Part};
+    ///
+    /// static LOCALES: &[Locale] = &[
+    ///     Locale::new("en", &[("hi", Message::new(&[&[Part::Text("hi")]]))]),
+    ///     Locale::new("nl", &[]),
+    /// ];
+    ///
+    /// let i18n = I18n::new(LOCALES, "nl", &["en"]);
+    /// assert!(i18n.te_in("hi", "en"));
+    /// assert!(!i18n.te_in("hi", "nl"));
+    /// assert!(!i18n.te_in("hi", "fr"));
+    /// ```
+    #[must_use]
+    pub fn te_in(&self, key: &str, locale: &str) -> bool {
+        !key.is_empty()
+            && self
+                .locales
+                .iter()
+                .find(|l| l.name == locale)
+                .is_some_and(|l| l.get(key).is_some())
     }
 
     /// The message under `key` in the first locale of the chain from position `from` on, with the

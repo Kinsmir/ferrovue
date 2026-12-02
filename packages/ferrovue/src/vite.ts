@@ -7,6 +7,7 @@ import { templateComments } from "./context.ts";
 import { type GenError } from "./errors.ts";
 import { formatRefusal, formatWarning, isRefusal } from "./diagnostics.ts";
 import { allPages, fileRoutes, pagesFolder } from "./file-routes.ts";
+import { localeMessages } from "./locales.ts";
 import { affects, type Inputs, inputsOf, watched } from "./inputs.ts";
 import { slashed } from "./paths.ts";
 import { trimEdges } from "./whitespace.ts";
@@ -211,6 +212,20 @@ const ISLANDS = "ferrovue/islands";
 const ISLANDS_ID = `\0${ISLANDS}`;
 const ROUTES = "ferrovue/routes";
 const ROUTES_ID = `\0${ROUTES}`;
+const LOCALES = "ferrovue/locales";
+const LOCALES_ID = `\0${LOCALES}`;
+
+/** The `ferrovue/locales` module: every locale's messages merged from `i18n.messages` as the
+ * compiler merges them, the default locale, and the fallback locales, for vue-i18n's `createI18n`. */
+function localesModule(root: string, i18n: NonNullable<Config["i18n"]>): string {
+  const fallback = i18n.fallbackLocale === undefined ? [] : Array.isArray(i18n.fallbackLocale) ? i18n.fallbackLocale : [i18n.fallbackLocale];
+  return `export const locale = ${JSON.stringify(i18n.locale ?? "en")};
+
+export const fallbackLocale = ${JSON.stringify(fallback)};
+
+export default JSON.parse(${JSON.stringify(JSON.stringify(localeMessages(root, i18n.messages)))});
+`;
+}
 
 function islandsModule(root: string, islands: Record<string, string>): string {
   const entries = Object.entries(islands).map(([name, file]) => `  ${JSON.stringify(name)}: () => import(${JSON.stringify(slashed(resolve(root, file)))}),`);
@@ -301,6 +316,12 @@ export default function ferrovue(options: FerrovueOptions = {}): Plugin {
     if (pages === null) throw new Error(`ferrovue: \`${ROUTES}\` is written from a folder of pages: set \`"routes": { "pages": "…" }\` in ${configFile}`);
     return routesModule(root, fileRoutes(root, pages));
   };
+  const localesOf = (): string => {
+    const { i18n } = loadConfig(root, configFile, ignore);
+    if (!i18n) throw new Error(`ferrovue: \`${LOCALES}\` is written from the locale files: set \`"i18n": { "messages": "…" }\` in ${configFile}`);
+    return localesModule(root, i18n);
+  };
+  let locales: string | null = null;
   let vue: ReturnType<typeof vueScopeIds> = null;
   let comments: boolean | null = null;
   let whitespace: VueWhitespace | null = null;
@@ -311,12 +332,13 @@ export default function ferrovue(options: FerrovueOptions = {}): Plugin {
     name: "ferrovue",
     enforce: "pre",
     resolveId(id) {
-      return id === ISLANDS ? ISLANDS_ID : id === ROUTES ? ROUTES_ID : null;
+      return id === ISLANDS ? ISLANDS_ID : id === ROUTES ? ROUTES_ID : id === LOCALES ? LOCALES_ID : null;
     },
     load(id) {
-      if (id !== ISLANDS_ID && id !== ROUTES_ID) return null;
+      if (id !== ISLANDS_ID && id !== ROUTES_ID && id !== LOCALES_ID) return null;
       try {
         if (id === ROUTES_ID) return (routes ??= pagesModule());
+        if (id === LOCALES_ID) return (locales ??= localesOf());
         return islandsModule(root, islands ?? regenerate((w) => this.warn(formatWarning(w))).islands);
       } catch (e) {
         if (isRefusal(e)) this.error(formatRefusal(e));
@@ -382,6 +404,15 @@ export default function ferrovue(options: FerrovueOptions = {}): Plugin {
             if (now !== routes) {
               routes = now;
               server.moduleGraph.invalidateModule(pages);
+              server.ws.send({ type: "full-reload" });
+            }
+          }
+          const messages = server.moduleGraph.getModuleById(LOCALES_ID);
+          if (messages && locales !== null) {
+            const now = localesOf();
+            if (now !== locales) {
+              locales = now;
+              server.moduleGraph.invalidateModule(messages);
               server.ws.send({ type: "full-reload" });
             }
           }

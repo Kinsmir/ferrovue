@@ -81,6 +81,10 @@
       "types": "./dist/page-routes.d.ts",
       "default": "./dist/page-routes.js"
     },
+    "./locales": {
+      "types": "./dist/locale-messages.d.ts",
+      "default": "./dist/locale-messages.js"
+    },
     "./vite": {
       "types": "./dist/vite.d.ts",
       "default": "./dist/vite.js"

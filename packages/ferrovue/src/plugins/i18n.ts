@@ -1,11 +1,14 @@
+import { posix } from "node:path";
 import { createParser } from "@intlify/message-compiler";
-import { type Component, type N, type Scope, type Val, STR } from "../model.ts";
+import { BOOL, type Component, type N, type Scope, type Val, STR } from "../model.ts";
 import { fail, failIn, kept, refusalAt } from "../locate.ts";
 import { rustStr } from "../rust-syntax.ts";
 import { expr } from "../expr.ts";
 import { bare, strArg } from "../parens.ts";
 import { header } from "../rust.ts";
 import { localeSources, pathSegment } from "../locales.ts";
+import { ctx } from "../context.ts";
+import { GenError } from "../errors.ts";
 import { type Config, CONFIG_FILE } from "../config.ts";
 import { variantName } from "../enums.ts";
 import { type Plugin, runOf, scopeOf } from "../plugin.ts";
@@ -32,6 +35,7 @@ interface I18nRun {
 interface I18nScope {
   useI18n: string | null;
   t: Set<string>;
+  te: Set<string>;
 }
 
 const MODIFIERS = new Set(["upper", "lower", "capitalize"]);
@@ -63,9 +67,27 @@ function readLocales(root: string, config: NonNullable<Config["i18n"]>): I18nSet
     }
     return { name: source.name, messages, files };
   });
+  warnMissing(config.messages, locales, new Set(config.partialLocales ?? []));
   const fallback = config.fallbackLocale === undefined ? [] : Array.isArray(config.fallbackLocale) ? config.fallbackLocale : [config.fallbackLocale];
   const rust = config.rust === undefined ? null : { keys: config.rust.keys ?? null };
   return { dir: config.messages, locales, locale: config.locale ?? "en", fallback, rust };
+}
+
+const LISTED = 10;
+
+/** Warn of each locale, but those listed as partial, that lacks a message another locale has. */
+function warnMissing(dir: string, locales: LocaleMessages[], partial: ReadonlySet<string>): void {
+  const all = [...new Set(locales.flatMap((l) => [...l.messages.keys()]))].toSorted(byteOrder);
+  for (const l of locales) {
+    if (partial.has(l.name)) continue;
+    const missing = all.filter((k) => !l.messages.has(k));
+    if (missing.length === 0) continue;
+    const shown = missing.slice(0, LISTED).map((k) => `\`${k}\``).join(", ");
+    const more = missing.length > LISTED ? `, and ${missing.length - LISTED} more` : "";
+    const file = posix.join(dir, l.name);
+    const message = `the locale \`${l.name}\` has no message for ${missing.length === 1 ? "a key" : `${missing.length} keys`} another locale has: ${shown}${more}; add ${missing.length === 1 ? "it" : "them"} to its files, or list \`${l.name}\` in \`i18n.partialLocales\``;
+    ctx.warn(new GenError("FV1420", `${file}: ${message}`, { file }, message));
+  }
 }
 
 function messageSource(file: string, key: string, ast: N): string {
@@ -311,13 +333,24 @@ function translate(s: Scope, args: N[], n: N): Val {
   return { code: `&*fv_i18n.t(${strArg(key.code)}, ${built})`, ty: STR };
 }
 
+function exists(s: Scope, args: N[], n: N): Val {
+  if (!runOf(i18n).setup) fail(s.comp, "FV1407", "`te()` needs `i18n` in ferrovue.config.json: where the locale files are", n);
+  if (args.length < 1 || args.length > 2) fail(s.comp, "FV1419", "`te()` takes a key, and a locale to look in", n);
+  const [key, locale] = args.map((a) => {
+    const v = expr(s, a);
+    if (v.ty.k !== "str") fail(s.comp, "FV1419", "the key and the locale given to `te()` are strings", a);
+    return strArg(v.code);
+  });
+  return { code: locale === undefined ? `fv_i18n.te(${key})` : `fv_i18n.te_in(${key}, ${locale})`, ty: BOOL };
+}
+
 export const i18n: Plugin<I18nRun, I18nScope> = {
   name: "i18n",
   configure: (config, root) => ({ setup: config.i18n ? readLocales(root, config.i18n) : null, readers: new Set() }),
   compiled(comp, code) {
-    if (code.includes("_ctx.$t(")) runOf(i18n).readers.add(comp);
+    if (code.includes("_ctx.$t(") || code.includes("_ctx.$te(")) runOf(i18n).readers.add(comp);
   },
-  scope: () => ({ useI18n: null, t: new Set() }),
+  scope: () => ({ useI18n: null, t: new Set(), te: new Set() }),
   scriptImport(s, st, from) {
     if (from !== "vue-i18n") return false;
     for (const sp of st.specifiers) {
@@ -339,6 +372,7 @@ export const i18n: Plugin<I18nRun, I18nScope> = {
       }
       const key: string = p.key.name ?? p.key.value;
       if (key === "t") own.t.add(p.value.name);
+      else if (key === "te") own.te.add(p.value.name);
       else if (key === "locale") {
         s.setup.set(p.value.name, { code: "fv_i18n.locale()", ty: STR });
         s.refs.add(p.value.name);
@@ -351,13 +385,14 @@ export const i18n: Plugin<I18nRun, I18nScope> = {
   },
   call(s, n) {
     const callee = n.callee;
-    const { t } = scopeOf(i18n, s);
-    const translates =
+    const { t, te } = scopeOf(i18n, s);
+    const calls = (local: Set<string>, global: string): boolean =>
       callee.type === "Identifier"
-        ? t.has(callee.name)
+        ? local.has(callee.name)
         : callee.object.type === "Identifier" &&
-          ((callee.object.name === "_ctx" && callee.property.name === "$t") || (callee.object.name === "$setup" && t.has(callee.property.name)));
-    return translates ? translate(s, n.arguments, n) : null;
+          ((callee.object.name === "_ctx" && callee.property.name === global) || (callee.object.name === "$setup" && local.has(callee.property.name)));
+    if (calls(t, "$t")) return translate(s, n.arguments, n);
+    return calls(te, "$te") ? exists(s, n.arguments, n) : null;
   },
   params: [
     {
