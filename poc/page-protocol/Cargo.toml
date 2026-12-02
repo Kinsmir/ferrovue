@@ -1,0 +1,17 @@
+[package]
+name = "page-protocol"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ferrovue = { path = "../../crates/ferrovue" }
+http = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["raw_value"] }
+
+[build-dependencies]
+ferrovue-build = { path = "../ferrovue-build" }

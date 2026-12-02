@@ -1,0 +1,9 @@
+[package]
+name = "registry-inv-pages"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+inventory = "0.3"
+registry-inventory = { path = "../inventory" }

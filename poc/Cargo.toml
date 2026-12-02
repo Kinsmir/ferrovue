@@ -1,0 +1,4 @@
+# Proof-of-concept workspace for issues #437 and #438. Not part of the release.
+[workspace]
+members = ["quickjs", "ferrovue-build", "ferrovue-macros", "app-buildrs", "app-macro", "registry/*", "page-protocol"]
+resolver = "3"

@@ -1,0 +1,40 @@
+small app-buildrs build cold: 434ms
+small app-buildrs build no-op: 65ms (not recompiled)
+small app-buildrs build edit .rs: 119ms
+small app-buildrs build edit .vue: 293ms (recompiled)
+small app-buildrs build add .vue: 368ms (recompiled)
+small app-buildrs check cold: 424ms
+small app-buildrs check no-op: 67ms (not recompiled)
+small app-buildrs check edit .rs: 115ms
+small app-buildrs check edit .vue: 281ms (recompiled)
+small app-buildrs check add .vue: 350ms (recompiled)
+small app-macro build cold: 371ms
+small app-macro build no-op: 81ms (not recompiled)
+small app-macro build edit .rs: 286ms
+small app-macro build edit .vue: 296ms (recompiled)
+small app-macro build add .vue: 68ms (not recompiled)
+small app-macro check cold: 321ms
+small app-macro check no-op: 75ms (not recompiled)
+small app-macro check edit .rs: 261ms
+small app-macro check edit .vue: 296ms (recompiled)
+small app-macro check add .vue: 85ms (not recompiled)
+large app-buildrs build cold: 8257ms
+large app-buildrs build no-op: 68ms (not recompiled)
+large app-buildrs build edit .rs: 1684ms
+large app-buildrs build edit .vue: 2917ms (recompiled)
+large app-buildrs build add .vue: 7046ms (recompiled)
+large app-buildrs check cold: 5979ms
+large app-buildrs check no-op: 83ms (not recompiled)
+large app-buildrs check edit .rs: 1429ms
+large app-buildrs check edit .vue: 2565ms (recompiled)
+large app-buildrs check add .vue: 5355ms (recompiled)
+large app-macro build cold: 8003ms
+large app-macro build no-op: 69ms (not recompiled)
+large app-macro build edit .rs: 2945ms
+large app-macro build edit .vue: 2962ms (recompiled)
+large app-macro build add .vue: 68ms (not recompiled)
+large app-macro check cold: 5917ms
+large app-macro check no-op: 74ms (not recompiled)
+large app-macro check edit .rs: 2362ms
+large app-macro check edit .vue: 2582ms (recompiled)
+large app-macro check add .vue: 69ms (not recompiled)

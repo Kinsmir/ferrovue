@@ -1,0 +1,12 @@
+[package]
+name = "ferrovue-quickjs-poc"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rquickjs = { version = "0.10", features = ["loader"] }
+sha2 = "0.10"
+md4 = "0.10"
+twox-hash = "2"
+

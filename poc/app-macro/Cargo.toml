@@ -1,0 +1,13 @@
+[package]
+name = "app-macro"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ferrovue-macros = { path = "../ferrovue-macros" }
+ferrovue = { path = "../../crates/ferrovue" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["raw_value"] }

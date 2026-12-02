@@ -1,0 +1,15 @@
+[package]
+name = "app-buildrs"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ferrovue = { path = "../../crates/ferrovue" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["raw_value"] }
+
+[build-dependencies]
+ferrovue-build = { path = "../ferrovue-build" }
