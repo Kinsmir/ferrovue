@@ -47,7 +47,8 @@ cargo add ferrovue serde --features serde/derive
 cargo add --dev serde_json    # the generated conformance helper uses it under cfg(test)
 ```
 
-ferrovue needs Rust **1.89** or later (CI tests that and the latest stable). Generated code uses
+ferrovue needs Rust **1.89** or later (CI tests that and the latest stable); its `laravel` feature
+needs 1.99, as Laravel Rust does. Generated code uses
 let-chains, so the crate that includes it needs **edition 2024**.
 
 ### 2. Configure
@@ -190,7 +191,11 @@ The crate's features:
   }
   ```
 
-- `stream`, which `axum` and `actix-web` turn on: `HtmlStream`, a page sent in the order its parts
+- `laravel`: the same for [Laravel Rust](https://laravel.com/rust), whose handlers return
+  `greeting::into_html(props)` and add headers or cookies with its `with_header` and `with_cookie`.
+  It turns on `axum`, which Laravel Rust is built on, and needs Rust 1.99, as Laravel Rust does
+  (`examples/laravel`).
+- `stream`, which `axum`, `actix-web` and `laravel` turn on: `HtmlStream`, a page sent in the order its parts
   are ready.
 - `maud`: `ferrovue::html::Html` implements `maud::Render`, so `(greeting::html(&props))` goes straight
   into a `maud::html!` page.
@@ -299,7 +304,7 @@ The crate's guide, `ferrovue::guide` on docs.rs, covers each topic in depth:
   islands, lazy hydration, a page hydrated whole, navigating between pages
 - [Streaming](https://docs.rs/ferrovue/latest/ferrovue/guide/streaming/index.html) with holes,
   [web frameworks](https://docs.rs/ferrovue/latest/ferrovue/guide/web_frameworks/index.html) (axum,
-  actix-web) and [Dioxus](https://docs.rs/ferrovue/latest/ferrovue/guide/dioxus/index.html)
+  actix-web, Laravel Rust) and [Dioxus](https://docs.rs/ferrovue/latest/ferrovue/guide/dioxus/index.html)
 - [Numbers](https://docs.rs/ferrovue/latest/ferrovue/guide/numbers/index.html),
   [strings](https://docs.rs/ferrovue/latest/ferrovue/guide/strings/index.html) and
   [dates and prices](https://docs.rs/ferrovue/latest/ferrovue/guide/dates_and_prices/index.html):

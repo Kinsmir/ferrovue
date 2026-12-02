@@ -8,6 +8,7 @@ members = [
     "examples/greeting",
     "examples/fullstack",
     "examples/dioxus",
+    "examples/laravel",
 ]
 resolver = "3"
 
@@ -37,6 +38,7 @@ getrandom = "0.4.3"
 gungraun = "0.20.0"
 http = "1.5.0"
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
+laravel-rust = { version = "0.1.4", default-features = false }
 maud = "0.27.0"
 proptest = "1.12.0"
 serde = { version = "1.0.229", features = ["derive"] }

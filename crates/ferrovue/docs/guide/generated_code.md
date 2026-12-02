@@ -723,7 +723,7 @@ let page = maud::html! {
 # fn main() {}
 ```
 
-With the `axum` or `actix-web` feature, an `Html` is also a response of its own;
+With the `axum`, `actix-web` or `laravel` feature, an `Html` is also a response of its own;
 [`web_frameworks`](crate::guide::web_frameworks) shows how.
 
 `island` exists only for a component whose render needs nothing but its props, because the client

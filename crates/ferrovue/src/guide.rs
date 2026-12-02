@@ -23,8 +23,8 @@
 //! 14. [`islands_and_hydration`]: what the browser does with the page, and when each island
 //!     hydrates.
 //! 15. [`streaming`]: holes, for sending a page in the order its parts are ready.
-//! 16. [`web_frameworks`]: responding with a component or a streamed page from axum or
-//!     actix-web.
+//! 16. [`web_frameworks`]: responding with a component or a streamed page from axum,
+//!     actix-web or Laravel Rust.
 //! 17. [`numbers`]: JavaScript's number semantics in Rust.
 //! 18. [`strings`]: JavaScript's strings in Rust: UTF-16 indices, halves of pairs, ordering,
 //!     conversions to and from numbers.

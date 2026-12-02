@@ -31,6 +31,8 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 - The compiler warns of a locale that lacks a message another locale has (FV1420), and the new `i18n.partialLocales` lists the locales that may.
   [Missing messages](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#missing-messages).
 
+- The `laravel` feature: `Html` and `HtmlStream` are [Laravel Rust](https://laravel.com/rust) responses, so its handlers return a component or a streamed page; it needs Rust 1.99, as Laravel Rust does.
+  [Laravel Rust](https://docs.rs/ferrovue/latest/ferrovue/guide/web_frameworks/index.html#laravel-rust).
 - The `jiff` and `time` features: `jiff::Timestamp` or `time::UtcDateTime` as a `Date` prop's `dateType`, with conversions to and from `JsDate`, in place of chrono, which is no longer maintained.
   [jiff and time](https://docs.rs/ferrovue/latest/ferrovue/guide/dates_and_prices/index.html#jiff-and-time).
 
@@ -53,6 +55,7 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 
 ### Fixed
 
+- A `Date` prop holding a number with a fraction or an exponent, such as `1.5` or `1e3`, reads from JSON when serde_json's `arbitrary_precision` feature is on, as Laravel Rust turns it on; 0.16 refused it as a map.
 - Generated Rust compiles for `.reduce()` given `Math.round`, `Math.floor` or another function of the item alone as its step, which 0.16 passed to the fold as a function of the accumulator and the item.
 - A template local or a script binding named `Number`, `parseInt` or `parseFloat` hides the global, as in JavaScript: calling it is refused (FV0601), where 0.16 translated the call as the global's.
 - Generated Rust compiles for expressions 0.16 wrote code rustc rejected: under `?:`, `.at()` of an array literal that builds a string and `??` falling back to a function with a loop; a fallthrough attribute's template literal holding a call that may be refused, such as `.repeat()`; and an attribute bound to `String()` of a `.split()`.

@@ -128,6 +128,8 @@ jobs:
         run: node scripts/ferrovue-in.ts examples/greeting --check
       - name: The Dioxus example's generated Rust is current
         run: node scripts/ferrovue-in.ts examples/dioxus --check
+      - name: The Laravel example's generated Rust is current
+        run: node scripts/ferrovue-in.ts examples/laravel --check
       - name: The contract test's generated Rust is current
         run: node scripts/ferrovue-in.ts crates/ferrovue-contract --check
 
@@ -153,6 +155,8 @@ jobs:
         run: node scripts/ferrovue-in.ts examples/greeting --check
       - name: The Dioxus example's generated Rust is current
         run: node scripts/ferrovue-in.ts examples/dioxus --check
+      - name: The Laravel example's generated Rust is current
+        run: node scripts/ferrovue-in.ts examples/laravel --check
       - name: The contract test's generated Rust is current
         run: node scripts/ferrovue-in.ts crates/ferrovue-contract --check
 
@@ -279,11 +283,16 @@ jobs:
           toolchain: ${{ steps.msrv.outputs.version || matrix.toolchain }}
           components: clippy, rustfmt
           cache-key: rust
-      - name: The workspace's tests, and on the minimum supported Rust all but those that compare rustc's messages
+      - name: The workspace's tests, and on the minimum supported Rust all but those that compare rustc's messages and Laravel Rust's, which needs a newer Rust
         run: |
+          args=(--all-features)
           skip=()
-          if [[ "$TOOLCHAIN" == msrv ]]; then skip=(--skip an_enum_missing_a_variant); fi
-          cargo test --workspace --all-features --locked -- "${skip[@]}"
+          if [[ "$TOOLCHAIN" == msrv ]]; then
+            args=(--features "$(cargo metadata --no-deps --format-version 1 --locked | jq -r '[.packages[] | select(.name == "ferrovue") | .features | keys[] | select(. != "laravel" and . != "default") | "ferrovue/" + .] | join(",")')")
+            args+=(--exclude ferrovue-example-laravel)
+            skip=(--skip an_enum_missing_a_variant)
+          fi
+          cargo test --workspace "${args[@]}" --locked -- "${skip[@]}"
         env:
           TOOLCHAIN: ${{ matrix.toolchain }}
       - name: Each runtime crate's tests, on their own
