@@ -296,12 +296,16 @@ fn pathname(path: &str, relative: bool) -> String {
 }
 
 fn needs_encoding(b: u8) -> bool {
-    !(0x21..=0x7e).contains(&b) || matches!(b, b'"' | b'<' | b'>' | b'`' | b'{' | b'}' | b'\'')
+    !(0x21..=0x7e).contains(&b)
+        || matches!(b, b'"' | b'<' | b'>' | b'^' | b'`' | b'{' | b'}' | b'\'')
 }
 
 fn path_encodes(b: u8) -> bool {
     !(0x21..=0x7e).contains(&b)
-        || matches!(b, b'"' | b'#' | b'<' | b'>' | b'?' | b'`' | b'{' | b'}')
+        || matches!(
+            b,
+            b'"' | b'#' | b'<' | b'>' | b'?' | b'^' | b'`' | b'{' | b'}'
+        )
 }
 
 fn query_encodes(b: u8) -> bool {

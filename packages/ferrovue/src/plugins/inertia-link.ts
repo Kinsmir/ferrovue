@@ -39,10 +39,12 @@ export function inertiaHref(href: string): string | null {
   const absolute = host || href.startsWith("/") || href === "";
   const relative = !absolute && !href.startsWith("#") && !href.startsWith("?");
   const dotted = /^[.]{1,2}([/]|$)/.test(href);
+  // The URL standard percent-encodes `^` in a path since 2024; Node before 26 leaves it.
+  const pathname = url.pathname.replaceAll("^", "%5E");
   return [
     host ? `${url.protocol}//${url.host}` : "",
-    absolute ? url.pathname : "",
-    relative ? url.pathname.substring(dotted ? 0 : 1) : "",
+    absolute ? pathname : "",
+    relative ? pathname.substring(dotted ? 0 : 1) : "",
     href.includes("?") ? url.search : "",
     href.includes("#") ? url.hash : "",
   ].join("");

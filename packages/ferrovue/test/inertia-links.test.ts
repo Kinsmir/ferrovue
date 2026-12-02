@@ -51,11 +51,18 @@ async function written(href: string): Promise<string | null> {
   }
 }
 
+/** Node before 26 follows an older URL standard: it leaves `^` unencoded in a path and refuses
+ * some punycode hosts. The vectors are recorded with the Node of `.node-version`. */
+const OLDER_STANDARD = Number(process.versions.node.split(".")[0]) < 26;
+
 it("links.json is the href Inertia's <Link> writes on the server", async () => {
   const inputs = [...new Set([...WRITTEN, ...drawn(1500)])];
   const recorded: [string, string | null][] = [];
   for (const href of inputs) recorded.push([href, await written(href)]);
-  const text = `[\n${recorded.map((v) => JSON.stringify(v)).join(",\n")}\n]\n`;
-  if (process.env.FERROVUE_VECTORS_WRITE === "1") writeFileSync(FILE, text);
-  expect(readFileSync(FILE, "utf8")).toBe(text);
+  if (process.env.FERROVUE_VECTORS_WRITE === "1") writeFileSync(FILE, `[\n${recorded.map((v) => JSON.stringify(v)).join(",\n")}\n]\n`);
+  const committed = JSON.parse(readFileSync(FILE, "utf8")) as [string, string | null][];
+  const differs = (v: [string, string | null], i: number): boolean => JSON.stringify(v) !== JSON.stringify(committed[i]);
+  const changed = recorded.filter((v, i) => differs(v, i) && !(OLDER_STANDARD && /\^|xn--/i.test(v[0])));
+  expect(committed.map(([href]) => href)).toEqual(inputs);
+  expect(changed).toEqual([]);
 });
