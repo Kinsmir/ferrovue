@@ -9,7 +9,7 @@ import { createHead } from "@unhead/vue/server";
 import { isComment } from "../src/template.ts";
 import { seoMetaKey } from "../src/plugins/head.ts";
 import { type Call, headCases } from "./head-inputs.ts";
-import { portableTime, portableUtc } from "../src/plugins/dates.ts";
+import { portableTime, utcTime } from "../src/plugins/dates.ts";
 import { DATE_METHODS, dateCases } from "./date-inputs.ts";
 import { exactPower } from "../src/numbers.ts";
 import { regexRefusal } from "../src/strings.ts";
@@ -293,13 +293,22 @@ describe("vectors shared with the Rust crate", () => {
     expect(vectors).toEqual(recorded);
   });
 
-  it("dates.json is Date.parse, new Date, Date.UTC, the UTC methods and JSON.stringify", () => {
+  it("dates.json is Date.parse, new Date, Date.UTC, the UTC methods and JSON.stringify, and the compiler folds Date.parse and Date.UTC as the engine does", () => {
     const shown = (x: number): string => (Object.is(x, -0) ? "-0" : String(x));
+    const engineless: string[] = [];
     const run = (op: string, input: string): unknown => {
-      if (op === "parse") return portableTime(input) === undefined ? null : shown(Date.parse(input));
+      if (op === "parse") {
+        const folded = portableTime(input);
+        if (folded === undefined) return null;
+        if (!Object.is(folded, Date.parse(input))) engineless.push(`Date.parse(${JSON.stringify(input)})`);
+        return shown(folded);
+      }
       if (op === "UTC") {
         const parts = input.split(",").map(Number) as [number, ...number[]];
-        return portableUtc(parts) ? shown(Date.UTC(...parts)) : null;
+        const folded = utcTime(parts);
+        if (folded === undefined) return null;
+        if (!Object.is(folded, Date.UTC(...parts))) engineless.push(`Date.UTC(${input})`);
+        return shown(folded);
       }
       const date = new Date(Number(input));
       if (op === "Date") return shown(date.getTime());
@@ -314,6 +323,7 @@ describe("vectors shared with the Rust crate", () => {
       }
     };
     const recorded = dateCases().map(([op, input]) => [op, input, run(op, input)]);
+    expect(engineless, "the compiler's own folding differs from the engine's Date").toEqual([]);
     if (process.env.FERROVUE_VECTORS_WRITE === "1") return writeVectors("dates.json", recorded);
     expect(read("dates.json")).toEqual(recorded);
   });
