@@ -1,6 +1,6 @@
 // Bundle the compiler into the two files `ferrovue-build` carries: one for Node, one for the
 // embedded engine, whose filesystem and hashes come from the Rust host.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -12,9 +12,6 @@ const BUILTINS = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
 
 /** The files `ferrovue-build` includes, by name. */
 export const BUNDLES = { node: "ferrovue-node.mjs", embedded: "ferrovue-embedded.js" } as const;
-
-/** The file beside the bundles that holds the licence of every package bundled into them. */
-export const NOTICES = "THIRD-PARTY-LICENSES.md";
 
 function bare(source: string): boolean {
   return !source.startsWith(".") && !source.startsWith("/") && !source.startsWith("\0") && !BUILTINS.has(source);
@@ -72,56 +69,23 @@ const hosted: Plugin = {
   },
 };
 
-const PACKAGE = /^(.*\/node_modules\/((?:@[^/]+\/)?[^/]+))\//;
-
-/** Each package a module of the bundle comes from, by its directory. */
-function packagesOf(ids: Iterable<string>): Map<string, string> {
-  const packages = new Map<string, string>();
-  for (const id of ids) {
-    const match = PACKAGE.exec(id.replaceAll("\\", "/"));
-    if (match) packages.set(match[1]!, match[2]!);
-  }
-  return packages;
-}
-
-/** The licence of every package in `ids`, with the text of its licence file, for `NOTICES`. */
-export function notices(ids: Iterable<string>): string {
-  const sections = [...packagesOf(ids)].map(([dir, name]) => {
-    const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { version: string; license?: string };
-    const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying)([.-]|$)/i.test(f));
-    if (file === undefined) throw new Error(`${name} has no licence file to ship with the bundled compiler`);
-    return `## ${name} ${manifest.version} (${manifest.license ?? "see below"})\n\n\`\`\`text\n${readFileSync(join(dir, file), "utf8").trimEnd()}\n\`\`\`\n`;
-  });
-  sections.sort();
-  return `# Third-party licences\n\nferrovue-build's bundled compiler holds code from these packages, each under its own licence.\n\n${sections.join("\n")}`;
-}
-
-/** Bundle both files into `out`, with `NOTICES` beside them. */
+/** Bundle both files into `out`. */
 export async function bundle(out: string): Promise<void> {
-  const ids = new Set<string>();
-  const collect: Plugin = {
-    name: "ferrovue-notices",
-    load(id) {
-      ids.add(id);
-      return null;
-    },
-  };
   await build({
     input: join(HERE, "node-entry.ts"),
     platform: "node",
-    plugins: [data, optional, collect],
+    plugins: [data, optional],
     logLevel: "silent",
     output: { file: join(out, BUNDLES.node), format: "esm", minify: true, codeSplitting: false },
   });
   await build({
     input: join(HERE, "embedded-entry.ts"),
     platform: "browser",
-    plugins: [data, hosted, optional, collect],
+    plugins: [data, hosted, optional],
     logLevel: "silent",
     transform: { define: { "import.meta.url": JSON.stringify("file:///ferrovue/compiler.js") } },
     output: { file: join(out, BUNDLES.embedded), format: "iife", minify: true, codeSplitting: false, banner: readFileSync(join(HOST, "prelude.js"), "utf8") },
   });
-  writeFileSync(join(out, NOTICES), notices(ids));
 }
 
 if (import.meta.main) {

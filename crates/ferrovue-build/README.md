@@ -32,9 +32,7 @@ locale file or the configuration changes.
 The compiler ships inside this crate. It runs on Node.js 22 or later when that runs, and on an
 embedded JavaScript engine (QuickJS) when it does not, so a machine, a container or an editor
 without Node.js builds the crate too. `FERROVUE_ENGINE=node` or `FERROVUE_ENGINE=embedded` pins
-one; both write the same Rust. The bundled compiler holds code from Vue's compiler and the
-packages it uses, each under its own licence, listed with its text in
-`compiler/THIRD-PARTY-LICENSES.md`.
+one; both write the same Rust.
 
 See the [`build_script`](https://docs.rs/ferrovue/latest/ferrovue/guide/build_script/index.html)
 guide.
