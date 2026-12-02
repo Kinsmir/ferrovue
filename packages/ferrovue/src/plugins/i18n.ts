@@ -10,9 +10,9 @@ import { localeSources, pathSegment } from "../locales.ts";
 import { ctx } from "../context.ts";
 import { GenError } from "../errors.ts";
 import { type Config, CONFIG_FILE, type DateOptions, type NumberOptions } from "../config.ts";
-import { type DateSpec, dateData, datesOf, dateSpec } from "../date-formats.ts";
+import { type DateSpec, dateData, datesOf, dateSpec, unsupportedDateOption } from "../date-formats.ts";
 import { variantName } from "../enums.ts";
-import { type NumberSpec, numberData, numberSpec, numbersOf } from "../number-formats.ts";
+import { type NumberSpec, numberData, numberSpec, numbersOf, unsupportedNumberOption } from "../number-formats.ts";
 import { asF64 } from "../numbers.ts";
 import { type Plugin, runOf, scopeOf } from "../plugin.ts";
 
@@ -87,6 +87,10 @@ function readLocales(root: string, config: NonNullable<Config["i18n"]>): I18nSet
       failIn(CONFIG_FILE, "FV1422", `\`i18n.numberFormats\` gives formats for \`${locale}\`, which is not a locale of \`${config.messages}\`: name a locale whose messages the project has`);
     }
     if (numbersOf(locale) === null) failIn(CONFIG_FILE, "FV1423", numberDataProblem(locale));
+    for (const [name, options] of Object.entries(numberFormats[locale]!)) {
+      const problem = unsupportedNumberOption(options as unknown as Record<string, unknown>);
+      if (problem !== null) failIn(CONFIG_FILE, "FV1421", `the number format \`${name}\` of \`${locale}\`: ${problem}`);
+    }
   }
   const datetimeFormats = config.datetimeFormats ?? {};
   for (const [locale, formats] of Object.entries(datetimeFormats)) {
@@ -96,6 +100,8 @@ function readLocales(root: string, config: NonNullable<Config["i18n"]>): I18nSet
     const data = datesOf(locale);
     if (data === null) failIn(CONFIG_FILE, "FV1428", `ferrovue has no date data for the locale \`${locale}\` that writes dates as Node and browsers do (CLDR ${dateData().cldr}): name the locale's files after a language and region CLDR knows, such as \`nl\` or \`pt-BR\`, or format the date in Rust and pass it as a string`);
     for (const [name, options] of Object.entries(formats)) {
+      const problem = unsupportedDateOption(options as unknown as Record<string, unknown>);
+      if (problem !== null) failIn(CONFIG_FILE, "FV1426", `the date format \`${name}\` of \`${locale}\`: ${problem}`);
       if (dateSpec(data, options, regionOf(locale)) === null) {
         failIn(CONFIG_FILE, "FV1426", `the date format \`${name}\` of \`${locale}\`: \`${locale}\` writes these fields with a pattern ferrovue does not format, such as a flexible day period: choose other fields, or format the date in Rust and pass it as a string`);
       }
