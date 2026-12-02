@@ -166,3 +166,96 @@ fn the_first_wanted_locale_that_matches_wins() {
     assert_eq!(negotiated(&[]), None);
     assert_eq!(negotiated(&["", "-", "en"]), Some("en"));
 }
+
+static MACRO: &[Locale] = &[Locale::new(
+    "en",
+    &[
+        (
+            "apples",
+            Message::new(&[
+                &[Part::Text("none")],
+                &[Part::Text("one")],
+                &[Part::Named("count"), Part::Text(" "), Part::Named("what")],
+            ]),
+        ),
+        (
+            "both",
+            Message::new(&[
+                &[Part::List(0), Part::Text(" one")],
+                &[Part::List(0), Part::Text(" "), Part::Named("n")],
+            ]),
+        ),
+        (
+            "show",
+            Message::new(&[&[
+                Part::Named("a"),
+                Part::Text("|"),
+                Part::Named("b"),
+                Part::Text("|"),
+                Part::Named("c"),
+            ]]),
+        ),
+    ],
+)];
+
+#[test]
+fn t_takes_named_values_a_list_and_a_plural_number_as_format_takes_arguments() {
+    let i18n = I18n::new(MACRO, "en", &[]);
+    let what = String::from("pears");
+    assert_eq!(t!(i18n, "apples", what = what, count = 4), "4 pears");
+    assert_eq!(t!(i18n, "apples", what = "figs"; 7), "7 figs");
+    assert_eq!(t!(i18n, "apples", what = &what,; 1,), "one");
+    assert_eq!(t!(i18n, "apples"; 0), "none");
+    assert_eq!(t!(&i18n, "apples",), "one");
+    assert_eq!(t!(i18n, "both", "x"; 1), "x one");
+    assert_eq!(t!(i18n, "both", "x",; 3_usize), "x 3");
+    assert_eq!(t!(i18n, String::from("both"), what; 2), "pears 2");
+    assert_eq!(t!(i18n, "both", what.as_str(), n = 1 + 1), "pears 2");
+    assert_eq!(t!(i18n, "nope"), "nope");
+}
+
+#[test]
+fn t_writes_each_kind_of_value_as_javascript_does() {
+    let i18n = I18n::new(MACRO, "en", &[]);
+    let cow = std::borrow::Cow::Borrowed("cow");
+    assert_eq!(
+        t!(i18n, "show", a = cow, b = Value::Bool(true), c = false),
+        "cow|true|false"
+    );
+    assert_eq!(
+        t!(i18n, "show", a = 1.5_f64, b = 0.25_f32, c = -3_i8),
+        "1.5|0.25|-3"
+    );
+    assert_eq!(
+        t!(i18n, "show", a = 300_i16, b = -70_000_i32, c = 12_i64),
+        "300|-70000|12"
+    );
+    assert_eq!(
+        t!(i18n, "show", a = 255_u8, b = 65_535_u16, c = u32::MAX),
+        "255|65535|4294967295"
+    );
+    assert_eq!(
+        t!(i18n, "show", a = 7_u64, b = u64::MAX, c = 9_usize),
+        "7|18446744073709552000|9"
+    );
+    assert_eq!(t!(i18n, "show", a = usize::MAX), "18446744073709552000||");
+}
+
+#[test]
+fn a_plural_number_beyond_i64_counts_as_many() {
+    for n in [
+        i8::MIN.plural_number(),
+        2_i16.plural_number(),
+        2_u8.plural_number(),
+        2_u16.plural_number(),
+    ] {
+        assert!(n == -128 || n == 2, "{n}");
+    }
+    assert_eq!(u64::MAX.plural_number(), i64::MAX);
+    assert_eq!(usize::MAX.plural_number(), i64::MAX);
+    assert_eq!(5_usize.plural_number(), 5);
+    assert_eq!(5_u64.plural_number(), 5);
+    assert_eq!((&&-4_i32).plural_number(), -4);
+    assert_eq!(u32::MAX.plural_number(), 4_294_967_295);
+    assert_eq!(i64::MIN.plural_number(), i64::MIN);
+}

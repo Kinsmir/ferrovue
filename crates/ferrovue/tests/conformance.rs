@@ -861,6 +861,14 @@ fn rust_code_translates_the_keys_i18n_rust_selects_as_components_do() {
         "één artikel in de mand"
     );
     assert_eq!(Key::Shout.t(&nl, &Args::new()), "loud noise");
+    assert_eq!(
+        ferrovue::i18n::t!(nl, Key::ShopHello, name = "Daan"),
+        "Welkom in de winkel, Daan"
+    );
+    assert_eq!(
+        ferrovue::i18n::t!(en, Key::ShopCart; 1_usize),
+        "one item in the cart"
+    );
     for key in Key::ALL {
         let args = Args::new().with_named(&name).with_plural(2);
         assert_eq!(

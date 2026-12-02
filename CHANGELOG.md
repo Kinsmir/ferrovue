@@ -20,6 +20,8 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
   [A folder per locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#a-folder-per-locale).
 - `i18n.rust` writes `messages.rs`: the messages Rust code translates outside components, such as an email's, with a `Key` enum that checks each key when the crate compiles.
   [Messages for Rust code](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#messages-for-rust-code).
+- `t!` translates in Rust code as `t()` does in a template, its arguments written as `format!` takes them: `t!(i18n, Key::EmailSubject, name = user.name)`, `t!(i18n, "apples"; n)`.
+  [Translating with `t!`](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#translating-with-t).
 - `Locale::negotiate` picks the locale that serves a reader best from the tags they ask for, `nl-BE` taking `nl`.
   [Choosing the locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#choosing-the-locale).
 

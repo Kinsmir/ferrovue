@@ -197,6 +197,201 @@ impl Value<'_> {
     }
 }
 
+/// A value [`t!`] interpolates into a message: a string, a number or a boolean, by reference or
+/// by value.
+///
+/// # Example
+///
+/// ```
+/// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+/// use ferrovue::i18n::{ToValue, Value};
+///
+/// assert_eq!("Ada".to_value(), Value::Str("Ada"));
+/// assert_eq!(String::from("Ada").to_value(), Value::Str("Ada"));
+/// assert_eq!(3_u8.to_value(), Value::Int(3));
+/// assert_eq!(1.5.to_value(), Value::Float(1.5));
+/// assert_eq!(true.to_value(), Value::Bool(true));
+/// ```
+pub trait ToValue {
+    /// The value, borrowing its text from `self`.
+    fn to_value(&self) -> Value<'_>;
+}
+
+impl ToValue for Value<'_> {
+    fn to_value(&self) -> Value<'_> {
+        *self
+    }
+}
+
+impl<T: ToValue + ?Sized> ToValue for &T {
+    fn to_value(&self) -> Value<'_> {
+        (**self).to_value()
+    }
+}
+
+impl ToValue for str {
+    fn to_value(&self) -> Value<'_> {
+        Value::Str(self)
+    }
+}
+
+impl ToValue for String {
+    fn to_value(&self) -> Value<'_> {
+        Value::Str(self)
+    }
+}
+
+impl ToValue for std::borrow::Cow<'_, str> {
+    fn to_value(&self) -> Value<'_> {
+        Value::Str(self)
+    }
+}
+
+impl ToValue for bool {
+    fn to_value(&self) -> Value<'_> {
+        Value::Bool(*self)
+    }
+}
+
+impl ToValue for f64 {
+    fn to_value(&self) -> Value<'_> {
+        Value::Float(*self)
+    }
+}
+
+impl ToValue for f32 {
+    fn to_value(&self) -> Value<'_> {
+        Value::Float(f64::from(*self))
+    }
+}
+
+macro_rules! int_values {
+    ($($ty:ty),*) => {$(
+        impl ToValue for $ty {
+            fn to_value(&self) -> Value<'_> {
+                Value::Int(i64::from(*self))
+            }
+        }
+
+        impl PluralNumber for $ty {
+            fn plural_number(&self) -> i64 {
+                i64::from(*self)
+            }
+        }
+    )*};
+}
+
+int_values!(i8, i16, i32, i64, u8, u16, u32);
+
+macro_rules! wide_values {
+    ($($ty:ty),*) => {$(
+        impl ToValue for $ty {
+            #[allow(clippy::cast_precision_loss, reason = "a JavaScript number holds an integer beyond i64 as a float")]
+            fn to_value(&self) -> Value<'_> {
+                i64::try_from(*self).map_or(Value::Float(*self as f64), Value::Int)
+            }
+        }
+
+        impl PluralNumber for $ty {
+            fn plural_number(&self) -> i64 {
+                i64::try_from(*self).unwrap_or(i64::MAX)
+            }
+        }
+    )*};
+}
+
+wide_values!(u64, usize);
+
+/// The plural number [`t!`] is given: an integer, by reference or by value.
+#[doc(hidden)]
+pub trait PluralNumber {
+    /// The number, as [`Args::with_plural`] takes it.
+    fn plural_number(&self) -> i64;
+}
+
+impl<T: PluralNumber + ?Sized> PluralNumber for &T {
+    fn plural_number(&self) -> i64 {
+        (**self).plural_number()
+    }
+}
+
+/// `t(key, …)`, written as `format!` takes its arguments: the message under `key` in `i18n`'s
+/// locale, as [`I18n::t`] translates it.
+///
+/// After the key come named values as `name = value` (vue-i18n's `{ name: value }`, for
+/// `{name}`), values without a name for the list (`[a, b]`, for `{0}` and `{1}`), in any order, and
+/// last, after a `;`, the plural number (`t(key, n)`). The key is a `&str`, a `String` or a
+/// generated `messages::Key`. A value is anything [`ToValue`] takes, such as a string, a number or
+/// a boolean, by reference or by value, and the plural number an integer.
+///
+/// # Example
+///
+/// ```
+/// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+/// use ferrovue::i18n::{t, I18n, Locale, Message, Part};
+///
+/// static LOCALES: &[Locale] = &[Locale::new("en", &[
+///     ("apples", Message::new(&[
+///         &[Part::Text("no apples")],
+///         &[Part::Text("one apple")],
+///         &[Part::Named("count"), Part::Text(" apples")],
+///     ])),
+///     ("greeting", Message::new(&[&[Part::Text("Hello "), Part::Named("name"), Part::Text("!")]])),
+///     ("pair", Message::new(&[&[Part::List(0), Part::Text(" and "), Part::List(1)]])),
+/// ])];
+/// let i18n = I18n::new(LOCALES, "en", &[]);
+/// let user = String::from("Ada");
+///
+/// assert_eq!(t!(i18n, "greeting", name = user), "Hello Ada!");
+/// assert_eq!(t!(i18n, "pair", "salt", 2), "salt and 2");
+/// assert_eq!(t!(i18n, "apples"; 5), "5 apples");
+/// assert_eq!(t!(i18n, "apples", count = 1), "one apple");
+/// assert_eq!(t!(&i18n, "no.such.key"), "no.such.key");
+/// ```
+///
+/// # Panics
+///
+/// Where [`I18n::t`] panics.
+#[macro_export]
+macro_rules! t {
+    ($i18n:expr, $key:expr $(, $($args:tt)*)?) => {
+        $crate::__t_args!(($i18n, $key) [] [] [] $($($args)*)?)
+    };
+    ($i18n:expr, $key:expr; $plural:expr $(,)?) => {
+        $crate::__t_args!(($i18n, $key) [] [] [] ; $plural)
+    };
+}
+
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __t_args {
+    (($i18n:expr, $key:expr) [$($named:tt)*] [$($list:tt)*] [$($plural:tt)*] $(,)?) => {
+        $crate::I18n::t(
+            &$i18n,
+            ::core::convert::AsRef::<str>::as_ref(&$key),
+            &$crate::Args::new()
+                .with_named(&[$($named)*])
+                .with_list(&[$($list)*])
+                $(.with_plural($crate::PluralNumber::plural_number(&$plural)))*,
+        )
+    };
+    ($at:tt $named:tt $list:tt [] ; $plural:expr $(,)?) => {
+        $crate::__t_args!($at $named $list [$plural])
+    };
+    ($at:tt [$($named:tt)*] $list:tt $plural:tt $name:ident = $value:expr $(, $($rest:tt)*)?) => {
+        $crate::__t_args!($at [$($named)* (::core::stringify!($name), $crate::ToValue::to_value(&$value)),] $list $plural $($($rest)*)?)
+    };
+    ($at:tt [$($named:tt)*] $list:tt $plural:tt $name:ident = $value:expr ; $($rest:tt)*) => {
+        $crate::__t_args!($at [$($named)* (::core::stringify!($name), $crate::ToValue::to_value(&$value)),] $list $plural ; $($rest)*)
+    };
+    ($at:tt $named:tt [$($list:tt)*] $plural:tt $value:expr $(, $($rest:tt)*)?) => {
+        $crate::__t_args!($at $named [$($list)* $crate::ToValue::to_value(&$value),] $plural $($($rest)*)?)
+    };
+    ($at:tt $named:tt [$($list:tt)*] $plural:tt $value:expr ; $($rest:tt)*) => {
+        $crate::__t_args!($at $named [$($list)* $crate::ToValue::to_value(&$value),] $plural ; $($rest)*)
+    };
+}
+
 /// What a `t()` call is given besides its key: `t(key, { named })`, `t(key, [list])`,
 /// `t(key, plural)`, or a named object and a plural together.
 ///
