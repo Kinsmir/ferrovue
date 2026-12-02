@@ -7,11 +7,11 @@ Four optional features turn renders into HTTP responses:
 | `axum` | `IntoResponse` for [`Html`](crate::html::Html) and `HtmlStream` |
 | `actix-web` | `Responder` for both, and `From` both for `HttpResponse` |
 | `laravel` | Laravel Rust's `IntoResponse` for both, and `axum` with it |
-| `stream` | `HtmlStream` alone, a `Stream` of byte chunks for any other server; both features above include it |
+| `stream` | `HtmlStream` alone, a `Stream` of byte chunks for any other server; the three features above include it |
 
 ```toml
 [dependencies]
-ferrovue = { version = "0.16", features = ["axum"] }
+ferrovue = { version = "0.17", features = ["axum"] }
 ```
 
 Every response is `200 OK` with `Content-Type: text/html; charset=utf-8`; each framework's own way
@@ -332,7 +332,7 @@ crate's.
 
 ```toml
 [dependencies]
-ferrovue = { version = "0.16", features = ["laravel"] }
+ferrovue = { version = "0.17", features = ["laravel"] }
 laravel-rust = "0.1"
 ```
 
