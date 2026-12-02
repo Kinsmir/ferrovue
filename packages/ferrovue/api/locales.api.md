@@ -14,6 +14,9 @@ export const locale: string;
 const messages: Record<string, Record<string, unknown>>;
 export default messages;
 
+// @public
+export const pluralRules: Record<string, (choice: number, choicesLength: number) => number>;
+
 // (No @packageDocumentation comment for this package)
 
 ```

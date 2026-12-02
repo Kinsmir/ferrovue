@@ -1,0 +1,6 @@
+{
+  "apples": "{count} pomme | {count} millions de pommes | {count} pommes",
+  "files": "aucun fichier | {n} fichier | {n} millions de fichiers | {n} fichiers",
+  "link": "voir @:files",
+  "seeing": "(fr) @:seen"
+}

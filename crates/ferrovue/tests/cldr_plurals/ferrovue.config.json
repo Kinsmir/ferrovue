@@ -1,0 +1,19 @@
+{
+  "components": "components",
+  "out": "generated",
+  "i18n": {
+    "messages": "locales",
+    "locale": "en",
+    "fallbackLocale": "en",
+    "pluralRules": "cldr",
+    "rust": {},
+    "partialLocales": [
+      "ar",
+      "cy",
+      "fr",
+      "pl",
+      "ru",
+      "xx"
+    ]
+  }
+}

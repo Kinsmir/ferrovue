@@ -87,7 +87,7 @@ Generated code calls the `ferrovue` crate, so the two must come from compatible 
 the `allow`, `mod.rs` names the version of generated code its compiler writes:
 
 ```rust
-ferrovue::__compat!(10);
+ferrovue::__compat!(11);
 ```
 
 The version is a number that changes only when generated code changes in a way the crate must
@@ -96,10 +96,10 @@ supporting something older generated code calls. Each crate accepts the versions
 stops the build at this line for any other, before the compiler reports anything else:
 
 ```text
-error: this module was generated as version 10 of ferrovue's generated code, and this `ferrovue` crate supports versions 6 to 9: use the `ferrovue` npm package and the `ferrovue` crate of one release, and run `ferrovue` to generate the module again
+error: this module was generated as version 11 of ferrovue's generated code, and this `ferrovue` crate supports versions 6 to 10: use the `ferrovue` npm package and the `ferrovue` crate of one release, and run `ferrovue` to generate the module again
  --> src/generated/mod.rs:12:1
    |
-12 | ferrovue::__compat!(10);
+12 | ferrovue::__compat!(11);
    | ^^^^^^^^^^^^^^^^^^^^^^^
 ```
 
@@ -130,7 +130,10 @@ the 0.14 crate supports versions 6 to 8. Version 9 writes the string a list's `.
 and the anchor of a `<RouterLink>` with a string `to`, straight into the page with helpers the 0.15
 crate lacks; the 0.16 crate supports versions 6 to 9. Version 10 checks a message's key with
 `te()` through [`I18n::te`](crate::i18n::I18n::te) and [`I18n::te_in`](crate::i18n::I18n::te_in),
-which the 0.16 crate lacks; the 0.17 crate supports versions 6 to 10.
+which the 0.16 crate lacks; the 0.17 crate supports versions 6 to 10. Version 11 builds the
+messages of a project with `"pluralRules": "cldr"` with
+[`I18n::with_plural_rules`](crate::i18n::I18n::with_plural_rules), which the 0.17 crate lacks; the
+0.18 crate supports versions 6 to 11.
 The upgrade pages,
 [`upgrading_to_0_17`](crate::guide::upgrading_to_0_17),
 [`upgrading_to_0_16`](crate::guide::upgrading_to_0_16),

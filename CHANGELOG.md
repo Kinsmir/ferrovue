@@ -10,6 +10,13 @@ for which constructs, so a project knows whether to record its fixtures again.
 
 ## [Unreleased]
 
+Rendered output: unchanged.
+
+### Added
+
+- `"pluralRules": "cldr"` in `i18n` chooses plural cases by each language's CLDR rule, on the server and through `pluralRules` from `ferrovue/locales` on the client, so Polish, Russian or Arabic count as they should; generated code is version 11.
+  [Plural rules](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#plural-rules).
+
 ## [0.17.0] - 2026-12-02
 
 Rendered output: changes for CSS variables on the elements of a root `v-for`, `<template>`, `<KeepAlive>` or `<Teleport>`, a static `htmlFor`, `className`, `acceptCharset` or `httpEquiv`, a `'` in a `<RouterLink>`'s query, and in the head for a `&` in `htmlAttrs` or `bodyAttrs`, a `"_null"` SEO value, a script's string `type` or `language`, a script opening a comment that holds `<script`, and non-ASCII capitals in attribute names.

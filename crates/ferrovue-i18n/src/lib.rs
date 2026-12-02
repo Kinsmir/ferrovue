@@ -22,6 +22,10 @@
 
 use std::fmt::Write;
 
+#[rustfmt::skip]
+mod cldr;
+mod plural;
+
 /// One piece of a compiled message.
 #[derive(Debug)]
 #[non_exhaustive]
@@ -549,12 +553,53 @@ impl<'a> Args<'a> {
     }
 }
 
+/// How a message of several cases (`one | many`) chooses its case from the plural number.
+///
+/// # Example
+///
+/// ```
+/// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+/// use ferrovue::i18n::{t, I18n, Locale, Message, Part, PluralRules};
+///
+/// // "{n} plik | {n} pliki | {n} plików": Polish's `one`, `few` and `many`.
+/// static LOCALES: &[Locale] = &[Locale::new("pl", &[(
+///     "files",
+///     Message::new(&[
+///         &[Part::Named("n"), Part::Text(" plik")],
+///         &[Part::Named("n"), Part::Text(" pliki")],
+///         &[Part::Named("n"), Part::Text(" plików")],
+///     ]),
+/// )])];
+///
+/// let i18n = I18n::new(LOCALES, "pl", &[]).with_plural_rules(PluralRules::Cldr);
+/// assert_eq!(t!(i18n, "files"; 1), "1 plik");
+/// assert_eq!(t!(i18n, "files"; 22), "22 pliki");
+/// assert_eq!(t!(i18n, "files"; 5), "5 plików");
+/// assert_eq!(t!(i18n, "files"; 12), "12 plików");
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PluralRules {
+    /// vue-i18n's default rule, which `createI18n` uses when given no `pluralRules`: with two
+    /// cases, the first for 1 and the second for any other number; with three, the first for 0,
+    /// the second for 1 and the third for more.
+    #[default]
+    VueI18n,
+    /// The CLDR plural rules of each locale's language, which the compiler's
+    /// `"pluralRules": "cldr"` turns on and `ferrovue/locales`' `pluralRules` gives vue-i18n: the
+    /// cases are the plural categories integers take in the language, in CLDR order, with an
+    /// optional first case for 0. A locale whose language CLDR does not know keeps vue-i18n's
+    /// rule.
+    Cldr,
+}
+
 /// The messages and the locale one request renders in.
 #[derive(Clone, Debug)]
 pub struct I18n {
     locales: &'static [Locale],
     chain: Vec<usize>,
     locale: String,
+    plurals: Vec<Option<&'static plural::Rule>>,
 }
 
 const MAX_LINK_DEPTH: usize = 32;
@@ -594,9 +639,43 @@ impl I18n {
         }
         I18n {
             locales,
+            plurals: vec![None; chain.len()],
             chain,
             locale: locale.to_owned(),
         }
+    }
+
+    /// These messages, choosing plural cases by `rules`: vue-i18n's default rule unless told
+    /// otherwise. Give vue-i18n the same rules on the client, or the hydrated text will differ.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+    /// use ferrovue::i18n::{t, I18n, Locale, Message, Part, PluralRules};
+    ///
+    /// // "{n} pomme | {n} pommes": French counts 0 as singular.
+    /// static LOCALES: &[Locale] = &[Locale::new("fr", &[(
+    ///     "apples",
+    ///     Message::new(&[&[Part::Named("n"), Part::Text(" pomme")], &[Part::Named("n"), Part::Text(" pommes")]]),
+    /// )])];
+    ///
+    /// let vue = I18n::new(LOCALES, "fr", &[]);
+    /// let cldr = I18n::new(LOCALES, "fr", &[]).with_plural_rules(PluralRules::Cldr);
+    /// assert_eq!(t!(vue, "apples"; 0), "0 pommes");
+    /// assert_eq!(t!(cldr, "apples"; 0), "0 pomme");
+    /// ```
+    #[must_use]
+    pub fn with_plural_rules(mut self, rules: PluralRules) -> I18n {
+        self.plurals = self
+            .chain
+            .iter()
+            .map(|&i| match rules {
+                PluralRules::VueI18n => None,
+                PluralRules::Cldr => plural::rule_of(self.locales[i].name),
+            })
+            .collect();
+        self
     }
 
     /// The current locale, as `useI18n().locale` reads it.
@@ -666,7 +745,7 @@ impl I18n {
         match self.find(0, key) {
             Some((at, message)) => {
                 let mut out = String::new();
-                self.evaluate(message, at, args, &mut out, 0)?;
+                self.evaluate(message, at, self.plurals[at], args, &mut out, 0)?;
                 Ok(out)
             }
             None => Ok(key.to_owned()),
@@ -740,6 +819,7 @@ impl I18n {
         &self,
         message: &Message,
         from: usize,
+        rule: Option<&plural::Rule>,
         args: &Args<'_>,
         out: &mut String,
         depth: usize,
@@ -749,7 +829,11 @@ impl I18n {
             [only] => *only,
             cases => {
                 let choice = plural_choice(args);
-                match plural_index(choice, cases.len()).and_then(|i| cases.get(i)) {
+                let index = match rule {
+                    Some(rule) => Some(rule.index(choice, cases.len())),
+                    None => plural_index(choice, cases.len()),
+                };
+                match index.and_then(|i| cases.get(i)) {
                     Some(case) => *case,
                     None => return Err(choice),
                 }
@@ -773,7 +857,7 @@ impl I18n {
                     if depth < MAX_LINK_DEPTH
                         && let Some((_, m)) = self.find(from, key)
                     {
-                        let _ = self.evaluate(m, from, args, &mut linked, depth + 1);
+                        let _ = self.evaluate(m, from, rule, args, &mut linked, depth + 1);
                     }
                     if linked.is_empty() {
                         linked.push_str(key);

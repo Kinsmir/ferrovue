@@ -71,7 +71,7 @@ export interface RouterOptions {
   sensitive?: boolean;
   /** vue-i18n, when the project translates: every locale's messages, the default locale, and the
    * fallbacks. */
-  i18n?: { messages: Record<string, unknown>; locale: string; fallbackLocale?: string | string[] };
+  i18n?: { messages: Record<string, unknown>; locale: string; fallbackLocale?: string | string[]; pluralRules?: Record<string, (choice: number, choicesLength: number) => number> };
   /** Render on the client from scratch with `createApp`: the scope
    * ids a fresh client render writes, which the server's must equal for scoped styles to apply. */
   client?: boolean;
@@ -108,6 +108,7 @@ async function installI18n(app: App, fixture: Fixture, options: RouterOptions): 
     locale: fixture.locale ?? options.i18n.locale,
     ...(options.i18n.fallbackLocale !== undefined ? { fallbackLocale: options.i18n.fallbackLocale } : {}),
     messages: options.i18n.messages,
+    ...(options.i18n.pluralRules !== undefined ? { pluralRules: options.i18n.pluralRules } : {}),
     missingWarn: false,
     fallbackWarn: false,
   };

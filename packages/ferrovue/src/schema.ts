@@ -89,6 +89,7 @@ export const CONFIG_SCHEMA: Schema = {
         fallbackLocale: { oneOf: [STRING, { type: "array", items: STRING }] },
         rust: { type: "object", properties: { keys: { type: "array", items: STRING } }, additionalProperties: false },
         partialLocales: { type: "array", items: STRING },
+        pluralRules: { type: "string", enum: ["vue-i18n", "cldr"], default: "vue-i18n" },
       },
       required: ["messages"],
       additionalProperties: false,

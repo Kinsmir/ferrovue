@@ -29,6 +29,7 @@ export interface Config {
             keys?: string[];
         };
         partialLocales?: string[];
+        pluralRules?: "vue-i18n" | "cldr";
     };
     inlineBlockClasses?: string[];
     isProduction?: boolean;

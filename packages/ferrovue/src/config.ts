@@ -117,6 +117,11 @@ export interface Config {
      * `en`: the compiler warns of every other locale that lacks a message another locale has
      * (FV1420). */
     partialLocales?: string[];
+    /** How a message of several cases chooses its case from the plural number: by vue-i18n's
+     * default rule (`"vue-i18n"`, the default), or by the CLDR plural rules of each locale's
+     * language (`"cldr"`), which `pluralRules` from `ferrovue/locales` gives vue-i18n on the
+     * client. */
+    pluralRules?: "vue-i18n" | "cldr";
   };
   /** How a `<style scoped>` component's `data-v-` id is computed, which must be how
    * `@vitejs/plugin-vue` computes it for the client: from the file's path (`"filepath"`, the

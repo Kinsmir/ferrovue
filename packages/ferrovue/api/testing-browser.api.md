@@ -59,6 +59,7 @@ export interface RouterOptions {
         messages: Record<string, unknown>;
         locale: string;
         fallbackLocale?: string | string[];
+        pluralRules?: Record<string, (choice: number, choicesLength: number) => number>;
     };
     // (undocumented)
     linkActiveClass?: string;

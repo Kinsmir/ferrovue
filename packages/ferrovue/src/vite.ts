@@ -8,6 +8,7 @@ import { type GenError } from "./errors.ts";
 import { formatRefusal, formatWarning, isRefusal } from "./diagnostics.ts";
 import { allPages, fileRoutes, pagesFolder } from "./file-routes.ts";
 import { localeMessages } from "./locales.ts";
+import { pluralRulesSource } from "./plurals.ts";
 import { affects, type Inputs, inputsOf, watched } from "./inputs.ts";
 import { slashed } from "./paths.ts";
 import { trimEdges } from "./whitespace.ts";
@@ -216,15 +217,20 @@ const LOCALES = "ferrovue/locales";
 const LOCALES_ID = `\0${LOCALES}`;
 
 /** The `ferrovue/locales` module: every locale's messages merged from `i18n.messages` as the
- * compiler merges them, the default locale, and the fallback locales, for vue-i18n's `createI18n`. */
+ * compiler merges them, the default locale, the fallback locales, and the plural rules, for
+ * vue-i18n's `createI18n`. */
 function localesModule(root: string, i18n: NonNullable<Config["i18n"]>): string {
+  const messages = localeMessages(root, i18n.messages);
   const fallback = i18n.fallbackLocale === undefined ? [] : Array.isArray(i18n.fallbackLocale) ? i18n.fallbackLocale : [i18n.fallbackLocale];
   return `export const locale = ${JSON.stringify(i18n.locale ?? "en")};
 
 export const fallbackLocale = ${JSON.stringify(fallback)};
 
-export default JSON.parse(${JSON.stringify(JSON.stringify(localeMessages(root, i18n.messages)))});
-`;
+const messages = JSON.parse(${JSON.stringify(JSON.stringify(messages))});
+
+export default messages;
+
+${pluralRulesSource(Object.keys(messages), i18n.pluralRules === "cldr")}`;
 }
 
 function islandsModule(root: string, islands: Record<string, string>): string {
