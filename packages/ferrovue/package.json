@@ -23,6 +23,7 @@
   },
   "files": [
     "dist",
+    "cldr",
     "schema.json",
     "README.md",
     "LICENSE-MIT",

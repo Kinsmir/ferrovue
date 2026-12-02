@@ -5,6 +5,9 @@
 ```ts
 
 // @public
+export const datetimeFormats: Record<string, Record<string, Intl.DateTimeFormatOptions>>;
+
+// @public
 export const fallbackLocale: string[];
 
 // @public
@@ -13,6 +16,9 @@ export const locale: string;
 // @public
 const messages: Record<string, Record<string, unknown>>;
 export default messages;
+
+// @public
+export const numberFormats: Record<string, Record<string, Intl.NumberFormatOptions>>;
 
 // @public
 export const pluralRules: Record<string, (choice: number, choicesLength: number) => number>;

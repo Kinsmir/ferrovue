@@ -502,6 +502,31 @@ const { te: has } = useI18n();
       }
     });
 
+    it("refuses n() and d() calls it cannot write as the browser does", () => {
+      const formats = (root: string, i18n: Record<string, unknown> = {}) => {
+        mkdirSync(join(root, "locales"), { recursive: true });
+        writeFileSync(join(root, "locales", "en.json"), "{}");
+        return generate(root, { ...CONFIG, i18n: { messages: "locales", locale: "en", ...i18n } });
+      };
+      const refused = (call: string, code: string, text: string, i18n?: Record<string, unknown>) =>
+        expect(() => formats(island(translating(call)), i18n), call).toThrow(expect.objectContaining({ code, message: expect.stringContaining(text) }));
+      refused("$n('x')", "FV1424", "is a number");
+      refused("$n(n, { style: 'percent' })", "FV1424", "put the options in a named format");
+      refused("$d(n)", "FV1429", "without a named format");
+      refused("$d('2024-05-01', 'short')", "FV1429", "a `Date` or a number of milliseconds");
+      refused("$d(n, { dateStyle: 'short' })", "FV1429", "put the options in a named format");
+      expect(() => compile(island(translating("$d(n, 'short')")))).toThrow(expect.objectContaining({ code: "FV1407", message: expect.stringContaining("`d()` needs `i18n`") }));
+      refused("$d(n, 'short')", "FV1426", "names its `timeZone`", { datetimeFormats: { en: { short: { dateStyle: "short" } } } });
+      refused("$d(n, 'short')", "FV1426", "fixed offset", { datetimeFormats: { en: { short: { dateStyle: "short", timeZone: "Europe/Amsterdam" } } } });
+      refused("$d(n, 'short')", "FV1427", "not a locale of", { datetimeFormats: { nl: { short: { dateStyle: "short", timeZone: "UTC" } } } });
+      refused("$n(n, 'price')", "FV1421", "`notation` is not an option", { numberFormats: { en: { price: { notation: "compact" } } } });
+      refused("$n(n, 'price')", "FV1422", "not a locale of", { numberFormats: { nl: { price: { style: "percent" } } } });
+      const out = formats(island(translating("$d(n, 'short')")), { datetimeFormats: { en: { short: { dateStyle: "short", timeZone: "+01:00" } } } });
+      expect(out.get("x.rs")).toContain('fv::render::try_d(fv_i18n, props.n as f64, "short", None)');
+      expect(out.get("i18n.rs")).toContain("Locale::new(\"en\", &[]).with_dates(&DATES_0)");
+      expect(out.get("i18n.rs")).toContain("DateFormat::new(&[DatePart::Month(1), DatePart::Text(\"/\"), DatePart::Day(1), DatePart::Text(\"/\"), DatePart::Year(true)], \"\", 60)");
+    });
+
     it("warns of each locale that lacks a message another locale has, but those listed as partial", () => {
       const warned = (files: Record<string, unknown>, partialLocales?: string[]): GenError[] => {
         const root = island(translating("$t('a')"));

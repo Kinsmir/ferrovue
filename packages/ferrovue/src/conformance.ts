@@ -153,6 +153,8 @@ export function fixtureOptions(root: string, config: Config): { routes: RouteEnt
     options.i18n = {
       messages,
       ...(config.i18n.pluralRules === "cldr" ? { pluralRules: pluralRulesOf(Object.keys(messages), true) } : {}),
+      ...(config.i18n.numberFormats === undefined ? {} : { numberFormats: config.i18n.numberFormats }),
+      ...(config.i18n.datetimeFormats === undefined ? {} : { datetimeFormats: config.i18n.datetimeFormats }),
       locale: config.i18n.locale ?? "en",
       ...(config.i18n.fallbackLocale !== undefined ? { fallbackLocale: config.i18n.fallbackLocale } : {}),
     };

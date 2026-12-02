@@ -11,6 +11,8 @@ import { type EnumDef } from "./literal-types.ts";
 import { RUST_KEYWORDS } from "./rust-syntax.ts";
 import { type ErrorCode, GenError } from "./errors.ts";
 import { CONFIG_SCHEMA, type Schema, TYPE_NAMES } from "./schema.ts";
+import { unsupportedDateOption } from "./date-formats.ts";
+import { unsupportedNumberOption } from "./number-formats.ts";
 
 /** The options of Vite's `css.modules` that decide a class's name, as postcss-modules reads them. */
 export type CssModulesConfig = NonNullable<Config["cssModules"]>;
@@ -205,7 +207,7 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
   }
   if (raw.i18n !== undefined) {
     const i = raw.i18n;
-    if (!isObject(i)) return wrong("i18n", "an object: `{ messages, locale?, fallbackLocale?, rust?, partialLocales?, pluralRules? }`");
+    if (!isObject(i)) return wrong("i18n", "an object: `{ messages, locale?, fallbackLocale?, rust?, partialLocales?, pluralRules?, numberFormats?, datetimeFormats? }`");
     keys(i, "i18n", shape.i18n);
     string(i, "messages", "i18n.messages", true);
     string(i, "locale", "i18n.locale");
@@ -216,6 +218,24 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
       if (i.rust.keys !== undefined && !isStrings(i.rust.keys)) wrong("i18n.rust.keys", 'a list of message keys or groups of them, as `["email", "notify.title"]`');
     }
     if (i.partialLocales !== undefined && !isStrings(i.partialLocales)) wrong("i18n.partialLocales", 'a list of locales, as `["en-GB"]`');
+    if (i.numberFormats !== undefined && (!isObject(i.numberFormats) || !Object.values(i.numberFormats).every((f) => isObject(f) && Object.values(f).every(isObject)))) {
+      wrong("i18n.numberFormats", 'an object of locales, each an object of formats by name, as `{ "en": { "price": { "style": "currency", "currency": "EUR" } } }`');
+    }
+    for (const [locale, formats] of Object.entries(isObject(i.numberFormats) ? i.numberFormats : {})) {
+      for (const [name, options] of Object.entries(formats as Json)) {
+        const problem = unsupportedNumberOption(options as Json);
+        if (problem !== null) refuse("FV1421", `the number format \`${name}\` of \`${locale}\` in ${file}: ${problem}`);
+      }
+    }
+    if (i.datetimeFormats !== undefined && (!isObject(i.datetimeFormats) || !Object.values(i.datetimeFormats).every((f) => isObject(f) && Object.values(f).every(isObject)))) {
+      wrong("i18n.datetimeFormats", 'an object of locales, each an object of formats by name, as `{ "en": { "short": { "dateStyle": "short", "timeZone": "UTC" } } }`');
+    }
+    for (const [locale, formats] of Object.entries(isObject(i.datetimeFormats) ? i.datetimeFormats : {})) {
+      for (const [name, options] of Object.entries(formats as Json)) {
+        const problem = unsupportedDateOption(options as Json);
+        if (problem !== null) refuse("FV1426", `the date format \`${name}\` of \`${locale}\` in ${file}: ${problem}`);
+      }
+    }
     if (i.pluralRules !== undefined && i.pluralRules !== "vue-i18n" && i.pluralRules !== "cldr") wrong("i18n.pluralRules", '`"cldr"`, for the CLDR plural rules of each language, or `"vue-i18n"`, for vue-i18n\'s default rule');
   }
   if (raw.helpers !== undefined) {

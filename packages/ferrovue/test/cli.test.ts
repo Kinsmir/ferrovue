@@ -433,7 +433,7 @@ it("--format json writes a refusal as a diagnostic, and fails as without it", ()
           endColumn: null,
           code: "FV1805",
           severity: "error",
-          title: "Locale formatting with `Intl`, `.toLocaleString()`, `.localeCompare()`, `$d` or `$n`",
+          title: "Locale formatting with `Intl`, `.toLocaleString()` or `.localeCompare()`",
           message: "`.toLocaleString()` formats by locale with `Intl`, whose output differs between Node, Chromium, Firefox and Safari: format the value in Rust and pass a string, or translate it with `$t` (see the `dates_and_prices` guide)",
           help: null,
           docs: `${DOCS}#fv1805`,
