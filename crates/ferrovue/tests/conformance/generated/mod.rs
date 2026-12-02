@@ -9,7 +9,7 @@
 // it needs.
 #![allow(dead_code)]
 
-ferrovue::__compat!(9);
+ferrovue::__compat!(10);
 
 pub mod account_nav;
 pub mod and_chains;
@@ -163,6 +163,7 @@ pub mod mapped_choice;
 pub mod markup;
 pub mod math_more;
 pub mod menu;
+pub mod message_exists;
 pub mod meter;
 pub mod mixed_ternary;
 pub mod modal;
@@ -1186,6 +1187,12 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let router = route_table::router();
             let route = router.at(&fixture.route);
             menu::try_render(&mut out, &props, &route).map_err(|e| e.to_string())?;
+        }
+        "MessageExists" => {
+            let props: message_exists::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let i18n = i18n::i18n(fixture.locale.as_deref().unwrap_or(i18n::LOCALE));
+            message_exists::try_render(&mut out, &props, &i18n).map_err(|e| e.to_string())?;
         }
         "Meter" => {
             let props: meter::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;

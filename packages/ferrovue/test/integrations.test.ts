@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { generate } from "../src/compiler.ts";
+import type { GenError } from "../src/errors.ts";
 import { localeMessages } from "../src/locales.ts";
 import { CONFIG, compile, island } from "./project.ts";
 
@@ -474,6 +475,57 @@ defineProps<{ n: number }>();
       expect(listing(["-"])).toThrow(expect.objectContaining({ code: "FV1417", message: expect.stringContaining("the message `-` has no letter or digit") }));
       expect(listing([], { "": "x" })).not.toThrow();
       expect(() => withTree(island(translating("$t('a')")), { "en.json": { "": "x" } }, { rust: {} })).toThrow(expect.objectContaining({ code: "FV1417" }));
+    });
+
+    it("checks a key with $te or useI18n's te, in the locales t() looks in or in the locale it is given", () => {
+      const out = withLocales(island(translating("$te('a') && $te('a', 'nl')")), { a: "x" });
+      expect(out.get("x.rs")).toContain('fv_i18n.te("a") && fv_i18n.te_in("a", "nl")');
+      expect(out.get("x.rs")).toContain("fv_i18n: &fv::i18n::I18n");
+      const setup = `<script setup lang="ts">
+import { useI18n } from "vue-i18n";
+const props = defineProps<{ key: string }>();
+const { te: has } = useI18n();
+</script>
+<template><p v-if="has(props.key, 'en')">{{ has('b.' + props.key) }}</p></template>`;
+      const viaSetup = withLocales(island(setup), { a: "x" }).get("x.rs")!;
+      expect(viaSetup).toContain("if fv_i18n.te_in(&props.key, \"en\") {");
+      expect(viaSetup).toContain('fv_i18n.te(&format!("b.{}", props.key))');
+    });
+
+    it("refuses te() without locale files, and with no key, more than a locale, or a value that is not a string", () => {
+      expect(() => compile(island(translating("$te('a')")))).toThrow(expect.objectContaining({ code: "FV1407", message: expect.stringContaining("`te()` needs `i18n`") }));
+      for (const call of ["$te()", "$te('a', 'nl', 'en')"]) {
+        expect(() => withLocales(island(translating(call)), {}), call).toThrow(expect.objectContaining({ code: "FV1419", message: expect.stringContaining("`te()` takes a key, and a locale to look in") }));
+      }
+      for (const call of ["$te(n)", "$te('a', n)"]) {
+        expect(() => withLocales(island(translating(call)), {}), call).toThrow(expect.objectContaining({ code: "FV1419", message: expect.stringContaining("are strings") }));
+      }
+    });
+
+    it("warns of each locale that lacks a message another locale has, but those listed as partial", () => {
+      const warned = (files: Record<string, unknown>, partialLocales?: string[]): GenError[] => {
+        const root = island(translating("$t('a')"));
+        mkdirSync(join(root, "locales"), { recursive: true });
+        for (const [path, data] of Object.entries(files)) {
+          mkdirSync(dirname(join(root, "locales", path)), { recursive: true });
+          writeFileSync(join(root, "locales", path), JSON.stringify(data));
+        }
+        const warnings: GenError[] = [];
+        generate(root, { ...CONFIG, i18n: { messages: "locales", ...(partialLocales ? { partialLocales } : {}) } }, new Map(), { warn: (w) => warnings.push(w) });
+        return warnings;
+      };
+      const both = { "en.json": { a: "A", b: "B" }, "nl/shop.json": { c: "C" }, "nl.json": { a: "A" }, "en-GB.json": { b: "B" } };
+      const warnings = warned({ ...both, "en/shop.json": { c: "C" } });
+      expect(warnings.map((w) => [w.code, w.at?.file, w.what])).toEqual([
+        ["FV1420", "locales/en-GB", "the locale `en-GB` has no message for 2 keys another locale has: `a`, `shop.c`; add them to its files, or list `en-GB` in `i18n.partialLocales`"],
+        ["FV1420", "locales/nl", "the locale `nl` has no message for a key another locale has: `b`; add it to its files, or list `nl` in `i18n.partialLocales`"],
+      ]);
+      expect(warnings[1]!.message).toBe(`locales/nl: ${warnings[1]!.what}`);
+      expect(warned({ ...both, "en/shop.json": { c: "C" } }, ["en-GB", "nl"])).toEqual([]);
+      expect(warned({ "en.json": { a: "A", nested: { b: "B" } }, "nl.json": { a: "A", nested: { b: "B" } } })).toEqual([]);
+      const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${String(i).padStart(2, "0")}`, "x"]));
+      const [cut] = warned({ "en.json": many, "nl.json": {} });
+      expect(cut!.what).toContain("has no message for 12 keys another locale has: `k00`, `k01`, `k02`, `k03`, `k04`, `k05`, `k06`, `k07`, `k08`, `k09`, and 2 more; add them");
     });
 
     it("gives fixtures each locale's files merged as the client merges them", () => {

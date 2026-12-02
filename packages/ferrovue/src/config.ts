@@ -96,8 +96,8 @@ export interface Config {
    * cannot know what its `getSSRProps` would add. */
   clientDirectives?: string[];
   /** vue-i18n: the directory of locale files (`en.json`, `nl.json`, or a folder per locale), the
-   * locale a page renders in when it names none, the locales a missing message falls back to, and
-   * the messages Rust code translates outside components. */
+   * locale a page renders in when it names none, the locales a missing message falls back to, the
+   * messages Rust code translates outside components, and the locales that may lack messages. */
   i18n?: {
     /** The directory of locale files: a file per locale (`en.json`), or a folder per locale with a
      * file per domain (`en/inbox.json`), whose messages sit under the domain's key (`inbox.*`). */
@@ -113,6 +113,10 @@ export interface Config {
        * `email.*`): every message when left out. */
       keys?: string[];
     };
+    /** The locales meant to hold only some messages, such as an `en-GB` that changes a few words of
+     * `en`: the compiler warns of every other locale that lacks a message another locale has
+     * (FV1420). */
+    partialLocales?: string[];
   };
   /** How a `<style scoped>` component's `data-v-` id is computed, which must be how
    * `@vitejs/plugin-vue` computes it for the client: from the file's path (`"filepath"`, the

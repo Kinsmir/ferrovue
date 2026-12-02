@@ -28,6 +28,7 @@ export interface Config {
         rust?: {
             keys?: string[];
         };
+        partialLocales?: string[];
     };
     inlineBlockClasses?: string[];
     isProduction?: boolean;

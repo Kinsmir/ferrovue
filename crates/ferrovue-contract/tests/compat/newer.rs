@@ -1,3 +1,3 @@
-ferrovue::__compat!(10);
+ferrovue::__compat!(11);
 
 fn main() {}

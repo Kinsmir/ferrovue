@@ -1452,8 +1452,8 @@ export const ERRORS: {
         readonly detail: "A value given to `t()`, among its named values or in its list, is a string, a number or a boolean that is present. vue-i18n turns `undefined`, `null`, lists and objects into text by rules of its own, which ferrovue does not reproduce. Narrow an optional value with `v-if` first, or fall back with `??`.";
     };
     readonly FV1407: {
-        readonly title: "`t()` without `i18n` configured";
-        readonly detail: "A template calls `$t` or `useI18n()`'s `t`, and `ferrovue.config.json` has no `i18n`. The compiler reads the messages from the locale files at build time and needs their directory: `\"i18n\": { \"messages\": \"client/locales\" }`, one JSON file per locale. See [`i18n`](crate::guide::i18n).";
+        readonly title: "`t()` or `te()` without `i18n` configured";
+        readonly detail: "A template calls `$t`, `$te`, or `useI18n()`'s `t` or `te`, and `ferrovue.config.json` has no `i18n`. The compiler reads the messages from the locale files at build time and needs their directory: `\"i18n\": { \"messages\": \"client/locales\" }`, one JSON file per locale. See [`i18n`](crate::guide::i18n).";
     };
     readonly FV1408: {
         readonly title: "`t()` with unsupported arguments";
@@ -1477,7 +1477,7 @@ export const ERRORS: {
     };
     readonly FV1413: {
         readonly title: "`useI18n()` not destructured into plain names";
-        readonly detail: "What `useI18n()` returns is destructured into plain names, renamed or not: `const { t, locale } = useI18n()`. A rest element, a computed key, a nested pattern or a default leaves the compiler without a name for each part. Of the parts, `t` and `locale` render on the server; `d`, `n` and the rest are client-only.";
+        readonly detail: "What `useI18n()` returns is destructured into plain names, renamed or not: `const { t, locale } = useI18n()`. A rest element, a computed key, a nested pattern or a default leaves the compiler without a name for each part. Of the parts, `t`, `te` and `locale` render on the server; `d`, `n` and the rest are client-only.";
     };
     readonly FV1414: {
         readonly title: "Plural number that chooses no case of the message, as it renders";
@@ -1498,6 +1498,14 @@ export const ERRORS: {
     readonly FV1418: {
         readonly title: "Locale file or folder whose name vue-i18n's keys cannot reach";
         readonly detail: "The messages of `<locale>/<domain>.json` sit under the key `<domain>`, and those of a folder inside `<locale>/` under the folder's name. vue-i18n reads a key such as `inbox.title` as segments split at each `.`, and a bracket, a quote or a line break has a meaning of its own there, so a name holding one of them gives messages no key reaches: `en/inbox.v2.json` would be `inbox.v2.*`, which vue-i18n reads as `inbox`, then `v2`. Rename the file or folder. See [`i18n`](crate::guide::i18n#a-folder-per-locale).";
+    };
+    readonly FV1419: {
+        readonly title: "`te()` with unsupported arguments";
+        readonly detail: "`te()` takes a message key, a string, and may take a locale, a string: `te(\"inbox.title\")` checks the locales `t()` looks in, the current one and its fallbacks, and `te(\"inbox.title\", \"nl\")` checks that locale alone, as vue-i18n's `te` does. A call with no arguments, more than two, or one that is not a string is refused. See [`i18n`](crate::guide::i18n#what-is-supported).";
+    };
+    readonly FV1420: {
+        readonly title: "Locale missing messages another locale has";
+        readonly detail: "A warning: a key with a message in one locale has none in this one, so a page in this locale shows the fallback locale's message, or the key itself where no fallback has it. The warning lists the keys, up to ten. Add the messages to the locale's files. A locale meant to hold only some messages, such as an `en-GB` that changes a few words of `en`, goes in `i18n.partialLocales`, which leaves it out of the check. See [`i18n`](crate::guide::i18n#missing-messages).";
     };
     readonly FV1501: {
         readonly title: "Twin props that are not attributes or an object literal";
