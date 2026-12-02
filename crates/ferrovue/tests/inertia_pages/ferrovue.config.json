@@ -1,0 +1,5 @@
+{
+  "components": "components",
+  "out": "generated",
+  "inertia": { "pages": "pages", "layout": "AppLayout" }
+}

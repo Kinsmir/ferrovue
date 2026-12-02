@@ -1855,6 +1855,30 @@ export const ERRORS: {
         readonly title: "Loader result bound to a pattern";
         readonly detail: "`const post = await loadPost(id)` binds the result to a name; `const { title, tags } = await loadPost(id)` destructures the object it returns into plain names. `const [post, views] = await Promise.all([…])` binds each call's result to a name. Nested patterns, defaults, `...rest`, and array patterns of anything but `Promise.all` are refused: bind the result and read its fields.";
     };
+    readonly FV2101: {
+        readonly title: "Inertia pages folder the compiler cannot read";
+        readonly detail: "`inertia.pages` names a folder of the project, read with its subfolders for `.vue` files, each a page named by its path (`Users/Show` for `Users/Show.vue`). It is a folder of its own: the components folder neither holds it nor sits inside it, since a page and a component would then be one file compiled twice.";
+    };
+    readonly FV2102: {
+        readonly title: "Page layout the compiler cannot read";
+        readonly detail: "A page names its layout in `defineOptions({ layout: AppLayout })`, a component it imports, or nested layouts as an array, outermost first: `layout: [AppLayout, SettingsLayout]`. A layout chosen by a function, a render function, or layout props given beside the component are read by the client alone, so the server could render another page: name the components.";
+    };
+    readonly FV2103: {
+        readonly title: "Layout that is not a compiled component";
+        readonly detail: "The server renders a page's first visit inside its layouts, so each layout, named by a page or by `inertia.layout`, is a component of the components folder, which ferrovue compiles.";
+    };
+    readonly FV2104: {
+        readonly title: "Inertia page or layout that takes more than its props";
+        readonly detail: "The first visit renders the page and its layouts from the props the visit sends. A page or layout that reads the route, a store, the head, a locale, loaders or values provided by an ancestor, or holds `<RouterView>`, needs more than those props, which Inertia pages cannot be given yet: pass the values as props.";
+    };
+    readonly FV2105: {
+        readonly title: "Inertia page or layout with `inheritAttrs: true`";
+        readonly detail: "Inertia gives a page and each layout every prop of the page, and keeps the ones a component does not declare off its root by setting `inheritAttrs` to `false`. A component that sets `inheritAttrs: true` puts them on its root as attributes, which the server does not reproduce: remove the option.";
+    };
+    readonly FV2106: {
+        readonly title: "Layout whose default slot takes props or slot scope ids";
+        readonly detail: "Inertia puts the page in a layout's default slot as content that reads no slot props. A layout's `<slot />` passes none, and its styles do not use `:slotted()`, so that the page renders the same on the server.";
+    };
 };
 
 // @public

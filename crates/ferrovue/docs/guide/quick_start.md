@@ -68,6 +68,7 @@ network access, point it at the installed package: `"./node_modules/ferrovue/sch
 | `inlineBlockClasses` | no | The classes a stylesheet makes `inline-block`: with `"trim-edges"`, a line break between such an element and an inline neighbour warns (FV0427), as its space shows as a gap. See [`generated_code`](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#whitespace) |
 | `cssModules` | no | `{ generateScopedName, hashPrefix?, context? }`, as Vite's `css.modules` names CSS module classes: needed for `<style module>`. `context` is the directory Vite runs in (default `viteRoot`). See [`scoped_styles`](crate::guide::scoped_styles#css-modules) |
 | `builders` | no | `false` leaves out each props struct's and shared type's `new()` and setters, for an app that builds its props as struct literals (default `true`). See [`props`](crate::guide::props#building-props) |
+| `inertia` | no | Inertia pages: `{ pages, layout? }`, the folder of page components, each named by its path (`Users/Show.vue` is `Users/Show`), and the layout or layouts every page renders inside unless it names its own in `defineOptions({ layout })`. Each page gets a `page(&props)` for `ferrovue::inertia`. See [`inertia`](crate::guide::inertia) |
 
 # 3. Write a component
 

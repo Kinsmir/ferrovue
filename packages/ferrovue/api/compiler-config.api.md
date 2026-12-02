@@ -36,6 +36,10 @@ export interface Config {
         numberFormats?: Record<string, Record<string, NumberOptions>>;
         datetimeFormats?: Record<string, Record<string, DateOptions>>;
     };
+    inertia?: {
+        pages: string;
+        layout?: string | string[];
+    };
     inlineBlockClasses?: string[];
     isProduction?: boolean;
     out?: string;

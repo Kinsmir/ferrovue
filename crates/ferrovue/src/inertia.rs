@@ -16,8 +16,54 @@ mod frameworks;
 mod tests;
 
 type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-type Render<'a> =
-    Box<dyn FnOnce(&mut String, &Map<String, Value>) -> Result<(), Error> + Send + 'a>;
+type Render<'a> = Box<dyn FnOnce(&mut String, &PageProps) -> Result<(), Error> + Send + 'a>;
+
+/// The props a visit sends, by name, which a page's server render reads.
+pub type PageProps = Map<String, Value>;
+
+/// Read the page's or a layout's props from the visit's. For generated code.
+///
+/// # Errors
+///
+/// When the props are not that component's.
+#[doc(hidden)]
+pub fn props_of<P: serde::de::DeserializeOwned>(props: &PageProps) -> Result<P, Error> {
+    P::deserialize(Value::Object(props.clone()))
+        .map_err(|e| Error::new(format!("the props do not fit the page: {e}")))
+}
+
+/// A page of a project's table, the generated `PAGES`: its name and its server render.
+#[derive(Clone, Copy)]
+pub struct PageEntry {
+    name: &'static str,
+    render: fn(&mut String, &PageProps) -> Result<(), Error>,
+}
+
+impl PageEntry {
+    /// An entry of the table. For generated code.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn new(
+        name: &'static str,
+        render: fn(&mut String, &PageProps) -> Result<(), Error>,
+    ) -> Self {
+        PageEntry { name, render }
+    }
+
+    /// The page's name: `Users/Show`.
+    #[must_use]
+    pub fn name(&self) -> &'static str {
+        self.name
+    }
+}
+
+impl fmt::Debug for PageEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PageEntry")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
 type Template = Arc<dyn Fn(&mut String, &str) + Send + Sync>;
 
 /// A page component with its props, which [`Inertia::render`] answers a request with: what a
@@ -65,7 +111,7 @@ impl<'a> Page<'a> {
     #[must_use]
     pub fn with_render(
         mut self,
-        render: impl FnOnce(&mut String, &Map<String, Value>) -> Result<(), Error> + Send + 'a,
+        render: impl FnOnce(&mut String, &PageProps) -> Result<(), Error> + Send + 'a,
     ) -> Self {
         self.render = Some(Box::new(render));
         self
@@ -122,6 +168,7 @@ pub struct App {
     template: Template,
     version: Option<Arc<str>>,
     id: Arc<str>,
+    pages: Vec<&'static [PageEntry]>,
 }
 
 static INSTALLED: RwLock<Option<App>> = RwLock::new(None);
@@ -136,6 +183,7 @@ impl App {
             template: Arc::new(template),
             version: None,
             id: Arc::from("app"),
+            pages: Vec::new(),
         }
     }
 
@@ -160,6 +208,26 @@ impl App {
     pub fn with_id(mut self, id: impl Into<String>) -> Self {
         self.id = Arc::from(id.into());
         self
+    }
+
+    /// Render the pages of `pages`, a project's generated `PAGES`, on the server when a handler
+    /// names one by string with [`Inertia::named`]. A name two tables hold is found in the one
+    /// added first.
+    #[must_use]
+    pub fn with_pages(mut self, pages: &'static [PageEntry]) -> Self {
+        self.pages.push(pages);
+        self
+    }
+
+    /// The page called `name` in the tables [`with_pages`](Self::with_pages) added.
+    #[must_use]
+    pub fn page(&self, name: &str) -> Option<&'static PageEntry> {
+        self.pages.iter().find_map(|table| {
+            table
+                .binary_search_by(|p| p.name.cmp(name))
+                .ok()
+                .map(|i| &table[i])
+        })
     }
 
     /// The asset version, if any.
@@ -195,6 +263,7 @@ impl fmt::Debug for App {
         f.debug_struct("App")
             .field("version", &self.version)
             .field("id", &self.id)
+            .field("pages", &self.pages)
             .finish_non_exhaustive()
     }
 }
@@ -481,13 +550,21 @@ impl Inertia {
     }
 
     /// Answer with the page component called `component`, with the fields of `props` as its props.
-    /// The first visit leaves the page for the client to render.
+    /// The first visit renders on the server when the app's pages
+    /// ([`App::with_pages`]) hold the page, and is left for the client to render otherwise.
     pub fn named<'a>(
         self,
         component: impl Into<Cow<'a, str>>,
         props: &impl Serialize,
     ) -> Response<'a> {
-        self.render(Page::new(component, props))
+        let component = component.into();
+        let entry = self.app.page(&component);
+        let page = Page::new(component, props);
+        let page = match entry {
+            Some(entry) => page.with_render(entry.render),
+            None => page,
+        };
+        self.render(page)
     }
 
     /// Redirect to `location` after a form: `303 See Other` after `PUT`, `PATCH` or `DELETE`, so
