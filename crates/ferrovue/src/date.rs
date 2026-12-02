@@ -10,9 +10,11 @@ use self::calendar::{civil, date_part, integer, time, time_part, v8_day};
 use self::iso::iso_time;
 
 mod calendar;
-#[cfg(feature = "chrono")]
-mod chrono_time;
 mod iso;
+#[cfg(feature = "jiff")]
+mod jiff_time;
+#[cfg(feature = "time")]
+mod time_time;
 
 /// A JavaScript `Date`: its time value, the milliseconds since 1970-01-01T00:00:00Z, a whole number
 /// within ±8.64 × 10¹⁵, or `NaN` for an invalid date. It is the Rust type of a prop the component
@@ -183,8 +185,8 @@ impl<'de> Deserialize<'de> for JsDate {
 
 /// A Rust type a `Date` prop may be: one that holds a JavaScript time value, which the template's
 /// `.getTime()`, `.toISOString()` and `.getUTC…()` read. [`JsDate`] implements it, and so does
-/// `chrono::DateTime<chrono::Utc>` with the `chrono` feature; `dateType` in `ferrovue.config.json`
-/// chooses which one the props are.
+/// `jiff::Timestamp` with the `jiff` feature and `time::UtcDateTime` with the `time` feature;
+/// `dateType` in `ferrovue.config.json` chooses which one the props are.
 ///
 /// Generated code clips what `time_value` returns as `new Date(value)` does, in the markup and in
 /// an island's `data-props` alike: a fraction is truncated toward zero, and a value that is not
@@ -244,8 +246,8 @@ pub fn js_time_of<T: JsTime>(date: &T) -> f64 {
 ///
 /// # Panics
 ///
-/// When the prop's type cannot hold the date: `chrono::DateTime<Utc>` holds no invalid date, nor
-/// one beyond ±262,142 years.
+/// When the prop's type cannot hold the date: `jiff::Timestamp` and `time::UtcDateTime` hold no
+/// invalid date, nor one beyond the years −9999 to 9999.
 #[doc(hidden)]
 #[must_use]
 pub fn js_date_prop<T: JsTime>(t: f64) -> T {
@@ -447,45 +449,52 @@ pub mod dates_in {
     }
 }
 
-/// A [`JsDate`] that `chrono::DateTime<Utc>` cannot hold: an invalid date, or one beyond
-/// chrono's ±262,142 years. JavaScript's dates reach from −271821 to +275760.
+/// A [`JsDate`] that `jiff::Timestamp` or `time::UtcDateTime` cannot hold: an invalid date, or
+/// one beyond the years −9999 to 9999 they hold (jiff's −009999-01-02T01:59:59Z to
+/// 9999-12-30T22:00:00.999999999Z, time's −9999-01-01 to 9999-12-31). JavaScript's dates reach
+/// from −271821 to +275760. With time's own `large-dates` feature, only an invalid date.
 ///
 /// # Example
 ///
 /// ```
-/// use chrono::{DateTime, Utc};
+/// # #[cfg(feature = "jiff")]
+/// # fn main() {
 /// use ferrovue::date::JsDate;
+/// use jiff::Timestamp;
 ///
-/// let far = JsDate::parse("+270000-01-01").unwrap();
-/// let refused = DateTime::<Utc>::try_from(far).unwrap_err();
+/// let far = JsDate::parse("+010000-01-01").unwrap();
+/// let refused = Timestamp::try_from(far).unwrap_err();
 /// assert_eq!(refused.date(), far);
-/// assert!(DateTime::<Utc>::try_from(JsDate::INVALID).is_err());
+/// assert!(Timestamp::try_from(JsDate::INVALID).is_err());
+/// # }
+/// # #[cfg(not(feature = "jiff"))]
+/// # fn main() {}
 /// ```
-#[cfg(feature = "chrono")]
+#[cfg(any(feature = "jiff", feature = "time"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(docsrs, doc(cfg(feature = "chrono")))]
+#[cfg_attr(docsrs, doc(cfg(any(feature = "jiff", feature = "time"))))]
 pub struct DateOutOfRange(JsDate);
 
-#[cfg(feature = "chrono")]
+#[cfg(any(feature = "jiff", feature = "time"))]
 impl DateOutOfRange {
-    /// The date chrono cannot hold.
+    /// The date the type cannot hold.
     #[must_use]
     pub const fn date(self) -> JsDate {
         self.0
     }
 }
 
-#[cfg(feature = "chrono")]
+#[cfg(any(feature = "jiff", feature = "time"))]
 impl fmt::Display for DateOutOfRange {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.0.to_iso_string() {
-            Some(iso) => write!(f, "{iso} is beyond the dates chrono holds"),
-            None => f.write_str("an invalid date has no chrono date"),
+            Some(iso) => write!(f, "{iso} is beyond the dates the type holds"),
+            None => f.write_str("an invalid date has no value in the type"),
         }
     }
 }
 
-#[cfg(feature = "chrono")]
+#[cfg(any(feature = "jiff", feature = "time"))]
 impl std::error::Error for DateOutOfRange {}
 
 const MS_PER_DAY: i64 = 86_400_000;

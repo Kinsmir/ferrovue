@@ -13,23 +13,23 @@ pub const NAME: &str = "DateDays";
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct Props<'a> {
     #[serde(with = "fv::date::dates_in")]
-    pub days: Vec<chrono::DateTime<chrono::Utc>>,
+    pub days: Vec<jiff::Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "fv::date::dates_in")]
-    pub maybe: Option<Vec<chrono::DateTime<chrono::Utc>>>,
+    pub maybe: Option<Vec<jiff::Timestamp>>,
     #[serde(with = "fv::date::dates_in")]
-    pub by: ferrovue::props::Record<'a, chrono::DateTime<chrono::Utc>>,
+    pub by: ferrovue::props::Record<'a, jiff::Timestamp>,
     #[serde(with = "fv::date::dates_in")]
-    pub seen: Vec<Option<chrono::DateTime<chrono::Utc>>>,
+    pub seen: Vec<Option<jiff::Timestamp>>,
 }
 
 impl<'a> Props<'a> {
     /// Props with its required fields, every optional one absent.
-    pub fn new(days: Vec<chrono::DateTime<chrono::Utc>>, by: ferrovue::props::Record<'a, chrono::DateTime<chrono::Utc>>, seen: Vec<Option<chrono::DateTime<chrono::Utc>>>) -> Self {
+    pub fn new(days: Vec<jiff::Timestamp>, by: ferrovue::props::Record<'a, jiff::Timestamp>, seen: Vec<Option<jiff::Timestamp>>) -> Self {
         Props { days, maybe: None, by, seen }
     }
 
     /// Set `maybe`, which is absent otherwise.
-    pub fn maybe(mut self, maybe: Vec<chrono::DateTime<chrono::Utc>>) -> Self {
+    pub fn maybe(mut self, maybe: Vec<jiff::Timestamp>) -> Self {
         self.maybe = Some(maybe);
         self
     }

@@ -145,8 +145,8 @@
       "type": "string"
     },
     "dateType": {
-      "description": "The Rust type a `Date` prop is, which must implement `ferrovue::date::JsTime`: `ferrovue::date::JsDate` by default, or `chrono::DateTime<chrono::Utc>` with the crate's `chrono` feature.",
-      "markdownDescription": "The Rust type a `Date` prop is, which must implement `ferrovue::date::JsTime`: `ferrovue::date::JsDate` by default, or `chrono::DateTime<chrono::Utc>` with the crate's `chrono` feature.",
+      "description": "The Rust type a `Date` prop is, which must implement `ferrovue::date::JsTime`: `ferrovue::date::JsDate` by default, `jiff::Timestamp` with the crate's `jiff` feature, or `time::UtcDateTime` with its `time` feature.",
+      "markdownDescription": "The Rust type a `Date` prop is, which must implement `ferrovue::date::JsTime`: `ferrovue::date::JsDate` by default, `jiff::Timestamp` with the crate's `jiff` feature, or `time::UtcDateTime` with its `time` feature.",
       "type": "string",
       "default": "ferrovue::date::JsDate"
     },

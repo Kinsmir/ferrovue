@@ -372,11 +372,25 @@ defineProps<{ note?: string }>();
     });
   });
 
-  describe("chrono::DateTime<chrono::Utc>", () => {
-    it("is what the Rust test of chrono Date props compiles, from the conformance suite's components", () => {
-      const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/chrono_dates");
+  describe("jiff::Timestamp", () => {
+    it("is what the Rust test of jiff Date props compiles, from the conformance suite's components", () => {
+      const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/jiff_dates");
       const config = loadConfig(root);
-      expect(config.dateType).toBe("chrono::DateTime<chrono::Utc>");
+      expect(config.dateType).toBe("jiff::Timestamp");
+      for (const name of readdirSync(join(root, config.components))) {
+        expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
+      }
+      const out = generate(root, config);
+      expect([...out.keys()].toSorted()).toEqual(readdirSync(join(root, config.out)).toSorted());
+      for (const [name, text] of out) expect(readFileSync(join(root, config.out, name), "utf8"), name).toBe(text);
+    });
+  });
+
+  describe("time::UtcDateTime", () => {
+    it("is what the Rust test of time Date props compiles, from the conformance suite's components", () => {
+      const root = join(import.meta.dirname, "../../../crates/ferrovue/tests/time_dates");
+      const config = loadConfig(root);
+      expect(config.dateType).toBe("time::UtcDateTime");
       for (const name of readdirSync(join(root, config.components))) {
         expect(readFileSync(join(root, config.components, name), "utf8"), name).toBe(readFileSync(join(root, "../conformance/components", name), "utf8"));
       }

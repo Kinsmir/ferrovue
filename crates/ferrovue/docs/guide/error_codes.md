@@ -1718,7 +1718,7 @@ The `rust` of each entry of `helpers.functions` in `ferrovue.config.json` is wri
 
 `dateType` or `trustedHtml` that is not a Rust type.
 
-`dateType` and `trustedHtml` in `ferrovue.config.json` are written into the generated props structs as the type of a field, so each must be a path of a Rust type, with generic arguments and lifetimes if it takes any: `chrono::DateTime<chrono::Utc>`, `crate::sanitize::SafeHtml<'a>`. Anything else is refused, as it could add fields or code to the struct. Write the type's full path.
+`dateType` and `trustedHtml` in `ferrovue.config.json` are written into the generated props structs as the type of a field, so each must be a path of a Rust type, with generic arguments and lifetimes if it takes any: `jiff::Timestamp`, `crate::sanitize::SafeHtml<'a>`. Anything else is refused, as it could add fields or code to the struct. Write the type's full path.
 
 ## FV1123
 
@@ -2618,7 +2618,7 @@ A list of `Date`s, `(Date | null)[]` and `Record<string, Date>` are each read as
 
 Date a child's `Date` prop cannot hold, as it renders.
 
-A component passes a date it computed to a child's `Date` prop, whose Rust type is the one `dateType` names. A type that holds fewer dates than JavaScript, such as `chrono::DateTime<Utc>`, which holds no invalid date nor one beyond ±262,142 years, cannot hold every date a parent computes. Such a date is refused as the component renders. A generated `try_render` returns it as a `ferrovue::render::Refused`, with the component and the line and column of the expression, so a server can answer `400 Bad Request`; `render` panics with its message. See [`errors_and_limits`](crate::guide::errors_and_limits#refused-at-render-time). Check the dates before rendering, or name a `dateType` that holds every date, such as `ferrovue::date::JsDate`. See [`dates_and_prices`](crate::guide::dates_and_prices).
+A component passes a date it computed to a child's `Date` prop, whose Rust type is the one `dateType` names. A type that holds fewer dates than JavaScript, such as `jiff::Timestamp` or `time::UtcDateTime`, which hold no invalid date nor one beyond the years −9999 to 9999, cannot hold every date a parent computes. Such a date is refused as the component renders. A generated `try_render` returns it as a `ferrovue::render::Refused`, with the component and the line and column of the expression, so a server can answer `400 Bad Request`; `render` panics with its message. See [`errors_and_limits`](crate::guide::errors_and_limits#refused-at-render-time). Check the dates before rendering, or name a `dateType` that holds every date, such as `ferrovue::date::JsDate`. See [`dates_and_prices`](crate::guide::dates_and_prices).
 
 # Statements and functions: FV19xx
 
