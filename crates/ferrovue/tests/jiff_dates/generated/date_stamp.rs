@@ -11,29 +11,29 @@ pub const NAME: &str = "DateStamp";
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct Props {
     #[serde(with = "fv::date::date_prop")]
-    pub at: chrono::DateTime<chrono::Utc>,
+    pub at: jiff::Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "fv::date::opt_date_prop")]
-    pub edited: Option<chrono::DateTime<chrono::Utc>>,
+    pub edited: Option<jiff::Timestamp>,
     #[serde(default, with = "fv::date::opt_date_prop")]
-    pub deleted: Option<chrono::DateTime<chrono::Utc>>,
+    pub deleted: Option<jiff::Timestamp>,
     #[serde(with = "fv::date::date_prop")]
-    pub shown: chrono::DateTime<chrono::Utc>,
+    pub shown: jiff::Timestamp,
 }
 
 impl Props {
     /// Props with its required fields, every optional one absent and every nullable one `null`.
-    pub fn new(at: chrono::DateTime<chrono::Utc>, shown: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn new(at: jiff::Timestamp, shown: jiff::Timestamp) -> Self {
         Props { at, edited: None, deleted: None, shown }
     }
 
     /// Set `edited`, which is absent otherwise.
-    pub fn edited(mut self, edited: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn edited(mut self, edited: jiff::Timestamp) -> Self {
         self.edited = Some(edited);
         self
     }
 
     /// Set `deleted`, which is `null` otherwise.
-    pub fn deleted(mut self, deleted: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn deleted(mut self, deleted: jiff::Timestamp) -> Self {
         self.deleted = Some(deleted);
         self
     }

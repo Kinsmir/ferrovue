@@ -13,29 +13,29 @@ pub const NAME: &str = "DatePost";
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct Props<'a> {
     #[serde(with = "fv::date::date_prop")]
-    pub posted: chrono::DateTime<chrono::Utc>,
+    pub posted: time::UtcDateTime,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "fv::date::opt_date_prop")]
-    pub edited: Option<chrono::DateTime<chrono::Utc>>,
+    pub edited: Option<time::UtcDateTime>,
     #[serde(default, with = "fv::date::opt_date_prop")]
-    pub deleted: Option<chrono::DateTime<chrono::Utc>>,
+    pub deleted: Option<time::UtcDateTime>,
     pub title: Cow<'a, str>,
     pub tags: Vec<Cow<'a, str>>,
 }
 
 impl<'a> Props<'a> {
     /// Props with its required fields, every optional one absent and every nullable one `null`.
-    pub fn new(posted: chrono::DateTime<chrono::Utc>, title: impl Into<Cow<'a, str>>, tags: impl IntoIterator<Item = impl Into<Cow<'a, str>>>) -> Self {
+    pub fn new(posted: time::UtcDateTime, title: impl Into<Cow<'a, str>>, tags: impl IntoIterator<Item = impl Into<Cow<'a, str>>>) -> Self {
         Props { posted, edited: None, deleted: None, title: title.into(), tags: tags.into_iter().map(Into::into).collect() }
     }
 
     /// Set `edited`, which is absent otherwise.
-    pub fn edited(mut self, edited: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn edited(mut self, edited: time::UtcDateTime) -> Self {
         self.edited = Some(edited);
         self
     }
 
     /// Set `deleted`, which is `null` otherwise.
-    pub fn deleted(mut self, deleted: chrono::DateTime<chrono::Utc>) -> Self {
+    pub fn deleted(mut self, deleted: time::UtcDateTime) -> Self {
         self.deleted = Some(deleted);
         self
     }

@@ -159,7 +159,7 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
   for (const key of ["$schema", "stores", "trustedHtml", "dateType", "viteRoot"]) string(raw, key, key);
   for (const key of ["dateType", "trustedHtml"]) {
     if (typeof raw[key] === "string" && !isRustType(raw[key])) {
-      refuse("FV1122", `\`${key}\` in ${file} is ${JSON.stringify(raw[key])}, which is not the path of a Rust type: name the type from the crate root or a crate the project depends on, as \`chrono::DateTime<chrono::Utc>\` or \`crate::sanitize::SafeHtml\``);
+      refuse("FV1122", `\`${key}\` in ${file} is ${JSON.stringify(raw[key])}, which is not the path of a Rust type: name the type from the crate root or a crate the project depends on, as \`jiff::Timestamp\` or \`crate::sanitize::SafeHtml\``);
     }
   }
   if (raw.unions !== undefined) {

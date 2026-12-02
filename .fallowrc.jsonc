@@ -6,7 +6,8 @@
     "crates/ferrovue/tests/conformance/types/**",
     "crates/ferrovue-contract/components/**",
     "crates/ferrovue-contract/pages/**",
-    "crates/ferrovue/tests/chrono_dates/components/**",
+    "crates/ferrovue/tests/jiff_dates/components/**",
+    "crates/ferrovue/tests/time_dates/components/**",
     "crates/ferrovue/tests/closed_unions/components/**",
     "crates/ferrovue/tests/literal_props/components/**",
     "crates/ferrovue/tests/own_dates/components/**",
@@ -44,7 +45,8 @@
   ],
   "duplicates": {
     "ignore": [
-      "crates/ferrovue/tests/chrono_dates/components/**",
+      "crates/ferrovue/tests/jiff_dates/components/**",
+      "crates/ferrovue/tests/time_dates/components/**",
       "crates/ferrovue/tests/own_dates/components/**",
       "crates/ferrovue/tests/own_unions/components/**",
       "crates/ferrovue/tests/own_unions/types/**",

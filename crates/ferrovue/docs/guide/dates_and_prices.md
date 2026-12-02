@@ -123,7 +123,7 @@ the format holds:
 assert_eq!(ferrovue::date::js_to_iso_string(1_714_555_800_000.0), "2024-05-01T09:30:00.000Z");
 ```
 
-From `chrono`, `to_rfc3339_opts(SecondsFormat::Millis, true)` writes the format. Take care with
+From `jiff`, `timestamp.strftime("%Y-%m-%dT%H:%M:%S%.3fZ")` writes the format. Take care with
 other RFC 3339 writers: RFC 3339 allows any number of fractional digits, and the format takes
 exactly three. Simpler still, a `number` prop of milliseconds (`new Date(props.ms)`) needs no
 string at all.
@@ -231,7 +231,8 @@ The prop's Rust field is the type `dateType` in `ferrovue.config.json` names:
 | `dateType` | Rust field | Holds |
 |---|---|---|
 | none, or `ferrovue::date::JsDate` | [`JsDate`](crate::date::JsDate) | every date JavaScript holds, from −271821 to +275760, and invalid dates |
-| `chrono::DateTime<chrono::Utc>`, with the `chrono` feature | `chrono::DateTime<Utc>` | the dates from −262143 to +262142 to the nanosecond, and no invalid date |
+| `jiff::Timestamp`, with the `jiff` feature | `jiff::Timestamp` | the dates from −009999-01-02 to 9999-12-30 to the nanosecond, and no invalid date |
+| `time::UtcDateTime`, with the `time` feature | `time::UtcDateTime` | the dates from −9999 to 9999 (every date JavaScript holds with time's `large-dates`) to the nanosecond, and no invalid date |
 | a type of your own | that type, which implements [`JsTime`](crate::date::JsTime) | what its `from_time_value` takes |
 
 The generated `render` reads the prop through [`JsTime::time_value`](crate::date::JsTime::time_value),
@@ -418,37 +419,60 @@ assert_eq!(JsDate::parse("2024-05-01T09:30"), None);
 assert!(JsDate::now().is_valid());
 ```
 
-## chrono
+## jiff and time
 
-With the `chrono` feature and `"dateType": "chrono::DateTime<chrono::Utc>"`, the props are chrono's
-type, and the two convert into each other. chrono stays a type to hand values over in: a chrono
-date is one JavaScript holds, floored to the millisecond, but JavaScript's dates reach beyond
-chrono's ±262,142 years, and chrono holds no invalid date, so the conversion back is a `TryFrom`
-whose error is `DateOutOfRange`:
+Turn on whichever of the two date libraries the project already uses: they work alike.
+
+With the `jiff` feature and `"dateType": "jiff::Timestamp"`, the props are jiff's type, and the two
+convert into each other. jiff stays a type to hand values over in: a jiff timestamp is a date
+JavaScript holds, floored to the millisecond, but JavaScript's dates reach beyond jiff's years
+−9999 to 9999, and jiff holds no invalid date, so the conversion back is a `TryFrom` whose error is
+`DateOutOfRange`:
 
 ```rust
-# #[cfg(feature = "chrono")]
+# #[cfg(feature = "jiff")]
 # fn main() {
-use chrono::{DateTime, Utc};
 use ferrovue::date::JsDate;
+use jiff::Timestamp;
 
-let posted = DateTime::<Utc>::from_timestamp_millis(1_714_555_800_000).expect("in range");
+let posted = Timestamp::from_millisecond(1_714_555_800_000).expect("in range");
 assert_eq!(JsDate::from(posted).to_iso_string().as_deref(), Some("2024-05-01T09:30:00.000Z"));
-assert_eq!(DateTime::<Utc>::try_from(JsDate::from(posted)), Ok(posted));
+assert_eq!(Timestamp::try_from(JsDate::from(posted)), Ok(posted));
 
-let far = JsDate::parse("+270000-01-01").expect("a date JavaScript holds");
-assert!(DateTime::<Utc>::try_from(far).is_err());
-assert!(DateTime::<Utc>::try_from(JsDate::INVALID).is_err());
+let far = JsDate::parse("+010000-01-01").expect("a date JavaScript holds");
+assert!(Timestamp::try_from(far).is_err());
+assert!(Timestamp::try_from(JsDate::INVALID).is_err());
 # }
-# #[cfg(not(feature = "chrono"))]
+# #[cfg(not(feature = "jiff"))]
 # fn main() {}
 ```
 
-A fixture or JSON whose date chrono cannot hold is an error as the props are read. A child's `Date`
-prop that is a chrono date is refused as it renders ([FV1812](crate::guide::error_codes#fv1812))
-when the parent hands it a date it computed beyond chrono's range, or an invalid one: `try_render`
-returns the refusal, and `render` panics with its message. One the parent's own props hold always
-fits.
+With the `time` feature and `"dateType": "time::UtcDateTime"`, the props are time's type, and it
+converts as jiff's does, through `From<UtcDateTime>` for `JsDate` and `TryFrom<JsDate>` for
+`UtcDateTime`, whose error is the same `DateOutOfRange`. time holds the years −9999 to 9999; with
+its own `large-dates` feature it holds ±999,999 years, every date JavaScript holds, and refuses only
+an invalid date:
+
+```rust
+# #[cfg(feature = "time")]
+# fn main() {
+use ferrovue::date::JsDate;
+use time::UtcDateTime;
+
+let posted = UtcDateTime::from_unix_timestamp(1_714_555_800).expect("in range");
+assert_eq!(JsDate::from(posted).to_iso_string().as_deref(), Some("2024-05-01T09:30:00.000Z"));
+assert_eq!(UtcDateTime::try_from(JsDate::from(posted)), Ok(posted));
+assert!(UtcDateTime::try_from(JsDate::INVALID).is_err());
+# }
+# #[cfg(not(feature = "time"))]
+# fn main() {}
+```
+
+A fixture or JSON whose date the type cannot hold is an error as the props are read. A child's
+`Date` prop of either type is refused as it renders ([FV1812](crate::guide::error_codes#fv1812))
+when the parent hands it a date it computed beyond the type's range, or an invalid one:
+`try_render` returns the refusal, and `render` panics with its message. One the parent's own props
+hold always fits.
 
 # Prices and formatted dates
 
@@ -458,7 +482,7 @@ There are two ways, which work together.
 
 ## Format in Rust, pass a string
 
-The server formats the value with whatever Rust library suits it (`icu`, `num-format`, `chrono`,
+The server formats the value with whatever Rust library suits it (`icu`, `num-format`, `jiff`,
 `time`, or a few lines of your own) and passes the result as a `string` prop. The island's props
 carry the same string to the browser, which writes it unchanged as it hydrates, so the reader sees
 exactly the server's formatting:

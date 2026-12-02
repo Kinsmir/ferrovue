@@ -72,7 +72,7 @@ jobs:
                 packages/* | scripts/* | site/* | *.ts | *.json | *.jsonc | pnpm-*.yaml | Cargo.toml | crates/*/Cargo.toml | examples/*/Cargo.toml) on[lint]=1 ;;
               esac
               case "$path" in
-                packages/ferrovue/* | crates/*/src/* | crates/*/Cargo.toml | Cargo.toml | Cargo.lock | pnpm-lock.yaml | README.md | LICENSE-*) on[package]=1 ;;
+                packages/ferrovue/* | crates/*/src/* | crates/*/Cargo.toml | Cargo.toml | Cargo.lock | pnpm-lock.yaml | README.md | LICENSE-* | scripts/package-alone.ts) on[package]=1 ;;
               esac
               case "$path" in
                 packages/ferrovue/src/* | packages/ferrovue/package.json | scripts/* | pnpm-lock.yaml | pnpm-workspace.yaml | package.json | .node-version) on[platform]=1 ;;
@@ -289,6 +289,16 @@ jobs:
       - name: Each runtime crate's tests, on their own
         run: for crate in ferrovue-core ferrovue-router ferrovue-i18n; do cargo test -p "$crate" --locked; done
       - run: cargo test -p ferrovue --no-default-features --locked
+        if: matrix.toolchain == 'msrv'
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        if: matrix.toolchain == 'stable'
+        with:
+          tool: cargo-hack@0.6.46
+      - name: Each feature of ferrovue on its own, with no other, builds, passes its tests and lints clean
+        if: matrix.toolchain == 'stable'
+        run: |
+          cargo hack clippy -p ferrovue --each-feature --all-targets --locked -- -D warnings
+          cargo hack test -p ferrovue --each-feature --exclude-all-features --locked
       - name: Without its default features, ferrovue depends on neither the router nor the i18n crate
         run: |
           cargo tree -p ferrovue --no-default-features --edges normal --prefix none --locked | tee "$RUNNER_TEMP/tree.txt"
@@ -406,6 +416,9 @@ jobs:
             echo "the packed package.json still names a pnpm protocol, which npm cannot install"
             exit 1
           fi
+      - name: Each entry of the packed npm package loads with only the peers it needs
+        if: ${{ !cancelled() && steps.npm-pack.conclusion == 'success' && needs.changes.outputs.package == 'true' }}
+        run: pnpm package:alone "$RUNNER_TEMP"/ferrovue-*.tgz
       - name: The packed command runs from node_modules
         if: ${{ !cancelled() && steps.npm-pack.conclusion == 'success' && needs.changes.outputs.package == 'true' }}
         run: |
