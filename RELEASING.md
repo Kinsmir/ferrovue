@@ -9,18 +9,21 @@ becomes public until a maintainer approves it, once on each registry.
 
 ## Cutting a release
 
-1. Reread `CHANGELOG.md`'s `[Unreleased]` section as a whole against the pull requests merged
-   since the last release (`git log --merges <last tag>..main`): fold the entries about one change
-   into one that describes it as it ships, and check each path, code and version an entry names
-   against the code. Each entry is a change a user of the crates or the npm package can notice, in
-   at most two lines ending with a link to the guide page that holds its detail. A release ships
-   such a change, so `release.ts bump` refuses an empty section. The section opens with a line
-   saying whether the release changes the HTML pages render, `Rendered output: unchanged.` or
-   `Rendered output: changes for …` naming each construct, checked against the conformance fixtures
-   recorded in the cycle (`git log <last tag>..main -- '*.html'`); `release.ts bump` refuses a
-   section without it, and the GitHub release's notes carry it. Its subsections are those of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), each at most once and in
+1. Reread the next release's notes as a whole against the pull requests merged since the last
+   release (`git log --merges <last tag>..main`). Each pull request wrote its entries in a file of
+   `changes/`, and `node scripts/release.ts notes unreleased` prints them gathered as `bump` will
+   write them (the site's changelog shows them under `[Unreleased]` too). Fold the entries about one
+   change into one file that describes it as it ships, and check each path, code and version an
+   entry names against the code. Each entry is a change a user of the crates or the npm package can
+   notice, in at most two lines ending with a link to the guide page that holds its detail. A
+   release ships such a change, so `release.ts bump` refuses a release with no change file. The
+   notes open with a line saying whether the release changes the HTML pages render, gathered from
+   the files' `Rendered output: changes for …` lines (`Rendered output: unchanged.` when none has
+   one): check it against the conformance fixtures recorded in the cycle (`git log <last tag>..main
+   -- '*.html'`) and reword the files' lines so the joined one reads well, as the GitHub release's
+   notes carry it. The subsections are those of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), each at most once and in
    this order: `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`,
-   `### Security`. `release.ts bump` and `release.ts check` refuse any other heading or order.
+   `### Security`. `release.ts changes`, `bump` and `check` refuse any other heading or order.
 2. Choose the version. While the crates are at 0.x, a release that breaks a public API bumps the
    minor version (0.1.3 to 0.2.0) and one that does not bumps the patch (0.2.0 to 0.2.1), as Cargo
    reads versions. `cargo semver-checks -p <crate>` (`cargo install cargo-semver-checks --locked`)
@@ -58,8 +61,8 @@ becomes public until a maintainer approves it, once on each registry.
    This sets the version in `Cargo.toml` (the workspace's version, which every crate takes, and
    the `=X.Y.Z` the crates require one another at) and `packages/ferrovue/package.json`, updates
    `Cargo.lock` and `fuzz/Cargo.lock`, sets the release the files in `VERSIONED_DOCS` name (the
-   schema URL, the `ferrovue` dependency and the bug report's placeholder), moves the changelog
-   notes under `## [X.Y.Z] - <today>`, points the changelog's `[Unreleased]` link at
+   schema URL, the `ferrovue` dependency and the bug report's placeholder), gathers the files of
+   `changes/` into `CHANGELOG.md` under `## [X.Y.Z] - <today>` and deletes them, points the changelog's `[Unreleased]` link at
    `vX.Y.Z...HEAD` and adds a `[X.Y.Z]` link comparing with the tag before it, and opens a
    `release/vX.Y.Z` pull request. Without `--pr` it only edits the files. `release.ts check`
    refuses a tag those files do not name. Only the upgrade pages, the error codes' retirements and

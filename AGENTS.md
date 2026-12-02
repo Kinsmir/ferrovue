@@ -7,7 +7,8 @@ against that promise.
 
 CONTRIBUTING.md (layout, adding a construct, compiler plugins, the crates' and the npm package's
 contracts), TESTING.md (the test layers, adding a case, upgrading Vue) and RELEASING.md are the
-reference; this file is the short version.
+reference; this file is the short version. REVIEW.md holds what a review
+of a pull request checks.
 
 ## Layout
 
@@ -39,7 +40,7 @@ reference; this file is the short version.
 - `examples/`: `greeting` (the smallest setup), `fullstack` (axum and Vite), `dioxus`, `laravel`
   (Laravel Rust, which needs Rust 1.99 and is left out of the MSRV job).
 - `fuzz/`: cargo-fuzz targets for the runtime.
-- `scripts/`: `release.ts` (bump, members check), `api-report.ts`, `inspect.ts` (Vue's SSR code,
+- `scripts/`: `release.ts` (bump, members check, the `changes/` check), `api-report.ts`, `inspect.ts` (Vue's SSR code,
   Vue's render and ferrovue's Rust for one component), `ferrovue-in.ts` (the CLI run in a project
   of the repository), `traceability.test.ts` (the README's "What a component may use" rows, traced
   to conformance components in TESTING.md).
@@ -61,25 +62,28 @@ reference; this file is the short version.
    code is never reused or renumbered: one no input can raise any more is marked `retired`.
 5. Let the fuzzer (`packages/ferrovue/fuzz/`) generate the construct where it can.
 6. Document it: the README's "What a component may use" table (with its row in TESTING.md), the
-   guide, and an entry under `## [Unreleased]` in CHANGELOG.md.
+   guide, and a changelog entry in a file of `changes/`.
 
 ## Rules
 
-- Every change a user of the crates or the npm package can notice adds an entry under
-  `## [Unreleased]` in CHANGELOG.md, following [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
-  (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, in that order), at most two
-  lines each with its detail in the guide. Tests, CI, lint, the fuzzer and contributor docs get none.
-- Before adding a CHANGELOG entry, read `## [Unreleased]` for one about the same thing and edit
-  it, so the section describes what will ship, each change once and as it ends up. A fix of
-  something added in the same cycle goes into that thing's entry; an entry of its own under
-  `Fixed` is for a bug the last release has, worded as a fix of that release. A released section
+- Every change a user of the crates or the npm package can notice adds a file to `changes/`
+  (`changes/README.md` shows one) with its entries under the subsections of
+  [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) (`Added`, `Changed`,
+  `Deprecated`, `Removed`, `Fixed`, `Security`, in that order), at most two lines each with its
+  detail in the guide. Tests, CI, lint, the fuzzer and contributor docs get none. CHANGELOG.md's
+  `## [Unreleased]` stays empty, so parallel pull requests never conflict there: `release.ts bump`
+  gathers `changes/` into it, and `release.ts changes` (in CI) refuses an entry written there.
+- Before adding a change file, read `changes/` for one about the same thing and edit it, so the
+  next release describes what will ship, each change once and as it ends up. A fix of something
+  added in the same cycle goes into that thing's file; an entry of its own under `Fixed` is for a
+  bug the last release has, worded as a fix of that release. A released section of CHANGELOG.md
   changes only to correct a fact that was wrong about that release.
 - Each version's notes open with a `Rendered output:` line, before the subsections: `Rendered
   output: unchanged.` or `Rendered output: changes for …`, naming the constructs whose HTML a
   release changes, so a project knows whether to record its fixtures again. A change of rendered
-  output updates the line under `## [Unreleased]`; `release.ts bump` and `release.ts check` refuse
-  notes without it.
-- A CHANGELOG entry is at most two lines: a short statement of the change, then, if needed, a bit
+  output opens its change file with `Rendered output: changes for …`; `release.ts bump` joins
+  those into the release's line, `unchanged.` when no file has one.
+- A changelog entry is at most two lines: a short statement of the change, then, if needed, a bit
   of detail ending with a link to the docs.rs guide page that covers it. Lists of items, steps and
   reasons go in that page, and a breaking change links its section of the upgrade guide.
 - Generated code opens with `ferrovue::__compat!(N)`, `N` being `GENERATED_VERSION` in
@@ -96,7 +100,7 @@ reference; this file is the short version.
   any other.
 - The npm package's exports are in `packages/ferrovue/api/*.api.md`, the configuration in
   `schema.json`, the CLI options in `FLAGS` in `src/args.ts`. A change to any of them is a change to
-  the public API: say so in the CHANGELOG.
+  the public API: say so in its change file.
 - Something users rely on is deprecated first (`#[deprecated]`, `deprecated:` in `CONFIG_SCHEMA` or
   `FLAGS`, warning FV1117 or FV1118) and removed in a later minor release before 1.0, and only in a
   major release from 1.0.
@@ -157,6 +161,7 @@ pnpm test && pnpm typecheck && pnpm lint
 pnpm api:check
 pnpm conformance:check
 node scripts/release.ts members
+node scripts/release.ts changes
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features

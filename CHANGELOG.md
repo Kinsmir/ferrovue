@@ -7,19 +7,10 @@ The notes of 0.1.0 to 0.11.0 as first written, with more detail, are in
 [CHANGELOG.md at v0.11.0](https://github.com/Kinsmir/ferrovue/blob/v0.11.0/CHANGELOG.md).
 From 0.16.0, each version opens with a line saying whether it changes the HTML pages render, and
 for which constructs, so a project knows whether to record its fixtures again.
+What the next release will ship is in [changes/](https://github.com/Kinsmir/ferrovue/tree/main/changes), a file per change, which the release
+gathers here.
 
 ## [Unreleased]
-
-Rendered output: unchanged.
-
-### Added
-
-- `"pluralRules": "cldr"` in `i18n` chooses plural cases by each language's CLDR rule, on the server and through `pluralRules` from `ferrovue/locales` on the client, so Polish, Russian or Arabic count as they should; generated code is version 11.
-  [Plural rules](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#plural-rules).
-- `ferrovue::inertia` speaks the server side of Inertia's protocol for any Rust backend: a server-rendered first visit, JSON visits, the asset-version reload, partial reloads, lazy and optional props, shared props, errors and redirects, with `@inertiajs/vue3` as the client.
-  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html).
-- With the `axum`, `actix-web` and `laravel` features, `inertia::Inertia` is a handler argument and its answer a response; the new `http` feature reads an `http` request.
-  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#other-frameworks).
 
 ## [0.17.0] - 2026-12-02
 

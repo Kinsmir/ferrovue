@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { type Change, gatherChanges, readChanges } from "../scripts/release.ts";
 
 export const ROOT = join(import.meta.dirname, "..");
 export const SITE_URL = "https://kinsmir.github.io/ferrovue/";
@@ -261,6 +262,12 @@ export function pageFile(options: { title: string; description: string; source: 
   return `---\n${frontmatter.join("\n")}\n---\n\n${heading ? `# ${title}\n\n` : ""}::: v-pre\n${body.trim()}\n:::\n`;
 }
 
+/** The changelog with the next release's notes, gathered from `changes/`, under `[Unreleased]`. */
+export function withUnreleased(changelog: string, changes: Change[]): string {
+  if (!changes.length) return changelog;
+  return changelog.replace("## [Unreleased]\n", `## [Unreleased]\n\n${gatherChanges(changes)}\n`);
+}
+
 /** The pages the build writes, by their path in the site's source directory. */
 export function generate(root = ROOT): Map<string, string> {
   const groups = readGuide(root);
@@ -275,7 +282,7 @@ export function generate(root = ROOT): Map<string, string> {
   files.set("guide/overview.md", pageFile({ title: "Overview", description: description(crate), source: CRATE_MD, body: transform(crate, { items, from: CRATE_MD, guide, scope: "crate" }) }));
   const order = docLines(readFileSync(join(root, GUIDE_RS), "utf8")).join("\n");
   files.set("guide/index.md", pageFile({ title: "Reading order", description: description(order), source: GUIDE_RS, body: transform(order, { items, from: GUIDE_RS, guide }) }));
-  const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+  const changelog = withUnreleased(readFileSync(join(root, "CHANGELOG.md"), "utf8"), readChanges(join(root, "changes")));
   const intro = changelog.replace(/^# .*\n/, "");
   files.set("changelog.md", pageFile({ title: "Changelog", description: description(intro), source: "CHANGELOG.md", body: changelog, heading: false }));
   files.set(".generated/benchmarks.md", benchmarks(readFileSync(join(root, "README.md"), "utf8")));
