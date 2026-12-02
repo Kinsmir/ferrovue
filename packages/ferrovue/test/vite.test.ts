@@ -222,10 +222,10 @@ it("regenerates on the configuration, components, stores, messages, pages, route
   write(root, loadConfig(root));
   const inputs = inputsOf(root, "ferrovue.config.json", loadConfig(root));
   const at = (...path: string[]) => affects(inputs, join(root, ...path));
-  for (const path of [["ferrovue.config.json"], ["components", "Hello.vue"], ["components", "Card.vue"], ["components"], ["types.ts"], ["stores", "prefs.ts"], ["locales", "en.json"], ["pages", "books", "[id].vue"]]) {
+  for (const path of [["ferrovue.config.json"], ["components", "Hello.vue"], ["components", "Card.vue"], ["components"], ["types.ts"], ["stores", "prefs.ts"], ["locales", "en.json"], ["locales", "en", "inbox.json"], ["locales", "en", "admin", "users.json"], ["pages", "books", "[id].vue"]]) {
     expect(at(...path), path.join("/")).toBe(true);
   }
-  for (const path of [["gen", "hello.rs"], ["gen", "types.json"], ["vite.config.ts"], ["package.json"], ["tsconfig.json"], ["helpers.ts"], ["components", "Hello.test.ts"], ["components", "nested", "Deep.vue"], ["stores", "prefs.json"], ["node_modules", "vue", "index.ts"], ["styles", "app.css"], ["..", "elsewhere.vue"]]) {
+  for (const path of [["gen", "hello.rs"], ["gen", "types.json"], ["vite.config.ts"], ["package.json"], ["tsconfig.json"], ["helpers.ts"], ["components", "Hello.test.ts"], ["components", "nested", "Deep.vue"], ["stores", "prefs.json"], ["locales", "en", "notes.txt"], ["node_modules", "vue", "index.ts"], ["styles", "app.css"], ["..", "elsewhere.vue"]]) {
     expect(at(...path), path.join("/")).toBe(false);
   }
   writeFileSync(join(root, "ferrovue.config.json"), JSON.stringify({ ...config, routes: "routes.json" }));

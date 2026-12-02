@@ -1,4 +1,3 @@
-import { basename, posix } from "node:path";
 import { createParser } from "@intlify/message-compiler";
 import { type Component, type N, type Scope, type Val, STR } from "../model.ts";
 import { fail, failIn, kept, refusalAt } from "../locate.ts";
@@ -6,13 +5,15 @@ import { rustStr } from "../rust-syntax.ts";
 import { expr } from "../expr.ts";
 import { bare, strArg } from "../parens.ts";
 import { header } from "../rust.ts";
-import { listDir, readJsonFile } from "../files.ts";
+import { localeSources, pathSegment } from "../locales.ts";
+import { type Config, CONFIG_FILE } from "../config.ts";
+import { variantName } from "../enums.ts";
 import { type Plugin, runOf, scopeOf } from "../plugin.ts";
 
 export interface LocaleMessages {
   name: string;
-  file: string;
   messages: Map<string, N>;
+  files: Map<string, string>;
 }
 
 export interface I18nSetup {
@@ -20,6 +21,7 @@ export interface I18nSetup {
   locales: LocaleMessages[];
   locale: string;
   fallback: string[];
+  rust: { keys: string[] | null } | null;
 }
 
 interface I18nRun {
@@ -34,35 +36,36 @@ interface I18nScope {
 
 const MODIFIERS = new Set(["upper", "lower", "capitalize"]);
 
-function readLocales(root: string, config: { messages: string; locale?: string; fallbackLocale?: string | string[] }): I18nSetup {
-  const files = listDir(root, config.messages, "i18n.messages", (f) => f.endsWith(".json")).toSorted();
+function readLocales(root: string, config: NonNullable<Config["i18n"]>): I18nSetup {
   const parser = createParser({});
-  const locales = files.map((f): LocaleMessages => {
-    const file = posix.join(config.messages, f);
-    const data = readJsonFile(root, file, { invalid: "FV1401" });
+  const locales = localeSources(root, config.messages).map((source): LocaleMessages => {
     const messages = new Map<string, N>();
-    const nested = new Map<string, string>();
-    const flat = new Map<string, string>();
-    const walk = (value: unknown, path: string[]): void => {
-      if (typeof value === "string") {
-        const key = path.join(".");
-        (path.length > 1 ? nested : flat).set(key, value);
-      } else if (value && typeof value === "object" && !Array.isArray(value)) {
-        for (const [k, v] of Object.entries(value)) walk(v, [...path, k]);
-      }
-    };
-    walk(data, []);
-    for (const [key, text] of [...flat, ...nested]) {
+    const files = new Map<string, string>();
+    const nested = new Map<string, { text: string; file: string }>();
+    const flat = new Map<string, { text: string; file: string }>();
+    for (const f of source.files) {
+      const walk = (value: unknown, path: string[]): void => {
+        if (typeof value === "string") {
+          (path.length > 1 ? nested : flat).set(path.join("."), { text: value, file: f.file });
+        } else if (value && typeof value === "object" && !Array.isArray(value)) {
+          for (const [k, v] of Object.entries(value)) if (path.length === 0 || pathSegment(k)) walk(v, [...path, k]);
+        }
+      };
+      walk(f.data, f.under);
+    }
+    for (const [key, { text, file }] of [...flat, ...nested]) {
       try {
         messages.set(key, parser.parse(text));
       } catch (e) {
         failIn(file, "FV1402", `message \`${key}\`: ${(e as Error).message}`);
       }
+      files.set(key, file);
     }
-    return { name: basename(f, ".json"), file, messages };
+    return { name: source.name, messages, files };
   });
   const fallback = config.fallbackLocale === undefined ? [] : Array.isArray(config.fallbackLocale) ? config.fallbackLocale : [config.fallbackLocale];
-  return { dir: config.messages, locales, locale: config.locale ?? "en", fallback };
+  const rust = config.rust === undefined ? null : { keys: config.rust.keys ?? null };
+  return { dir: config.messages, locales, locale: config.locale ?? "en", fallback, rust };
 }
 
 function messageSource(file: string, key: string, ast: N): string {
@@ -98,17 +101,20 @@ function byteOrder(a: string, b: string): number {
   return Buffer.compare(Buffer.from(a), Buffer.from(b));
 }
 
-function i18nSource(setup: I18nSetup): string {
-  const locales = setup.locales
+function tablesSource(setup: I18nSetup, keep: (key: string) => boolean): string {
+  return setup.locales
     .map((l) => {
-      const keys = [...l.messages.keys()].toSorted(byteOrder);
+      const keys = [...l.messages.keys()].filter(keep).toSorted(byteOrder);
       if (keys.length === 0) return `    Locale::new(${rustStr(l.name)}, &[]),`;
-      const entries = keys.map((k) => `        (${rustStr(k)}, ${messageSource(l.file, k, l.messages.get(k))}),`).join("\n");
+      const entries = keys.map((k) => `        (${rustStr(k)}, ${messageSource(l.files.get(k)!, k, l.messages.get(k))}),`).join("\n");
       return `    Locale::new(${rustStr(l.name)}, &[
 ${entries}
     ]),`;
     })
     .join("\n");
+}
+
+function i18nSource(setup: I18nSetup): string {
   return `${header(setup.dir.replace(/\/?$/, "/"), "the locale files")}
 //! The messages of every locale, compiled by vue-i18n's own message compiler.
 
@@ -122,12 +128,130 @@ pub const FALLBACK: &[&str] = &[${setup.fallback.map(rustStr).join(", ")}];
 
 /// Every locale's messages.
 pub static LOCALES: &[Locale] = &[
-${locales}
+${tablesSource(setup, () => true)}
 ];
 
 /// The messages in \`locale\`, with the configured fallbacks: build one per request.
 pub fn i18n(locale: &str) -> ferrovue::i18n::I18n {
     ferrovue::i18n::I18n::new(LOCALES, locale, FALLBACK)
+}
+`;
+}
+
+function linksOf(ast: N): string[] {
+  const body = ast.body;
+  const cases: N[] = body.type === 1 ? body.cases : [body];
+  return cases.flatMap((c: N) => (c.items ?? []).flatMap((item: N) => (item.type === 6 && item.key?.type === 7 ? [item.key.value as string] : [])));
+}
+
+/** The keys \`i18n.rust.keys\` names, each a key or the group of keys under it, refusing an entry
+ * that names no message. */
+function rustKeys(setup: I18nSetup, listed: string[] | null): string[] {
+  const all = [...new Set(setup.locales.flatMap((l) => [...l.messages.keys()]))].toSorted(byteOrder);
+  if (listed === null) return all;
+  const under = (key: string, entry: string): boolean => key === entry || key.startsWith(`${entry}.`);
+  for (const entry of listed) {
+    if (!all.some((k) => under(k, entry))) {
+      failIn(CONFIG_FILE, "FV1416", `\`i18n.rust.keys\` lists \`${entry}\`, and no locale file has a message under that key: correct the key, or add the message to the locale files`);
+    }
+  }
+  return all.filter((k) => listed.some((entry) => under(k, entry)));
+}
+
+function linkedClosure(setup: I18nSetup, keys: string[]): Set<string> {
+  const held = new Set(keys);
+  const todo = [...keys];
+  while (todo.length > 0) {
+    const key = todo.pop()!;
+    for (const l of setup.locales) {
+      const ast = l.messages.get(key);
+      if (!ast) continue;
+      for (const linked of linksOf(ast)) {
+        if (!held.has(linked)) {
+          held.add(linked);
+          todo.push(linked);
+        }
+      }
+    }
+  }
+  return held;
+}
+
+function keyVariants(keys: string[]): string[] {
+  const variants: string[] = [];
+  for (const key of keys) {
+    const name = variantName(key);
+    if (name === null || key === "") {
+      failIn(CONFIG_FILE, "FV1417", `the message \`${key}\` has no letter or digit to name its variant of \`messages::Key\`: give it a key with a letter or a digit, or leave it out of \`i18n.rust.keys\``);
+    }
+    const twin = variants.indexOf(name);
+    if (twin >= 0) {
+      failIn(CONFIG_FILE, "FV1417", `the messages \`${keys[twin]}\` and \`${key}\` both name the variant \`Key::${name}\` of \`messages::Key\`: make their keys differ in their letters or digits, or leave one out of \`i18n.rust.keys\``);
+    }
+    variants.push(name);
+  }
+  return variants;
+}
+
+function messagesSource(setup: I18nSetup, listed: string[] | null): string {
+  const keys = rustKeys(setup, listed);
+  const variants = keyVariants(keys);
+  const held = listed === null ? new Set<string>() : linkedClosure(setup, keys);
+  const doc = (key: string): string => (/[`\n\r]/.test(key) ? "" : `    /// \`${key}\`.\n`);
+  const tables =
+    listed === null
+      ? `/// Every locale's messages, the tables of [\`super::i18n\`].
+pub static LOCALES: &[Locale] = super::i18n::LOCALES;`
+      : `/// The messages of the keys in every locale, with the messages they link to.
+pub static LOCALES: &[Locale] = &[
+${tablesSource(setup, (k) => held.has(k))}
+];`;
+  const uses = listed === null ? "Args, I18n, Locale" : "Args, I18n, Locale, Message, Part";
+  const arms = keys.map((k, i) => `            Key::${variants[i]} => ${rustStr(k)},`).join("\n");
+  return `${header(setup.dir.replace(/\/?$/, "/"), "the locale files")}
+//! The messages Rust code translates outside components, compiled by vue-i18n's own message
+//! compiler, with a [\`Key\`] for each.
+
+use ferrovue::i18n::{${uses}};
+
+/// The locale a message is translated in when the code names none.
+pub const LOCALE: &str = super::i18n::LOCALE;
+
+/// The locales a missing message falls back to, in order.
+pub const FALLBACK: &[&str] = super::i18n::FALLBACK;
+
+${tables}
+
+/// The messages in \`locale\`, with the configured fallbacks: build one per request or recipient.
+#[must_use]
+pub fn i18n(locale: &str) -> I18n {
+    I18n::new(LOCALES, locale, FALLBACK)
+}
+
+/// The key of a message Rust code translates, checked when the crate compiles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(clippy::enum_variant_names, reason = "the variants are named after the keys")]
+pub enum Key {
+${keys.map((k, i) => `${doc(k)}    ${variants[i]},`).join("\n")}
+}
+
+impl Key {
+    /// Every key, sorted.
+    pub const ALL: [Key; ${keys.length}] = [${variants.map((v) => `Key::${v}`).join(", ")}];
+
+    /// The key as the locale files write it.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+${arms}
+        }
+    }
+
+    /// The message translated in \`i18n\`'s locale with \`args\`, as [\`I18n::t\`] translates it.
+    #[must_use]
+    pub fn t(self, i18n: &I18n, args: &Args<'_>) -> String {
+        i18n.t(self.as_str(), args)
+    }
 }
 `;
 }
@@ -241,6 +365,9 @@ export const i18n: Plugin<I18nRun, I18nScope> = {
   ],
   modules() {
     const { setup } = runOf(i18n);
-    return setup ? [["i18n.rs", i18nSource(setup)]] : [];
+    if (!setup) return [];
+    const modules: [string, string][] = [["i18n.rs", i18nSource(setup)]];
+    if (setup.rust) modules.push(["messages.rs", messagesSource(setup, setup.rust.keys)]);
+    return modules;
   },
 };

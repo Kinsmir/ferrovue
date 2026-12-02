@@ -16,6 +16,12 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 
 - A `<!-- ferrovue-ignore FV0427 -->` comment between two elements marks the line break between them as a meant space, which FV0427 then does not warn of; a `ferrovue-ignore` comment that silences nothing warns (FV0430).
   [Whitespace](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#whitespace).
+- `i18n.messages` reads a folder per locale with a file per domain, `en/inbox.json` giving `inbox.*`, beside or in place of `en.json`; two files with messages under one key are refused (FV1415).
+  [A folder per locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#a-folder-per-locale).
+- `i18n.rust` writes `messages.rs`: the messages Rust code translates outside components, such as an email's, with a `Key` enum that checks each key when the crate compiles.
+  [Messages for Rust code](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#messages-for-rust-code).
+- `Locale::negotiate` picks the locale that serves a reader best from the tags they ask for, `nl-BE` taking `nl`.
+  [Choosing the locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#choosing-the-locale).
 
 ### Changed
 
@@ -36,6 +42,8 @@ Rendered output: changes for CSS variables on the elements of a root `v-for`, `<
 - Generated Rust compiles for expressions 0.16 wrote code rustc rejected: under `?:`, `.at()` of an array literal that builds a string and `??` falling back to a function with a loop; a fallthrough attribute's template literal holding a call that may be refused, such as `.repeat()`; and an attribute bound to `String()` of a `.split()`.
 - A `useHead` object holding its own `constructor` key, such as the `innerHTML` of a JSON-LD script, keeps its `__proto__`, `constructor` and `prototype` keys and those of the objects inside it, as unhead leaves such an object whole; 0.16 dropped them.
   [Head](https://docs.rs/ferrovue/latest/ferrovue/guide/head/index.html).
+- A message under a key holding a `.` inside a nested object of a locale file, such as `{ "shop": { "flat.key": "…" } }`, renders as its key, as vue-i18n reaches it by no key; 0.16 rendered the message for `t("shop.flat.key")`.
+  [A folder per locale](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#a-folder-per-locale).
 - The refusal of a negated integer the compiler folds beyond 2⁶³, such as `-(9007199254740991 * 2048)`, points at the expression, where 0.16 pointed at the template's first line and column.
 
 ## [0.16.0] - 2026-11-08

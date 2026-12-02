@@ -25,6 +25,9 @@ export interface Config {
         messages: string;
         locale?: string;
         fallbackLocale?: string | string[];
+        rust?: {
+            keys?: string[];
+        };
     };
     inlineBlockClasses?: string[];
     isProduction?: boolean;

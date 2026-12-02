@@ -152,6 +152,7 @@ pub mod loaded_ranks;
 pub mod loaded_stamp;
 pub mod loaded_stamps;
 pub mod local_functions;
+pub mod locale_folders;
 pub mod lookup_keys;
 pub mod lookups;
 pub mod loop_edges;
@@ -318,6 +319,7 @@ pub mod route_table;
 pub mod stores;
 pub mod types;
 pub mod i18n;
+pub mod messages;
 pub mod twins;
 pub mod provides;
 pub mod loaders;
@@ -1131,6 +1133,12 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
         "LocalFunctions" => {
             let props: local_functions::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             local_functions::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        }
+        "LocaleFolders" => {
+            let props: locale_folders::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let i18n = i18n::i18n(fixture.locale.as_deref().unwrap_or(i18n::LOCALE));
+            locale_folders::try_render(&mut out, &props, &i18n).map_err(|e| e.to_string())?;
         }
         "LookupKeys" => {
             let props: lookup_keys::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;

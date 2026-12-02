@@ -126,3 +126,43 @@ fn the_plural_case_is_the_one_vue_i18n_chooses() {
         assert_eq!(plural_choice(&args), 0.5);
     }
 }
+
+static NEGOTIATED: &[Locale] = &[
+    Locale::new("en", &[]),
+    Locale::new("nl", &[]),
+    Locale::new("zh-Hant", &[]),
+    Locale::new("pt_BR", &[]),
+];
+
+fn negotiated(wanted: &[&str]) -> Option<&'static str> {
+    Locale::negotiate(NEGOTIATED, wanted.iter().copied()).map(|l| l.name)
+}
+
+#[test]
+fn a_wanted_locale_is_found_by_its_name_in_any_case_and_separator() {
+    assert_eq!(negotiated(&["nl"]), Some("nl"));
+    assert_eq!(negotiated(&["NL"]), Some("nl"));
+    assert_eq!(negotiated(&[" en "]), Some("en"));
+    assert_eq!(negotiated(&["zh_hant"]), Some("zh-Hant"));
+    assert_eq!(negotiated(&["pt-br"]), Some("pt_BR"));
+    assert_eq!(negotiated(&["pt-BRX"]), None);
+    assert_eq!(negotiated(&["e"]), None);
+    assert_eq!(negotiated(&["zh.Hant"]), None);
+}
+
+#[test]
+fn a_wanted_locale_drops_its_last_subtags_until_one_matches() {
+    assert_eq!(negotiated(&["zh-Hant-TW"]), Some("zh-Hant"));
+    assert_eq!(negotiated(&["nl-BE-x-private"]), Some("nl"));
+    assert_eq!(negotiated(&["pt_BR_x"]), Some("pt_BR"));
+    assert_eq!(negotiated(&["zh-Hans-CN"]), None);
+}
+
+#[test]
+fn the_first_wanted_locale_that_matches_wins() {
+    assert_eq!(negotiated(&["fr", "nl-BE", "en"]), Some("nl"));
+    assert_eq!(negotiated(&["en-GB", "nl"]), Some("en"));
+    assert_eq!(negotiated(&["fr", "de"]), None);
+    assert_eq!(negotiated(&[]), None);
+    assert_eq!(negotiated(&["", "-", "en"]), Some("en"));
+}

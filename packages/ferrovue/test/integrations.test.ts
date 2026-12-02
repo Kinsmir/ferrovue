@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { generate } from "../src/compiler.ts";
+import { localeMessages } from "../src/locales.ts";
 import { CONFIG, compile, island } from "./project.ts";
 
 describe("the generator", () => {
@@ -390,6 +391,97 @@ defineProps<{ n: number }>();
       expect(() => compile(island(translating("$t('a')")))).toThrow(/`t\(\)` needs `i18n` in ferrovue\.config\.json/);
       expect(() => withLocales(island(translating("$t('a', 'fallback')")), { a: "x" })).toThrow(/a default message given to `t\(\)` is not supported/);
       expect(() => withLocales(island(translating("$t('a')")), { a: "@.shout:b", b: "x" })).toThrow(/the modifier `shout`, which vue-i18n does not define/);
+    });
+
+    const withTree = (root: string, files: Record<string, unknown>, extra: object = {}) => {
+      mkdirSync(join(root, "locales"), { recursive: true });
+      for (const [path, data] of Object.entries(files)) {
+        mkdirSync(dirname(join(root, "locales", path)), { recursive: true });
+        writeFileSync(join(root, "locales", path), typeof data === "string" ? data : JSON.stringify(data));
+      }
+      return generate(root, { ...CONFIG, i18n: { messages: "locales", locale: "en", ...extra } });
+    };
+    const keysOf = (rs: string, locale: string) => [...new RegExp(`Locale::new\\("${locale}", &\\[([\\s\\S]*?)\\n    \\]\\)`).exec(rs)![1]!.matchAll(/^ {8}\("([^"]*)"/gm)].map((m) => m[1]);
+
+    it("reads a folder per locale, each file's messages under its name, and a folder's under the folder's name", () => {
+      const out = withTree(island(translating("$t('inbox.title')")), {
+        "en.json": { greeting: "Hi", "inbox.x": "flat" },
+        "en/inbox.json": { title: "Inbox", deep: { key: "d" }, "a.b": "unreachable", "c[0]": "unreachable" },
+        "en/admin/users.json": { list: "Users" },
+        "en/notes.txt": "not a locale file",
+        "en/.hidden/x.json": { y: "z" },
+        "nl/inbox.json": { title: "Postvak" },
+        "fr/admin/users.json": '"plain"',
+      });
+      const i18n = out.get("i18n.rs")!;
+      expect(keysOf(i18n, "en")).toEqual(["admin.users.list", "greeting", "inbox.deep.key", "inbox.title", "inbox.x"]);
+      expect(keysOf(i18n, "nl")).toEqual(["inbox.title"]);
+      expect(keysOf(i18n, "fr")).toEqual(["admin.users"]);
+      expect(i18n).not.toContain("unreachable");
+      expect(out.get("x.rs")).toContain('fv_i18n.t("inbox.title"');
+    });
+
+    it("refuses two files that give messages under one key, naming both", () => {
+      const twice = (files: Record<string, unknown>) => () => withTree(island(translating("$t('a')")), files);
+      expect(twice({ "en.json": { inbox: { a: "x" } }, "en/inbox.json": { b: "y" } })).toThrow(expect.objectContaining({ code: "FV1415", message: expect.stringContaining("the messages under `inbox` come from both locales/en.json and locales/en/inbox.json") }));
+      expect(twice({ "en/admin.json": { a: "x" }, "en/admin/users.json": { b: "y" } })).toThrow(expect.objectContaining({ code: "FV1415", message: expect.stringContaining("under `admin` come from both locales/en/admin.json and locales/en/admin/users.json") }));
+      expect(twice({ "en/admin/users.json": { b: "y" }, "en/admin.json": { a: "x" } })).toThrow(expect.objectContaining({ code: "FV1415" }));
+      expect(twice({ "en.json": { "inbox.a": "x" }, "en/inbox.json": { b: "y" }, "nl.json": { inbox: "z" } })).not.toThrow();
+    });
+
+    it("refuses a locale file or folder whose name no key reaches, and one that does not parse, at its path, as a message's refusal", () => {
+      expect(() => withTree(island(translating("$t('a')")), { "en/inbox.v2.json": { a: "x" } })).toThrow(expect.objectContaining({ code: "FV1418", at: { file: "locales/en/inbox.v2.json" } }));
+      expect(() => withTree(island(translating("$t('a')")), { "en/a'b/c.json": { a: "x" } })).toThrow(expect.objectContaining({ code: "FV1418" }));
+      expect(() => withTree(island(translating("$t('a')")), { "en/inbox.json": "{ nope" })).toThrow(expect.objectContaining({ code: "FV1401", at: { file: "locales/en/inbox.json" } }));
+      expect(() => withTree(island(translating("$t('a')")), { "en/inbox.json": { a: "@.shout:b" } })).toThrow(expect.objectContaining({ code: "FV1404", at: { file: "locales/en/inbox.json" } }));
+    });
+
+    it("writes the messages Rust code names, those they link to, and a key enum for them", () => {
+      const out = withTree(island(translating("$t('a')")), {
+        "en.json": { app: "ferrovue", "welcome-subject": "Hi" },
+        "en/email.json": { subject: "Welcome to @:app", body: "x", "self": "s" },
+        "en/web.json": { title: "Web" },
+        "nl/email.json": { subject: "Welkom bij @.upper:web.title" },
+      }, { rust: { keys: ["email.subject", "welcome-subject", "email.self"] } });
+      const messages = out.get("messages.rs")!;
+      expect(keysOf(messages, "en")).toEqual(["app", "email.self", "email.subject", "web.title", "welcome-subject"]);
+      expect(keysOf(messages, "nl")).toEqual(["email.subject"]);
+      expect(messages).toContain("pub enum Key {\n    /// `email.self`.\n    EmailSelf,\n    /// `email.subject`.\n    EmailSubject,\n    /// `welcome-subject`.\n    WelcomeSubject,\n}");
+      expect(messages).toContain("pub const ALL: [Key; 3] = [Key::EmailSelf, Key::EmailSubject, Key::WelcomeSubject];");
+      expect(messages).toContain('            Key::WelcomeSubject => "welcome-subject",');
+      expect(messages).toContain("pub const FALLBACK: &[&str] = super::i18n::FALLBACK;");
+      expect(out.get("mod.rs")).toContain("pub mod i18n;\npub mod messages;\n");
+    });
+
+    it("writes every message's key, and the tables of i18n.rs, when i18n.rust lists no keys", () => {
+      const out = withTree(island(translating("$t('a')")), { "en.json": { b: "x", "a`b": "y", nested: { "c\nd": "z", e: "w" } }, "nl.json": { only: "o" } }, { rust: {} });
+      const messages = out.get("messages.rs")!;
+      expect(messages).toContain("pub static LOCALES: &[Locale] = super::i18n::LOCALES;");
+      expect(messages).toContain("use ferrovue::i18n::{Args, I18n, Locale};");
+      expect(messages).toContain("pub const ALL: [Key; 4] = [Key::AB, Key::B, Key::NestedE, Key::Only];");
+      expect(messages).toContain("pub enum Key {\n    AB,\n    /// `b`.\n    B,");
+      expect(withTree(island(translating("$t('a')")), {}, {}).has("messages.rs")).toBe(false);
+    });
+
+    it("refuses a listed key that names no message, and two keys that name one variant", () => {
+      const listing = (keys: string[], messages: Record<string, unknown> = { email: { subject: "x" }, "a.b": "y", "a-b": "z", "-": "w" }) => () =>
+        withTree(island(translating("$t('a')")), { "en.json": messages }, { rust: { keys } });
+      expect(listing(["email.subjects"])).toThrow(expect.objectContaining({ code: "FV1416", message: expect.stringContaining("`i18n.rust.keys` lists `email.subjects`") }));
+      expect(listing(["emai"])).toThrow(expect.objectContaining({ code: "FV1416" }));
+      expect(listing(["email", "a.b"])).not.toThrow();
+      expect(listing(["a"])).not.toThrow();
+      expect(listing(["a.b", "a-b"])).toThrow(expect.objectContaining({ code: "FV1417", message: expect.stringContaining("the messages `a-b` and `a.b` both name the variant `Key::AB`") }));
+      expect(listing(["-"])).toThrow(expect.objectContaining({ code: "FV1417", message: expect.stringContaining("the message `-` has no letter or digit") }));
+      expect(listing([], { "": "x" })).not.toThrow();
+      expect(() => withTree(island(translating("$t('a')")), { "en.json": { "": "x" } }, { rust: {} })).toThrow(expect.objectContaining({ code: "FV1417" }));
+    });
+
+    it("gives fixtures each locale's files merged as the client merges them", () => {
+      const root = island(translating("$t('a')"));
+      withTree(root, { "en.json": { a: "x", ["__proto__"]: "p" }, "en/inbox.json": { t: "y" }, "en/admin/users.json": { u: "z" }, "nl.json": ["kept as it is"] });
+      const messages = localeMessages(root, "locales");
+      expect(JSON.stringify(messages)).toBe('{"en":{"a":"x","__proto__":"p","inbox":{"t":"y"},"admin":{"users":{"u":"z"}}},"nl":["kept as it is"]}');
+      expect(Object.getPrototypeOf(messages.en)).toBe(Object.prototype);
     });
   });
 

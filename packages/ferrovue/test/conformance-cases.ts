@@ -6,6 +6,7 @@ import { templateComments } from "../src/context.ts";
 import { type DatePlans, withDatePlans } from "../src/date-plans.ts";
 import { type Fixture, readFixture, type RouterOptions } from "../src/testing-browser.ts";
 import type { RouteEntry } from "../src/route-records.ts";
+import { localeMessages } from "../src/locales.ts";
 
 
 export const ROOT = join(import.meta.dirname, "../../../crates/ferrovue/tests/conformance");
@@ -33,11 +34,7 @@ export function fixtureOf(c: { component: string; json: Record<string, unknown> 
   return withDatePlans(readFixture(c.json), c.component, datePlans());
 }
 const I18N = CONFIG.i18n && {
-  messages: Object.fromEntries(
-    readdirSync(join(ROOT, CONFIG.i18n.messages))
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => [f.slice(0, -".json".length), JSON.parse(readFileSync(join(ROOT, CONFIG.i18n!.messages, f), "utf8")) as unknown]),
-  ),
+  messages: localeMessages(ROOT, CONFIG.i18n.messages),
   locale: CONFIG.i18n.locale ?? "en",
   ...(CONFIG.i18n.fallbackLocale !== undefined ? { fallbackLocale: CONFIG.i18n.fallbackLocale } : {}),
 };

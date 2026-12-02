@@ -95,15 +95,24 @@ export interface Config {
    * `v-`: `["focus", "click-outside"]`. Any other custom directive is refused, since the server
    * cannot know what its `getSSRProps` would add. */
   clientDirectives?: string[];
-  /** vue-i18n: the directory of locale files (`en.json`, `nl.json`), the locale a page renders in
-   * when it names none, and the locales a missing message falls back to. */
+  /** vue-i18n: the directory of locale files (`en.json`, `nl.json`, or a folder per locale), the
+   * locale a page renders in when it names none, the locales a missing message falls back to, and
+   * the messages Rust code translates outside components. */
   i18n?: {
-    /** The directory of locale files, one per locale: `en.json`, `nl.json`. */
+    /** The directory of locale files: a file per locale (`en.json`), or a folder per locale with a
+     * file per domain (`en/inbox.json`), whose messages sit under the domain's key (`inbox.*`). */
     messages: string;
     /** The locale a page renders in when it names none. */
     locale?: string;
     /** The locale or locales, in order, a message missing from the page's locale is looked up in. */
     fallbackLocale?: string | string[];
+    /** The messages Rust code translates outside components, such as an email's: the compiler
+     * writes `messages.rs`, with their tables and a `Key` enum that checks each key. */
+    rust?: {
+      /** The keys, each a message's key or the key of a group of messages (`"email"` for
+       * `email.*`): every message when left out. */
+      keys?: string[];
+    };
   };
   /** How a `<style scoped>` component's `data-v-` id is computed, which must be how
    * `@vitejs/plugin-vue` computes it for the client: from the file's path (`"filepath"`, the

@@ -16,6 +16,7 @@ import { headRendered, settled } from "./settle.ts";
 import { attachSsrRender } from "./ssr.ts";
 import type { ConformanceOptions } from "./testing.ts";
 import { applyCssVars, parsedShape, renderDifference, renderedShape } from "./client-render.ts";
+import { localeMessages } from "./locales.ts";
 
 interface TestApi {
   describe(name: string, body: () => void): void;
@@ -147,13 +148,8 @@ export function fixtureOptions(root: string, config: Config): { routes: RouteEnt
   if (router?.strict !== undefined) options.strict = router.strict;
   if (router?.sensitive !== undefined) options.sensitive = router.sensitive;
   if (config.i18n) {
-    const dir = join(root, config.i18n.messages);
     options.i18n = {
-      messages: Object.fromEntries(
-        readdirSync(dir)
-          .filter((f) => f.endsWith(".json"))
-          .map((f) => [basename(f, ".json"), JSON.parse(readFileSync(join(dir, f), "utf8")) as unknown]),
-      ),
+      messages: localeMessages(root, config.i18n.messages),
       locale: config.i18n.locale ?? "en",
       ...(config.i18n.fallbackLocale !== undefined ? { fallbackLocale: config.i18n.fallbackLocale } : {}),
     };

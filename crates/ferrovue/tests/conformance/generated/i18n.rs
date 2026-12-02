@@ -14,6 +14,8 @@ pub const FALLBACK: &[&str] = &["en"];
 /// Every locale's messages.
 pub static LOCALES: &[Locale] = &[
     Locale::new("en", &[
+        ("admin.users.seen", Message::new(&[&[Part::Linked { key: "shop.nested.deep", modifier: None }]])),
+        ("admin.users.title", Message::new(&[&[Part::Text("Users")]])),
         ("apples", Message::new(&[&[Part::Text("no apples")], &[Part::Text("one apple")], &[Part::Named("count"), Part::Text(" apples")]])),
         ("common.app", Message::new(&[&[Part::Text("ferrovue")]])),
         ("common.hi", Message::new(&[&[Part::Text("hi there")]])),
@@ -33,6 +35,10 @@ pub static LOCALES: &[Locale] = &[
         ("onlyEnglish", Message::new(&[&[Part::Text("only in English")]])),
         ("posted", Message::new(&[&[Part::Text("Posted on "), Part::Named("date")]])),
         ("price", Message::new(&[&[Part::Text("€"), Part::Named("amount")]])),
+        ("shop.cart", Message::new(&[&[Part::Text("an empty cart")], &[Part::Text("one item in the cart")], &[Part::Named("count"), Part::Text(" items in the cart")]])),
+        ("shop.hello", Message::new(&[&[Part::Text("Welcome to the shop, "), Part::Named("name")]])),
+        ("shop.linked", Message::new(&[&[Part::Linked { key: "common.app", modifier: None }, Part::Text(" shop, "), Part::Linked { key: "shop.hello", modifier: Some("upper") }]])),
+        ("shop.nested.deep", Message::new(&[&[Part::Text("a deep shop value")]])),
         ("shout", Message::new(&[&[Part::Linked { key: "loud", modifier: Some("lower") }]])),
     ]),
     Locale::new("nl", &[
@@ -46,6 +52,8 @@ pub static LOCALES: &[Locale] = &[
         ("list", Message::new(&[&[Part::List(0), Part::Text(" en "), Part::List(1)]])),
         ("posted", Message::new(&[&[Part::Text("Geplaatst op "), Part::Named("date")]])),
         ("price", Message::new(&[&[Part::Text("€ "), Part::Named("amount")]])),
+        ("shop.cart", Message::new(&[&[Part::Text("een lege mand")], &[Part::Text("één artikel in de mand")], &[Part::Named("count"), Part::Text(" artikelen in de mand")]])),
+        ("shop.hello", Message::new(&[&[Part::Text("Welkom in de winkel, "), Part::Named("name")]])),
     ]),
 ];
 
