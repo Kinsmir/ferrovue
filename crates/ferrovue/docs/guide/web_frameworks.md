@@ -152,7 +152,7 @@ vue-router resolves it in the browser. A `\` reads as a `/` to the browser, so `
 does the same. Answer such a path before resolving it:
 
 ```rust
-# #[cfg(feature = "axum")]
+# #[cfg(all(feature = "axum", feature = "router"))]
 # fn main() {
 use std::sync::LazyLock;
 
@@ -179,7 +179,7 @@ async fn page(uri: Uri) -> Response {
 # assert_eq!(run("//evil.example/x").0, StatusCode::NOT_FOUND);
 # assert_eq!(run("/docs/intro"), (StatusCode::OK, axum::body::Bytes::from_static(b"/docs/intro?page=2")));
 # }
-# #[cfg(not(feature = "axum"))]
+# #[cfg(not(all(feature = "axum", feature = "router")))]
 # fn main() {}
 ```
 

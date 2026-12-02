@@ -189,7 +189,9 @@ site/                        the VitePress site at kinsmir.github.io/ferrovue: `
    crate's guide too (`crates/ferrovue/docs/`, published on docs.rs as `ferrovue::guide`): its
    examples copy generated code, and `cargo test --doc -p ferrovue --all-features` compiles and
    runs every one of them, those for optional features included. An example that shows generated
-   code, or calls it, compiles against a hidden stand-in module of the same shape.
+   code, or calls it, compiles against a hidden stand-in module of the same shape. An example that
+   uses an optional feature is gated on every feature it uses (`#[cfg(all(feature = "axum",
+   feature = "router"))]`), since CI runs the tests with each feature on its own.
 
 Never re-record a fixture to make a failing test pass. A changed `.html` means Vue changed or the
 compiler did, and that diff is what a reviewer needs to see.
@@ -321,6 +323,11 @@ CHANGELOG's `### Deprecated` subsection, and what it removes under `### Removed`
   `Cargo.toml`'s `[workspace.dependencies]`; a crate takes it with `name.workspace = true` or
   `name = { workspace = true, features = [...], optional = true }`, and `release.ts members` fails on
   one declared in a crate's own manifest.
+- Each package stands on its own. `ferrovue-core`, `ferrovue-router` and `ferrovue-i18n` build and
+  test as single crates, and each feature of `ferrovue` builds, lints clean and passes its tests
+  with no other feature (`cargo hack test -p ferrovue --each-feature`). Each entry of the npm
+  package loads with only the peers listed for it in `scripts/package-alone.ts`
+  (`pnpm package:alone <tarball>`); a new entry is listed there with the peers it needs.
 - Test data does not ship with the crates. A new directory of fixtures or vectors under a crate's
   `tests/` or `benches/` goes into that crate's `exclude` in `Cargo.toml`; the docs, the README and
   everything under `src/` that builds the library stay in the package.
