@@ -82,6 +82,7 @@ export interface Plugin<Run = unknown, Local = unknown> {
   params?: RenderParam[];
   slotFields?(comp: Component): SlotField[];
   modules?(): [string, string][];
+  items?(comp: Component): string | null;
 }
 
 export function runOf<Run>(plugin: Plugin<Run>): Run {

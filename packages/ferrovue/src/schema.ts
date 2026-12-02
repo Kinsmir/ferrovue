@@ -81,6 +81,12 @@ export const CONFIG_SCHEMA: Schema = {
     stores: STRING,
     sharedDirectories: { type: "array", items: STRING },
     clientDirectives: { type: "array", items: STRING },
+    inertia: {
+      type: "object",
+      properties: { pages: STRING, layout: { oneOf: [STRING, { type: "array", items: STRING }] } },
+      required: ["pages"],
+      additionalProperties: false,
+    },
     i18n: {
       type: "object",
       properties: {

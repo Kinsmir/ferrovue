@@ -164,6 +164,92 @@ let router: axum::Router = axum::Router::new().layer(axum::middleware::from_fn(s
 # fn main() {}
 ```
 
+# Compiled pages
+
+ferrovue compiles the folder the client's `resolve` reads. Name it, and the layout every page
+renders inside, in `ferrovue.config.json`:
+
+```json
+{
+  "components": "client/components",
+  "out": "src/generated",
+  "inertia": { "pages": "client/pages", "layout": "AppLayout" }
+}
+```
+
+Each `.vue` file under `pages` is a page named by its path: `client/pages/Users/Show.vue` is
+`Users/Show`, compiled as the component `UsersShow` into `users_show.rs`. Its module gains `PAGE`,
+the name, and `page(&props)`, an Inertia [`Page`](crate::inertia::Page) whose first visit renders
+on the server, so a handler answers with the page's own typed props:
+
+```rust
+# mod users_show {
+#     #[derive(serde::Serialize)]
+#     pub struct Props<'a> { pub name: &'a str }
+#     pub fn page(props: &Props<'_>) -> ferrovue::inertia::Page<'static> {
+#         ferrovue::inertia::Page::new("Users/Show", props)
+#     }
+# }
+use ferrovue::inertia::{Error, Inertia, Visit};
+
+async fn show(inertia: Inertia) -> Result<Visit, Error> {
+    let props = users_show::Props { name: "Ada" };
+    inertia.render(users_show::page(&props)).prop("appName", &"Shop").await
+}
+```
+
+## Layouts
+
+A page renders inside `inertia.layout`, a component of the `components` folder, or a list of them,
+outermost first. A page names its own in `defineOptions`, which Inertia's client reads as well:
+
+```vue
+<script setup lang="ts">
+import AppLayout from "../../components/AppLayout.vue";
+import SettingsLayout from "../../components/SettingsLayout.vue";
+
+defineOptions({ layout: [AppLayout, SettingsLayout] });
+defineProps<{ email: string }>();
+</script>
+```
+
+As in Inertia, each layout gets every prop of the visit and puts the page in its default slot. Its
+own props come from the same visit: shared props such as `auth`, or ones the handler adds with
+[`prop`](crate::inertia::Response::prop). A visit that lacks a prop a page or a layout needs is
+refused with an [`Error`](crate::inertia::Error) naming it.
+
+Give the client the same default layout, with `createInertiaApp`'s `layout` option, so it renders
+what the server did:
+
+```ts
+import AppLayout from "./components/AppLayout.vue";
+
+createInertiaApp({
+  resolve: (name) => pages[`./pages/${name}.vue`],
+  layout: () => AppLayout,
+  setup({ el, App, props, plugin }) {
+    createSSRApp({ render: () => h(App, props) }).use(plugin).mount(el);
+  },
+});
+```
+
+## Pages by name
+
+The generated `inertia_pages.rs` holds `PAGES`, every page by name. Hand it to the app with
+[`App::with_pages`](crate::inertia::App::with_pages), and a page answered by name with
+[`Inertia::named`](crate::inertia::Inertia::named) renders its first visit on the server too:
+
+```rust
+# mod inertia_pages { pub static PAGES: &[ferrovue::inertia::PageEntry] = &[]; }
+let app = ferrovue::inertia::App::new(|out, body| out.push_str(body)).with_pages(inertia_pages::PAGES);
+```
+
+A page or layout is compiled as Inertia renders it, so the compiler refuses what Inertia could not
+give it: a `layout` that is not an imported component (FV2102) or not compiled (FV2103), a page or
+layout that reads the route, a store, a locale or a provided value, which a visit's props do not
+carry (FV2104), `inheritAttrs: true` (FV2105), and a layout whose default slot passes props
+(FV2106).
+
 # Redirects
 
 After a form, answer with [`Inertia::redirect`](crate::inertia::Inertia::redirect): `303 See Other`

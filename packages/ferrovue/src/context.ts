@@ -193,6 +193,13 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
     string(m, "hashPrefix", "cssModules.hashPrefix");
     string(m, "context", "cssModules.context");
   }
+  if (raw.inertia !== undefined) {
+    const i = raw.inertia;
+    if (!isObject(i)) return wrong("inertia", 'an object: `{ "pages": "client/pages", "layout": "AppLayout" }`');
+    keys(i, "inertia", shape.inertia);
+    string(i, "pages", "inertia.pages", true);
+    if (i.layout !== undefined && typeof i.layout !== "string" && !isStrings(i.layout)) wrong("inertia.layout", "a layout component's name, or a list of them, outermost first");
+  }
   if (raw.sharedDirectories !== undefined && !isStrings(raw.sharedDirectories)) wrong("sharedDirectories", 'a list of directories, relative to the project\'s root, as `["../shared/locales"]`');
   if (raw.clientDirectives !== undefined && !isStrings(raw.clientDirectives)) wrong("clientDirectives", 'a list of directive names, as `["focus"]`');
   if (raw.routes !== undefined) routesSource(raw.routes, "routes");

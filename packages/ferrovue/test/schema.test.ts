@@ -139,6 +139,7 @@ const FULL = {
   inlineBlockClasses: ["btn"],
   cssModules: { generateScopedName: "[local]_[hash:base64:5]", hashPrefix: "p", context: "." },
   builders: false,
+  inertia: { pages: "inertia-pages", layout: ["Layout"] },
 };
 
 function schemaPaths(node: Schema, path = ""): string[] {

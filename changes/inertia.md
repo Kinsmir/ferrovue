@@ -4,3 +4,7 @@
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html).
 - With the `axum`, `actix-web` and `laravel` features, `inertia::Inertia` is a handler argument and its answer a response; the new `http` feature reads an `http` request.
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#other-frameworks).
+- `inertia.pages` in `ferrovue.config.json` compiles a folder of Inertia pages, each with a typed `page(&props)` whose first visit renders on the server inside its layouts (`inertia.layout`, or the page's own `defineOptions({ layout })`).
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#compiled-pages).
+- `inertia::App::with_pages` takes the generated `PAGES`, so a page answered by name with `Inertia::named` renders its first visit on the server as well.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#pages-by-name).

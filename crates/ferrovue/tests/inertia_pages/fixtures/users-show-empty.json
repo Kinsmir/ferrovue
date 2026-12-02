@@ -1,0 +1,18 @@
+{
+  "page": {
+    "component": "Users/Show",
+    "props": {
+      "appName": "",
+      "auth": null,
+      "canEdit": false,
+      "errors": {},
+      "user": {
+        "id": 0,
+        "name": ""
+      }
+    },
+    "url": "/users-show-empty?a=1&b=/",
+    "version": "v1"
+  },
+  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Users\\/Show\",\"props\":{\"appName\":\"\",\"auth\":null,\"canEdit\":false,\"errors\":{},\"user\":{\"id\":0,\"name\":\"\"}},\"url\":\"\\/users-show-empty?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><header><!----></header><main><!--[--><article class=\"user\"><h1> <small>#0</small></h1><!----><!----></article><!--]--></main></div></div>"
+}
