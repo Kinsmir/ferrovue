@@ -288,6 +288,9 @@ that defines it, which generated code and this documentation use:
 | [`ferrovue-router`](https://docs.rs/ferrovue-router) | [`router::Router`] and what goes with it (the `router` feature) |
 | [`ferrovue-i18n`](https://docs.rs/ferrovue-i18n) | [`i18n::I18n`] and what goes with it (the `i18n` feature) |
 
+`ferrovue-build`, released at the same version, is a build-dependency: it compiles a crate's
+components from its `build.rs`. See [`build_script`](crate::guide::build_script).
+
 # Rust version
 
 ferrovue needs Rust 1.89 or later, the `rust-version` in its manifest, and CI tests that and the

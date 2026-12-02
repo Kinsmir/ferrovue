@@ -6,9 +6,9 @@ SECURITY.md, and as releases have followed it so far.
 # One version line
 
 ferrovue is one npm package, `ferrovue` (the compiler, the command, the Vite plugin and the browser
-client), and four crates, `ferrovue`, `ferrovue-core`, `ferrovue-router` and `ferrovue-i18n`. All of
-them are released together and share one version. `ferrovue` depends on the other three at exactly
-its own version.
+client), and five crates, `ferrovue`, `ferrovue-core`, `ferrovue-router`, `ferrovue-i18n` and
+`ferrovue-build`. All of them are released together and share one version. `ferrovue` depends on
+`ferrovue-core`, `ferrovue-router` and `ferrovue-i18n` at exactly its own version.
 
 Use the npm package and the crates of one release. Generated code is written against the runtime of
 its own release, and the top of every generated `mod.rs` checks that the crate accepts it:
