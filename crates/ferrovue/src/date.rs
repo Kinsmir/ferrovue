@@ -1,5 +1,5 @@
 use crate::{props::Record, render::Refused};
-use serde::de::{self, Deserialize, DeserializeOwned, Deserializer, Visitor};
+use serde::de::{self, Deserialize, DeserializeOwned, Deserializer, MapAccess, Visitor};
 use serde::ser::{Serialize, Serializer};
 use std::borrow::Cow;
 use std::fmt;
@@ -145,7 +145,7 @@ impl Serialize for JsDate {
 
 struct DateVisitor;
 
-impl Visitor<'_> for DateVisitor {
+impl<'de> Visitor<'de> for DateVisitor {
     type Value = JsDate;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -175,7 +175,23 @@ impl Visitor<'_> for DateVisitor {
     fn visit_u64<E: de::Error>(self, ms: u64) -> Result<JsDate, E> {
         Ok(JsDate::from_millis(ms as f64))
     }
+
+    /// A number as serde_json hands it with its `arbitrary_precision` feature, which Laravel Rust
+    /// turns on: a map whose one key is serde_json's private number token and whose value is the
+    /// number's text, read as `JSON.parse` reads it.
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<JsDate, A::Error> {
+        if map.next_key::<std::borrow::Cow<'de, str>>()?.as_deref() == Some(SERDE_JSON_NUMBER) {
+            let text = map.next_value::<std::borrow::Cow<'de, str>>()?;
+            if let Ok(ms) = text.parse::<f64>() {
+                return Ok(JsDate::from_millis(ms));
+            }
+        }
+        Err(de::Error::invalid_type(de::Unexpected::Map, &self))
+    }
 }
+
+/// The key serde_json's `arbitrary_precision` feature gives a number.
+const SERDE_JSON_NUMBER: &str = "$serde_json::private::Number";
 
 impl<'de> Deserialize<'de> for JsDate {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<JsDate, D::Error> {

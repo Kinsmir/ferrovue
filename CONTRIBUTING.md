@@ -145,6 +145,8 @@ examples/fullstack/          axum + Vite: islands (some hydrating later), a page
                              Pinia state, routes from a folder of pages, the page head, streaming,
                              loaders, <ClientOnly>, a Rust twin, and a conformance suite
 examples/dioxus/             a Dioxus page, rendered with dioxus-ssr, with an island in it
+examples/laravel/            a Laravel Rust application answering with a page and an island
+                             (Rust 1.99, Laravel Rust's minimum; left out of the MSRV job)
 fuzz/                        cargo-fuzz targets for the runtime's escaping and JSON (see TESTING.md)
 scripts/ferrovue-in.ts       the `ferrovue` command run in a project of this repository (`pnpm conformance:check`, CI)
 scripts/inspect.ts           Vue's SSR code and render of a component beside the Rust ferrovue generates for it

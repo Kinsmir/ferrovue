@@ -34,7 +34,7 @@ cargo add --dev serde_json
 
 The crate that includes the generated code uses edition 2024.
 [`quick_start`](crate::guide::quick_start#1-install-both-halves) says what each dependency is for,
-and the crate's feature flags (`axum`, `actix-web`, `stream`, `router`, `i18n`, `jiff`, `time`,
+and the crate's feature flags (`axum`, `actix-web`, `laravel`, `stream`, `router`, `i18n`, `jiff`, `time`,
 `ammonia`, …) are listed on [the crate's front page](crate#feature-flags).
 
 # 2. Configure
@@ -84,7 +84,7 @@ and what of it is stable API.
 
 What the Node server did per request moves into a Rust handler:
 
-- **Responding.** The `axum` and `actix-web` features make a render a response:
+- **Responding.** The `axum`, `actix-web` and `laravel` features make a render a response:
   [`web_frameworks`](crate::guide::web_frameworks). [`streaming`](crate::guide::streaming) sends a
   page in the order its parts are ready.
 - **Loading data.** Data a component awaits at the top of `<script setup>` becomes a loader:

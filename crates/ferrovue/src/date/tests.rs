@@ -128,6 +128,12 @@ fn serde_writes_the_iso_string_and_reads_strings_and_numbers() {
     );
     assert_eq!(read("-1").unwrap().time_value(), -1.0);
     assert_eq!(read("1.5").unwrap().time_value(), 1.0);
+    // With serde_json's `arbitrary_precision`, which Laravel Rust turns on, a number arrives as a
+    // map; any other map is still refused.
+    assert_eq!(read("1e3").unwrap().time_value(), 1000.0);
+    assert_eq!(read("-0.5").unwrap().time_value(), 0.0);
+    assert!(read(r#"{"ms":1}"#).is_err());
+    assert!(read("{}").is_err());
     assert_eq!(read("8640000000000001").unwrap(), JsDate::INVALID);
     assert_eq!(read(r#""+275761-01-01""#).unwrap(), JsDate::INVALID);
     let refused = read(r#""2024-05-01T09:30""#).unwrap_err().to_string();

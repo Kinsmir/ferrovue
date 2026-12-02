@@ -514,6 +514,96 @@ impl From<HtmlStream> for actix_web::HttpResponse {
     }
 }
 
+/// A component as a whole response from a [Laravel Rust](https://laravel.com/rust) handler:
+/// `200 OK`, `text/html; charset=utf-8`, the markup, as with axum, which Laravel Rust is built on.
+/// The trait's `with_status`, `with_header` and `with_cookie` give another status, a header or a
+/// cookie.
+///
+/// # Example
+///
+/// ```
+/// # mod greeting {
+/// #     use std::borrow::Cow;
+/// #     #[derive(serde::Serialize)]
+/// #     pub struct Props<'a> { pub name: Cow<'a, str> }
+/// #     impl<'a> Props<'a> {
+/// #         pub fn new(name: impl Into<Cow<'a, str>>) -> Self { Props { name: name.into() } }
+/// #     }
+/// #     pub fn render(out: &mut String, props: &Props<'_>) {
+/// #         out.push_str("<p>Hello, ");
+/// #         ferrovue::core::escape_into(out, &props.name);
+/// #         out.push_str("!</p>");
+/// #     }
+/// #     pub fn into_html<'a>(props: Props<'a>) -> ferrovue::html::Html<'a, Props<'a>> {
+/// #         ferrovue::html::Html::markup_owned(props, render)
+/// #     }
+/// # }
+/// # #[cfg(feature = "laravel")]
+/// # fn main() {
+/// use laravel::http::IntoResponse;
+/// use laravel::routing::{Params, Router};
+///
+/// async fn greet(Params(name): Params<String>) -> impl IntoResponse {
+///     greeting::into_html(greeting::Props::new(name)).with_header("cache-control", "no-cache")
+/// }
+///
+/// // In routes/web.rs:
+/// pub fn routes(route: &mut Router) {
+///     route.get("/hello/{name}", greet);
+/// }
+/// # let response = tokio::runtime::Builder::new_current_thread().build().unwrap()
+/// #     .block_on(greet(Params("<Ada>".to_owned()))).into_response().into_http();
+/// # assert_eq!(response.status(), 200);
+/// # assert_eq!(response.headers()["content-type"], "text/html; charset=utf-8");
+/// # assert_eq!(response.headers()["cache-control"], "no-cache");
+/// # let body = tokio::runtime::Builder::new_current_thread().build().unwrap()
+/// #     .block_on(axum::body::to_bytes(response.into_body(), usize::MAX)).unwrap();
+/// # assert_eq!(body, "<p>Hello, &lt;Ada&gt;!</p>");
+/// # }
+/// # #[cfg(not(feature = "laravel"))]
+/// # fn main() {}
+/// ```
+#[cfg(feature = "laravel")]
+#[cfg_attr(docsrs, doc(cfg(feature = "laravel")))]
+impl<P: serde::Serialize, F: crate::html::Renderer<P>> laravel::http::IntoResponse
+    for Html<'_, P, F>
+{
+    fn into_response(self) -> laravel::http::Response {
+        laravel::http::Response::from_http(axum_core::response::IntoResponse::into_response(self))
+    }
+}
+
+/// A page as a response from a [Laravel Rust](https://laravel.com/rust) handler: `200 OK`,
+/// `text/html; charset=utf-8`, streamed as its holes are filled, or whole when it has none. For
+/// another status, `.with_status(…)`.
+///
+/// # Example
+///
+/// ```
+/// # #[cfg(feature = "laravel")]
+/// # fn main() {
+/// use laravel::http::{IntoResponse, Response, StatusCode};
+/// use ferrovue::web::HtmlStream;
+///
+/// async fn not_found() -> Response {
+///     let page = String::from("<!doctype html><h1>Not found</h1>");
+///     HtmlStream::new(page).with_status(StatusCode::NOT_FOUND)
+/// }
+/// # let response = tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(not_found());
+/// # assert_eq!(response.status(), 404);
+/// # assert_eq!(response.headers()["content-type"], "text/html; charset=utf-8");
+/// # }
+/// # #[cfg(not(feature = "laravel"))]
+/// # fn main() {}
+/// ```
+#[cfg(feature = "laravel")]
+#[cfg_attr(docsrs, doc(cfg(feature = "laravel")))]
+impl laravel::http::IntoResponse for HtmlStream {
+    fn into_response(self) -> laravel::http::Response {
+        laravel::http::Response::from_http(axum_core::response::IntoResponse::into_response(self))
+    }
+}
+
 /// A component spliced into a `maud::html!` template, written straight into maud's buffer.
 ///
 /// # Example

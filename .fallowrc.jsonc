@@ -16,6 +16,7 @@
     "crates/ferrovue/tests/sanitised/components/**",
     "examples/greeting/components/**",
     "examples/dioxus/components/**",
+    "examples/laravel/components/**",
     "examples/bench/components/**",
     "examples/bench/vue.ts",
     "examples/fullstack/adopter/*.test.ts",

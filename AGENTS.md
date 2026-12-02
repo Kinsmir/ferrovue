@@ -36,7 +36,8 @@ reference; this file is the short version.
   - `crates/ferrovue/tests/conformance/`: a component per behaviour in `components/`, fixtures in
     `fixtures/<Component>/<case>.json` with the `.html` Vue rendered for each, and the Rust ferrovue
     writes in `generated/`.
-- `examples/`: `greeting` (the smallest setup), `fullstack` (axum and Vite), `dioxus`.
+- `examples/`: `greeting` (the smallest setup), `fullstack` (axum and Vite), `dioxus`, `laravel`
+  (Laravel Rust, which needs Rust 1.99 and is left out of the MSRV job).
 - `fuzz/`: cargo-fuzz targets for the runtime.
 - `scripts/`: `release.ts` (bump, members check), `api-report.ts`, `inspect.ts` (Vue's SSR code,
   Vue's render and ferrovue's Rust for one component), `ferrovue-in.ts` (the CLI run in a project

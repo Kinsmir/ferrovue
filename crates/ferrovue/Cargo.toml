@@ -20,6 +20,7 @@ maud = ["dep:maud"]
 stream = ["dep:bytes", "dep:futures-core"]
 axum = ["stream", "dep:axum-core", "dep:http"]
 actix-web = ["stream", "dep:actix-web"]
+laravel = ["axum", "dep:laravel-rust"]
 dioxus = ["dep:dioxus-core"]
 ammonia = ["dep:ammonia"]
 jiff = ["dep:jiff"]
@@ -37,6 +38,7 @@ dioxus-core = { workspace = true, optional = true }
 futures-core = { workspace = true, optional = true }
 http = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
+laravel-rust = { workspace = true, optional = true }
 maud = { workspace = true, optional = true }
 serde.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
@@ -71,6 +73,10 @@ required-features = ["router", "i18n"]
 [[test]]
 name = "sanitised"
 required-features = ["ammonia"]
+
+[[test]]
+name = "laravel"
+required-features = ["laravel"]
 
 [[test]]
 name = "jiff_dates"

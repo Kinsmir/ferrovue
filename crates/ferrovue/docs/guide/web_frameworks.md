@@ -1,11 +1,12 @@
-Responding with a render from axum or actix-web.
+Responding with a render from axum, actix-web or Laravel Rust.
 
-Three optional features turn renders into HTTP responses:
+Four optional features turn renders into HTTP responses:
 
 | Feature | What it adds |
 |---|---|
 | `axum` | `IntoResponse` for [`Html`](crate::html::Html) and `HtmlStream` |
 | `actix-web` | `Responder` for both, and `From` both for `HttpResponse` |
+| `laravel` | Laravel Rust's `IntoResponse` for both, and `axum` with it |
 | `stream` | `HtmlStream` alone, a `Stream` of byte chunks for any other server; both features above include it |
 
 ```toml
@@ -316,6 +317,74 @@ let app = App::new()
 # #[cfg(not(feature = "actix-web"))]
 # fn main() {}
 ```
+
+# Laravel Rust
+
+[Laravel Rust](https://laravel.com/rust) is built on axum, and its handlers return its own
+`laravel::http::IntoResponse`. With the `laravel` feature, `Html` and `HtmlStream` implement it, so
+a route answers with a component as it would with a view, and the trait's `with_status`,
+`with_header` and `with_cookie` work on a render as on any of its responses. The `web` middleware
+group's session cookies and headers are added as usual. A ferrovue component sits beside Laravel
+Rust's MiniJinja views and Inertia pages: each route chooses which it answers with.
+
+The feature needs Rust 1.99 or later, the minimum of Laravel Rust 0.1, above the rest of the
+crate's.
+
+```toml
+[dependencies]
+ferrovue = { version = "0.16", features = ["laravel"] }
+laravel-rust = "0.1"
+```
+
+```rust
+# mod greeting {
+# use std::borrow::Cow;
+# use ferrovue as fv;
+# #[derive(Debug, Clone, serde::Serialize)]
+# pub struct Props<'a> {
+#     pub name: Cow<'a, str>,
+# }
+# impl<'a> Props<'a> {
+#     pub fn new(name: impl Into<Cow<'a, str>>) -> Self {
+#         Props { name: name.into() }
+#     }
+# }
+# pub fn render(out: &mut String, props: &Props<'_>) {
+#     out.push_str("<p class=\"greeting\">Hello, ");
+#     fv::core::escape_into(out, &props.name);
+#     out.push_str("!</p>");
+# }
+# pub fn into_html<'a>(props: Props<'a>) -> fv::html::Html<'a, Props<'a>> {
+#     fv::html::Html::markup_owned(props, render)
+# }
+# }
+# #[cfg(feature = "laravel")]
+# fn main() {
+use ferrovue::web::HtmlStream;
+use laravel::http::{IntoResponse, Response, StatusCode};
+use laravel::routing::{Params, Router};
+
+async fn hello(Params(name): Params<String>) -> impl IntoResponse {
+    greeting::into_html(greeting::Props::new(name)).with_header("cache-control", "no-cache")
+}
+
+async fn not_found() -> Response {
+    let page = String::from("<!doctype html><html><body><h1>Not found</h1></body></html>");
+    HtmlStream::new(page).with_status(StatusCode::NOT_FOUND)
+}
+
+// routes/web.rs
+pub fn web(route: &mut Router) {
+    route.get("/hello/{name}", hello);
+    route.fallback(not_found);
+}
+# }
+# #[cfg(not(feature = "laravel"))]
+# fn main() {}
+```
+
+The repository's `examples/laravel` is a Laravel Rust application serving a page and an island from
+a compiled component, with tests through Laravel Rust's own test client.
 
 # Other servers
 

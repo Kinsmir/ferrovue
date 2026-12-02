@@ -265,6 +265,7 @@ stable.
 | `stream` | off | `web::HtmlStream`: a page rendered with holes as a stream of byte chunks, each hole filled by a future |
 | `axum` | off | `stream`, and `IntoResponse` for `Html` and `web::HtmlStream`, so a handler returns `greeting::into_html(props)` ([`guide::web_frameworks`](crate::guide::web_frameworks)) |
 | `actix-web` | off | `stream`, and `Responder` for `Html` and `web::HtmlStream` |
+| `laravel` | off | `axum`, and Laravel Rust's `IntoResponse` for `Html` and `web::HtmlStream`, so a [Laravel Rust](https://laravel.com/rust) handler returns `greeting::into_html(props)`; it needs Rust 1.99, Laravel Rust's own minimum ([`guide::web_frameworks`](crate::guide::web_frameworks#laravel-rust)) |
 | `ammonia` | off | `html::Sanitised`, HTML cleaned by ammonia, to name as `trustedHtml` for `v-html` props ([`guide::escaping`](crate::guide::escaping) shows a policy of your own, with `ammonia` 4 as your own dependency) |
 | `jiff` | off | `JsTime` for `jiff::Timestamp`, to name as `dateType` for `Date` props, `From<Timestamp>` for [`date::JsDate`], and `TryFrom<JsDate>` for `Timestamp`, whose error, `date::DateOutOfRange`, is an invalid date or one beyond jiff's years −9999 to 9999 ([`guide::dates_and_prices`](crate::guide::dates_and_prices#jiff-and-time)) |
 | `time` | off | The same for `time::UtcDateTime`: `JsTime`, `From<UtcDateTime>` for [`date::JsDate`] and `TryFrom<JsDate>` for `UtcDateTime`, refusing dates beyond time's years −9999 to 9999 ([`guide::dates_and_prices`](crate::guide::dates_and_prices#jiff-and-time)) |
@@ -291,7 +292,7 @@ that defines it, which generated code and this documentation use:
 # Rust version
 
 ferrovue needs Rust 1.89 or later, the `rust-version` in its manifest, and CI tests that and the
-latest stable. The generated code uses let-chains, so the crate that includes it must use
+latest stable. The `laravel` feature needs the Rust that Laravel Rust needs, 1.99 or later. The generated code uses let-chains, so the crate that includes it must use
 **edition 2024**.
 
 # Versions
