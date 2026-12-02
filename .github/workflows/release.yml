@@ -181,7 +181,10 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           PACKAGES: ${{ steps.unpublished.outputs.packages }}
-        run: cargo publish $PACKAGES --locked
+        run: |
+          others=${PACKAGES/-p ferrovue-build/}
+          if [[ -n "${others// /}" ]]; then cargo publish $others --locked; fi
+          if [[ "$PACKAGES" == *"-p ferrovue-build"* ]]; then cargo publish -p ferrovue-build --locked --allow-dirty; fi
 
   github:
     name: GitHub release

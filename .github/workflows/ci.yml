@@ -402,7 +402,8 @@ jobs:
         if: ${{ !cancelled() && steps.pnpm.outcome == 'success' && needs.changes.outputs.package == 'true' }}
         run: |
           node scripts/bundle-compiler.ts
-          cargo package -p ferrovue-core -p ferrovue-router -p ferrovue-i18n -p ferrovue -p ferrovue-build --locked
+          cargo package -p ferrovue-core -p ferrovue-router -p ferrovue-i18n -p ferrovue --locked
+          cargo package -p ferrovue-build --locked --allow-dirty
       - name: The npm package packs, with its build, README and licences
         id: npm-pack
         if: ${{ !cancelled() && steps.crates.conclusion == 'success' && needs.changes.outputs.package == 'true' }}

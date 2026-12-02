@@ -48,7 +48,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/packages"
           crates=$(node scripts/release.ts crates)
           node scripts/bundle-compiler.ts
-          cargo package $(printf -- '-p %s ' $crates) --locked --no-verify $ALLOW_DIRTY
+          cargo package $(printf -- '-p %s ' $crates | sed 's/-p ferrovue-build //') --locked --no-verify $ALLOW_DIRTY
+          cargo package -p ferrovue-build --locked --no-verify --allow-dirty
           for crate in $crates; do cp "target/package/$crate-$VERSION.crate" "$RUNNER_TEMP/packages/"; done
           (cd packages/ferrovue && pnpm pack --pack-destination "$RUNNER_TEMP/packages")
           test -f "$RUNNER_TEMP/packages/ferrovue-$VERSION.tgz"
