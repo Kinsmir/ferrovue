@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use ferrovue::date::JsDate;
 
-use crate::generated::loaders::{LoadStock, LoadWarehouse, Loaders};
-use crate::generated::types::{Book, Review, Stock, Warehouse};
+use crate::components::loaders::{LoadStock, LoadWarehouse, Loaders};
+use crate::components::types::{Book, Review, Stock, Warehouse};
 
 const BOOKS: &[(&str, &str, &str, i64)] = &[
     ("dune", "Dune", "Frank Herbert", 1965),

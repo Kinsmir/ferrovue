@@ -1,10 +1,9 @@
 //! A page that Dioxus renders on the server, with a Vue island in it that the browser hydrates.
 
-#[rustfmt::skip]
-mod generated;
+ferrovue::include_components!();
 
+use components::counter;
 use dioxus::prelude::*;
-use generated::counter;
 
 #[component]
 fn Page(title: String, start: i64) -> Element {

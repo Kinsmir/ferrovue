@@ -1045,15 +1045,15 @@ export const ERRORS = {
   },
   FV1102: {
     title: "Configuration file not found",
-    detail: "ferrovue reads `ferrovue.config.json` in the project's root, or the file `--config` names, and found no such file. Create it (`{ \"components\": \"components\", \"out\": \"src/generated\" }`), or run ferrovue from the directory that holds it.",
+    detail: "ferrovue reads `ferrovue.config.json` in the project's root, `[package.metadata.ferrovue]` in its `Cargo.toml`, or the file `--config` names, and found none of them. Create one (`{ \"components\": \"components\" }`), or run ferrovue from the directory that holds it. See [`build_script`](crate::guide::build_script#configuration).",
   },
   FV1103: {
-    title: "Configuration file that is not valid JSON",
-    detail: "The configuration file is not valid JSON. The message is the parser's own and says where it stopped. JSON has no comments and no trailing commas.",
+    title: "Configuration file that is not valid JSON or TOML",
+    detail: "The configuration file is not valid JSON, or the `Cargo.toml` holding `[package.metadata.ferrovue]` is not valid TOML. The message is the parser's own and says where it stopped. JSON has no comments and no trailing commas.",
   },
   FV1104: {
-    title: "Configuration without `components` or `out`",
-    detail: "The configuration names the directory of `.vue` files to compile in `components` and the directory the Rust modules are written to in `out`, both as strings, and both are required: `{ \"components\": \"components\", \"out\": \"src/generated\" }`.",
+    title: "Configuration without `components`",
+    detail: "The configuration names the directory of `.vue` files to compile in `components`, as a string, and it is required: `{ \"components\": \"components\" }`. `out`, the directory the `ferrovue` command writes to, is a string too when it is set.",
   },
   FV1105: {
     title: "Unsupported `scopeId`",
@@ -1138,6 +1138,14 @@ export const ERRORS = {
   FV1125: {
     title: "File that leads out of the project",
     detail: "A component, store, locale file, the routes file or the pages folder, or the directory the configuration names for one, is a symbolic link or a `../` path whose real path is outside the project's root. Its text would be compiled into the binary, so a change that adds such a link reads a file from anywhere on the building machine. List the directory it leads to under `sharedDirectories`, as a monorepo sharing locale files or components does, or copy the file into the project. The message names the path and where it leads.",
+  },
+  FV1126: {
+    title: "Configuration in both `ferrovue.config.json` and `Cargo.toml`",
+    detail: "A project keeps its configuration in `ferrovue.config.json` or in `[package.metadata.ferrovue]` of its `Cargo.toml`, which take the same keys. With both, neither is read, so no key is ever taken from the wrong one: move the keys into one of them and delete the other. See [`build_script`](crate::guide::build_script#configuration).",
+  },
+  FV1127: {
+    title: "The `ferrovue` command with no `out`",
+    detail: "The `ferrovue` command writes the Rust modules to the directory `out` names. A project that compiles its components from `build.rs` with the `ferrovue-build` crate needs no `out`, and the command has nowhere to write for it. Add `\"out\": \"src/generated\"` to run the command, or build with `cargo build`. See [`build_script`](crate::guide::build_script).",
   },
 
   FV1201: {

@@ -18,6 +18,7 @@ pub mod head;
 /// HTML: a component's, as a page, an island or an owned value, and the HTML a caller hands
 /// `v-html`.
 pub mod html;
+mod include;
 /// Inertia's protocol, spoken by the server: pages rendered on the first visit and sent as JSON
 /// on every visit after it, for any Rust backend.
 pub mod inertia;
@@ -39,6 +40,8 @@ pub mod render;
 pub mod strings;
 /// The conformance check a project's own fixtures run through.
 pub mod testing;
+/// The client a page loads from Vite: its dev server, or the files and manifest of a build.
+pub mod vite;
 /// Web frameworks: a page streamed as it renders, and responses for axum, actix-web and maud.
 #[cfg(any(feature = "stream", feature = "maud"))]
 #[cfg_attr(docsrs, doc(cfg(any(feature = "stream", feature = "maud"))))]

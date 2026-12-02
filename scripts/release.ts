@@ -19,7 +19,7 @@ export const VERSIONED_DOCS = [
   ".github/ISSUE_TEMPLATE/bug_report.yml",
 ];
 
-export const CRATES = ["ferrovue-core", "ferrovue-router", "ferrovue-i18n", "ferrovue"];
+export const CRATES = ["ferrovue-core", "ferrovue-router", "ferrovue-i18n", "ferrovue-build", "ferrovue"];
 
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
 

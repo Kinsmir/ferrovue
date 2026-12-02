@@ -5,13 +5,12 @@
 //! `.env` file (`php artisan`'s `key:generate` is `cargo run -p ferrovue-example-laravel --
 //! key:generate`).
 
-#[rustfmt::skip]
-mod generated;
+ferrovue::include_components!();
 
 use std::process::ExitCode;
 
+use components::greeting;
 use ferrovue::web::HtmlStream;
-use generated::greeting;
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::IntoResponse;
@@ -91,7 +90,7 @@ mod tests {
     #[test]
     fn the_generated_component_renders_as_vue_does() {
         assert_eq!(
-            generated::render_json("Greeting", r#"{"name":"Ada","unread":0}"#).unwrap(),
+            components::render_json("Greeting", r#"{"name":"Ada","unread":0}"#).unwrap(),
             r#"<p class="greeting">Hello, Ada!<!----></p>"#
         );
     }

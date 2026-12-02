@@ -64,13 +64,12 @@ defineProps<{ name: string; unread: number; note?: string }>();
 </template>
 ```
 
-`pnpm ferrovue` writes `src/generated/greeting.rs`, which a Rust server calls:
+The crate's build script compiles it to Rust, which a Rust server calls:
 
 ```rust
-#[rustfmt::skip]
-mod generated;
+ferrovue::include_components!();
 
-use generated::greeting::{self, Props};
+use components::greeting::{self, Props};
 
 let props = Props::new("Ada", 3).note("welcome back");
 let html = greeting::html(&props).into_string();
@@ -89,13 +88,13 @@ The output is what Vue's `renderToString` writes for the same props, comment mar
 Install both halves:
 
 ```sh
-pnpm add -D ferrovue
 cargo add ferrovue serde --features serde/derive
+cargo add --build ferrovue-build
 cargo add --dev serde_json
 ```
 
-`pnpm ferrovue init` writes a starter `ferrovue.config.json` and a component, and `pnpm ferrovue`
-generates the Rust. The [quick start](./guide/quick-start.md) walks through configuring,
+`pnpm dlx ferrovue init` writes a starter `ferrovue.config.json`, a component and `build.rs`, and
+`cargo build` compiles the components. The [quick start](./guide/quick-start.md) walks through configuring,
 generating, rendering and checking in CI, and the [guide](./guide/index.md) covers each part in
 order. ferrovue needs Rust 1.89 or later and edition 2024 in the crate that includes the generated
 code.

@@ -15,8 +15,8 @@
       "type": "string"
     },
     "out": {
-      "description": "The directory the Rust modules are written to. A module ferrovue wrote there is replaced or removed; any other file is left alone.",
-      "markdownDescription": "The directory the Rust modules are written to. A module ferrovue wrote there is replaced or removed; any other file is left alone.",
+      "description": "The directory the `ferrovue` command writes the Rust modules to. A module ferrovue wrote there is replaced or removed; any other file is left alone. A project that compiles from `build.rs` with `ferrovue-build` needs none: its modules are written to Cargo's `OUT_DIR`.",
+      "markdownDescription": "The directory the `ferrovue` command writes the Rust modules to. A module ferrovue wrote there is replaced or removed; any other file is left alone. A project that compiles from `build.rs` with `ferrovue-build` needs none: its modules are written to Cargo's `OUT_DIR`.",
       "type": "string"
     },
     "helpers": {
@@ -653,8 +653,7 @@
     }
   },
   "required": [
-    "components",
-    "out"
+    "components"
   ],
   "additionalProperties": false
 }

@@ -2,14 +2,18 @@ From nothing to a rendered component.
 
 # 1. Install both halves
 
-The compiler is an npm package, run at build time; this crate is what its output calls at run time.
-Use the same version of both.
+The compiler runs at build time, from the crate's build script; this crate is what its output calls
+at run time. Use the same version of both.
 
 ```sh
-pnpm add -D ferrovue                          # or npm / yarn; Node 22.23.4, 24.22.1 or 26.12.1 or newer
 cargo add ferrovue serde --features serde/derive
+cargo add --build ferrovue-build
 cargo add --dev serde_json
 ```
+
+The compiler is written in JavaScript, and `ferrovue-build` carries it: it runs on Node.js 22 or
+newer when one is on `PATH`, and on an engine built into the crate otherwise. A client built with
+Vite adds the npm package of the same version, `pnpm add -D ferrovue`, for its plugin.
 
 `serde` is needed because every generated props struct derives `serde::Serialize`: an island
 carries its props to the client as JSON. `serde_json` is a dev-dependency because the generated
@@ -21,16 +25,18 @@ let-chains, and the latest stable Rust.
 
 # 2. Configure
 
-`ferrovue.config.json`, at the project root. Paths are relative to it.
+`ferrovue.config.json`, beside `Cargo.toml`. Paths are relative to it.
 
 ```json
 {
   "$schema": "https://cdn.jsdelivr.net/npm/ferrovue@0.17.0/schema.json",
   "components": "client/components",
-  "out": "src/generated",
   "routes": "client/routes.json"
 }
 ```
+
+The same keys can go in `Cargo.toml` instead, under `[package.metadata.ferrovue]`; a project keeps
+one of the two. See [`build_script`](crate::guide::build_script#configuration).
 
 `$schema` names the configuration's JSON Schema, which every version of the npm package ships as
 `schema.json`; `ferrovue init` writes it with the version that runs. VS Code reads it with no
@@ -41,7 +47,7 @@ network access, point it at the installed package: `"./node_modules/ferrovue/sch
 | Key | Required | Meaning |
 |---|---|---|
 | `components` | yes | Directory of `.vue` files to compile |
-| `out` | yes | Directory the Rust modules are written to. **Every module ferrovue wrote there is replaced**, and one no component produces any more is removed; a `.rs` file without ferrovue's `// @generated` header is left alone |
+| `out` | no | Directory the `ferrovue` command writes the Rust modules to, for a project that commits them; the build script writes to `OUT_DIR` and reads no `out`. **Every module ferrovue wrote there is replaced**, and one no component produces any more is removed; a `.rs` file without ferrovue's `// @generated` header is left alone |
 | `routes` | no | JSON file listing the app's routes: each a vue-router path, or `{ "path", "name", "children" }`. Needed for `<RouterLink>`, `<RouterView>` and `useRoute()`. See [`routing`](crate::guide::routing) |
 | `router` | no | Instead of `routes`: `{ routes, base?, linkActiveClass?, linkExactActiveClass?, strict?, sensitive? }`, matching `createWebHistory(base)` and `createRouter`'s options |
 | `stores` | no | Directory of Pinia stores whose state components may read. See [`pinia`](crate::guide::pinia) |
@@ -77,21 +83,26 @@ defineProps<{ name: string; unread: number; note?: string }>();
 </template>
 ```
 
-# 4. Generate
+# 4. Build
 
-```sh
-pnpm ferrovue           # write the modules
-pnpm ferrovue --check   # write nothing; exit 1 if the committed modules are stale (for CI)
-pnpm ferrovue --watch   # write them, then again on every change
-pnpm ferrovue --check --format json  # errors as JSON, for an editor or CI
+`build.rs`, beside `Cargo.toml`:
+
+```rust,ignore
+fn main() {
+    ferrovue_build::compile();
+}
 ```
 
-In a Vite project, the plugin in `ferrovue/vite` does the work of `--watch`: it regenerates on change
-and shows a refused construct in Vite's error overlay. Each error has a stable code; [Editor and CI
-diagnostics](#editor-and-ci-diagnostics) describes the JSON output and a VS Code problem matcher.
+`cargo build` compiles the components, and again whenever a component, a store, a locale file or
+the configuration changes. A refused construct stops the build with its code, file and line. Each
+error has a stable code; [Editor and CI diagnostics](#editor-and-ci-diagnostics) describes them, and
+[`build_script`](crate::guide::build_script) the build script in full. In a Vite project, the
+plugin in `ferrovue/vite` shows a refused construct in Vite's error overlay as well.
 
-The compiler writes `src/generated/greeting.rs` and `src/generated/mod.rs`, which declares one
-module per component. This is `greeting.rs`, exactly as written (only the reservation is an
+`ferrovue init` writes the configuration, a starter component and `build.rs`.
+
+The build script writes `greeting.rs` and `mod.rs`, which declares one module per component, into
+`OUT_DIR`. This is `greeting.rs`, exactly as written (only the reservation is an
 estimate the compiler works out per component):
 
 ```rust
@@ -181,24 +192,24 @@ interpolation goes through [`escape_into`](crate::core::escape_into).
 
 # 5. Render
 
-Declare the generated module once. `#[rustfmt::skip]` keeps rustfmt from rewriting the files, which
-`ferrovue --check` would then report as stale:
+Declare the modules once, at the crate root:
 
 ```rust
 // src/main.rs or src/lib.rs
-#[rustfmt::skip]
 # /*
-mod generated;
+ferrovue::include_components!();
 # */
-# mod generated { pub mod greeting { pub struct Props; } }
+# mod components { pub mod greeting { pub struct Props; } }
 
-use generated::greeting::{self, Props};
+use components::greeting::{self, Props};
 ```
+
+`include_components!()` declares `mod components`; `include_components!(pub)` makes it public.
 
 Then build the props and render:
 
 ```rust
-# mod generated { pub mod greeting {
+# mod components { pub mod greeting {
 # // @generated by ferrovue from components/Greeting.vue. Do not edit: change the `.vue` file and run
 # // `ferrovue`.
 #
@@ -263,7 +274,7 @@ Then build the props and render:
 #     fv::html::Html::island(NAME, props, render)
 # }
 # } }
-# use generated::greeting::{self, Props};
+# use components::greeting::{self, Props};
 // Borrowed strings cost nothing; owned ones (a `String` from a database) work as well.
 let user = String::from("Ada");
 let props = Props::new(user.as_str(), 3);
@@ -291,9 +302,9 @@ assert_eq!(
 # Editor and CI diagnostics
 
 Every error has a stable code, `FV` and four digits, listed in
-[`error_codes`](crate::guide::error_codes). The CLI writes it first, then the file, line and column,
+[`error_codes`](crate::guide::error_codes). The build script and the `ferrovue` command write it first, then the file, line and column,
 the message, the line quoted with a caret, a `= help:` line where the way around it is short, and
-where the code is documented. It reports every error of a run, then a line that counts them:
+where the code is documented. They report every error of a run, then a line that counts them:
 
 ```text
 error[FV1805]: components/Card.vue:4:17: `.toLocaleString()` formats by locale with `Intl`, whose output differs between Node, Chromium, Firefox and Safari: format the value in Rust and pass a string, or translate it with `$t` (see the `dates_and_prices` guide)
@@ -307,7 +318,7 @@ error[FV1805]: components/Card.vue:4:17: `.toLocaleString()` formats by locale w
 A component that uses a refused one is checked once that one compiles, and the count line says how
 many were left unchecked. Nothing is written while any error remains.
 
-`--format json` writes one JSON object per run to standard output instead, for an editor, a CI
+The `ferrovue` command's `--format json` writes one JSON object per run to standard output instead, for an editor, a CI
 annotation or a script; the exit status is the same as without it:
 
 ```sh
@@ -441,7 +452,7 @@ where `FV1805` opens the error's documentation.
 - The error's code carries its link in the form VS Code reads. For an editor that shows that form
   wrongly, `"codeLinks": false` gives the code as text and puts the link at the end of the message.
 - TypeScript's server and `vue-tsc` load the same plugins; this one does nothing in them, so
-  `vue-tsc` does not report these errors. In CI, run `ferrovue --check`.
+  `vue-tsc` does not report these errors. In CI, `cargo build` reports them.
 - The plugin needs `@vue/language-core` 3.3 or newer, the version of Vue (Official) 3.3. Vue's
   language tools load it with `require`, which loads an ES module on Node.js 22.12 or newer; the
   language server runs on the editor's own Node.js.

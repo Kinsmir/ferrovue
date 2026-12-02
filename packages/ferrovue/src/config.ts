@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { parse as parseToml } from "smol-toml";
 import { checkConfig } from "./context.ts";
 import { formatWarning } from "./diagnostics.ts";
 import { GenError } from "./errors.ts";
@@ -36,9 +37,10 @@ export interface Config {
   $schema?: string;
   /** The directory of `.vue` files to compile. */
   components: string;
-  /** The directory the Rust modules are written to. A module ferrovue wrote there is replaced or
-   * removed; any other file is left alone. */
-  out: string;
+  /** The directory the `ferrovue` command writes the Rust modules to. A module ferrovue wrote there
+   * is replaced or removed; any other file is left alone. A project that compiles from `build.rs`
+   * with `ferrovue-build` needs none: its modules are written to Cargo's `OUT_DIR`. */
+  out?: string;
   /** The module components import their helpers from, and the Rust twin of each export. */
   helpers?: {
     /** The module a component imports the helpers from, as its imports name it: `./helpers`. */
@@ -212,13 +214,64 @@ export type RoutesSource =
 
 export const CONFIG_FILE = "ferrovue.config.json";
 
+/** The manifest whose `[package.metadata.ferrovue]` may hold the configuration in place of
+ * `ferrovue.config.json`. */
+export const CARGO_MANIFEST = "Cargo.toml";
+
+/** The file the project's configuration is read from, relative to `root`: `configPath` when given,
+ * else `ferrovue.config.json`, else `Cargo.toml` when its `[package.metadata.ferrovue]` holds it. */
+export function configFileOf(root: string, configPath?: string): string {
+  if (configPath !== undefined && configPath !== CONFIG_FILE) return configPath;
+  if (existsSync(join(root, CONFIG_FILE))) return CONFIG_FILE;
+  return cargoMetadata(root) === undefined ? CONFIG_FILE : CARGO_MANIFEST;
+}
+
+/** `[package.metadata.ferrovue]` of the `Cargo.toml` in `root`, or `undefined` when there is no
+ * such table or no such file. */
+function cargoMetadata(root: string): unknown {
+  let text: string;
+  try {
+    text = readFileSync(join(root, CARGO_MANIFEST), "utf8");
+  } catch {
+    return undefined;
+  }
+  if (!text.includes("ferrovue")) return undefined;
+  let manifest: unknown;
+  try {
+    manifest = parseToml(text);
+  } catch (e) {
+    throw new GenError("FV1103", `failed to parse \`${CARGO_MANIFEST}\`: ${(e as Error).message.split("\n")[0]}`, { file: CARGO_MANIFEST });
+  }
+  const pkg = (manifest as { package?: { metadata?: { ferrovue?: unknown } } }).package;
+  return pkg?.metadata?.ferrovue;
+}
+
 /** Where `TrustedHtml` comes from. Only that import names the type `v-html` will write raw. */
 export const TYPES_MODULE = "ferrovue/types";
+
+/** The directory the `ferrovue` command writes to: `out`, which a project compiled from `build.rs`
+ * may leave out, and the command refuses to run without (FV1127). */
+export function outDir(config: Config): string {
+  if (config.out === undefined) {
+    throw new GenError("FV1127", "the `ferrovue` command writes the Rust modules to `out`, which the configuration does not set: add `\"out\": \"src/generated\"`, or compile the components from `build.rs` with the `ferrovue-build` crate", { file: CONFIG_FILE });
+  }
+  return config.out;
+}
 
 const warnOnConsole = (warning: GenError): void => console.warn(formatWarning(warning));
 
 /** Read the project's configuration, handing `warn` a warning for each deprecated key it holds. */
 export function loadConfig(root: string, configPath?: string, warn: (warning: GenError) => void = warnOnConsole): Config {
+  if (configPath === undefined || configPath === CONFIG_FILE) {
+    const metadata = cargoMetadata(root);
+    if (metadata !== undefined) {
+      const where = `\`[package.metadata.ferrovue]\` in ${CARGO_MANIFEST}`;
+      if (existsSync(join(root, CONFIG_FILE))) {
+        throw new GenError("FV1126", `the configuration is in both ${CONFIG_FILE} and ${where}: keep one of them`, { file: CONFIG_FILE });
+      }
+      return checkConfig(metadata, where, warn);
+    }
+  }
   const filePath = configPath ? resolve(root, configPath) : join(root, CONFIG_FILE);
   const displayName = configPath ?? CONFIG_FILE;
   let text = "";
@@ -226,7 +279,8 @@ export function loadConfig(root: string, configPath?: string, warn: (warning: Ge
     text = readFileSync(filePath, "utf8");
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new GenError("FV1102", `cannot find \`${displayName}\` in ${root}`, { file: displayName });
+      const or = configPath === undefined || configPath === CONFIG_FILE ? ` or \`[package.metadata.ferrovue]\` in ${CARGO_MANIFEST}` : "";
+      throw new GenError("FV1102", `cannot find \`${displayName}\`${or} in ${root}`, { file: displayName });
     }
     throw e;
   }

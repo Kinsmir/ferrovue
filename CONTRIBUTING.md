@@ -147,6 +147,8 @@ examples/fullstack/          axum + Vite: islands (some hydrating later), a page
 examples/dioxus/             a Dioxus page, rendered with dioxus-ssr, with an island in it
 examples/laravel/            a Laravel Rust application answering with a page and an island
                              (Rust 1.99, Laravel Rust's minimum; left out of the MSRV job)
+crates/ferrovue-build/       the build script's helper: the bundled compiler on Node.js or QuickJS, into OUT_DIR
+scripts/compiler-bundle/     the entry points and host shims `scripts/bundle-compiler.ts` bundles for it
 fuzz/                        cargo-fuzz targets for the runtime's escaping and JSON (see TESTING.md)
 scripts/ferrovue-in.ts       the `ferrovue` command run in a project of this repository (`pnpm conformance:check`, CI)
 scripts/inspect.ts           Vue's SSR code and render of a component beside the Rust ferrovue generates for it

@@ -21,7 +21,7 @@ export function inputsOf(root: string, configFile: string, config: Config | null
   const inputs: Inputs = { files: new Set([resolve(root, configFile)]), dirs: [], out: null };
   if (!config) return inputs;
   const at = (path: string): string => resolve(root, path);
-  inputs.out = at(config.out);
+  inputs.out = config.out === undefined ? null : at(config.out);
   inputs.dirs.push({ dir: at(config.components), ext: ".vue", deep: false });
   if (config.stores) inputs.dirs.push({ dir: at(config.stores), ext: ".ts", deep: false });
   if (config.i18n) inputs.dirs.push({ dir: at(config.i18n.messages), ext: ".json", deep: true });

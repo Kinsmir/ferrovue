@@ -30,15 +30,19 @@ of a pull request checks.
 - `crates/`: the runtime, released together at one version. `ferrovue-core` (escaping, numbers,
   URIs), `ferrovue-router`, `ferrovue-i18n`, and `ferrovue`, which holds the other three as its
   modules `core`, `router` and `i18n`.
-  `ferrovue-contract` is unpublished: it uses every item of the generated-code contract and checks
-  the version check's messages.
+  `ferrovue-build` is released with them: a build script's helper that runs the compiler, bundled
+  by `scripts/bundle-compiler.ts` from `scripts/compiler-bundle/`, on Node.js or on QuickJS, and
+  writes the Rust into `OUT_DIR`; its `tests/engines.rs` holds both engines to every project's
+  committed Rust. `ferrovue-contract` is unpublished: it uses every item of the generated-code
+  contract and checks the version check's messages.
   - `crates/ferrovue/docs/guide/*.md`: the guide, published as `ferrovue::guide`. Its examples are
     doctests.
   - `crates/ferrovue/tests/conformance/`: a component per behaviour in `components/`, fixtures in
     `fixtures/<Component>/<case>.json` with the `.html` Vue rendered for each, and the Rust ferrovue
     writes in `generated/`.
 - `examples/`: `greeting` (the smallest setup), `fullstack` (axum and Vite), `dioxus`, `laravel`
-  (Laravel Rust, which needs Rust 1.99 and is left out of the MSRV job).
+  (Laravel Rust, which needs Rust 1.99 and is left out of the MSRV job). Each compiles its
+  components from `build.rs` with `ferrovue-build`, and commits no Rust.
 - `fuzz/`: cargo-fuzz targets for the runtime.
 - `scripts/`: `release.ts` (bump, members check, the `changes/` check), `api-report.ts`, `inspect.ts` (Vue's SSR code,
   Vue's render and ferrovue's Rust for one component), `ferrovue-in.ts` (the CLI run in a project

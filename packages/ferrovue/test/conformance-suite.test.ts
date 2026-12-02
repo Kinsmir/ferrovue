@@ -215,6 +215,12 @@ it("fails generated Rust that is not what the generator writes now, with the dif
   expect(drift).toContain("gone.rs is no longer generated");
 });
 
+it("passes a project that compiles from a build script, with no `out` to compare", async () => {
+  writeFileSync(join(root, "ferrovue.config.json"), JSON.stringify({ components: "components" }));
+  rmSync(join(root, "generated"), { recursive: true });
+  expect((await outcomes())["has generated Rust that is what the generator writes now"]).toBe("passed");
+});
+
 it("names where two renders first differ, on later lines too", () => {
   expect(firstDifference("<p>\n<b>x</b>", "<p>\n<b>y</b>")).toBe('first difference at character 7 (line 2, column 4):\n  recorded: "<p>\\n<b>x</b>"\n  rendered: "<p>\\n<b>y</b>"');
   expect(firstDifference("<p></p>", "<p></p>!")).toMatch(/^first difference at character 7 \(line 1, column 8\)/);

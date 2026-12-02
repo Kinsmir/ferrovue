@@ -1,4 +1,3 @@
 {
-  "components": "components",
-  "out": "src/generated"
+  "components": "components"
 }

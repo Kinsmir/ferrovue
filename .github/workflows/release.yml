@@ -155,10 +155,9 @@ jobs:
         with:
           cache: "false"
           cache-key: release
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          package-manager-cache: false
+      - uses: $/.github/actions/pnpm
+      - name: Bundle the compiler into ferrovue-build
+        run: node scripts/bundle-compiler.ts
       - id: unpublished
         name: The crates whose version is not on crates.io yet
         env:
@@ -182,7 +181,10 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           PACKAGES: ${{ steps.unpublished.outputs.packages }}
-        run: cargo publish $PACKAGES --locked
+        run: |
+          others=${PACKAGES/-p ferrovue-build/}
+          if [[ -n "${others// /}" ]]; then cargo publish $others --locked; fi
+          if [[ "$PACKAGES" == *"-p ferrovue-build"* ]]; then cargo publish -p ferrovue-build --locked --allow-dirty; fi
 
   github:
     name: GitHub release

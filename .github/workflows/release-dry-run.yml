@@ -78,5 +78,5 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           crates=$(ls "$RUNNER_TEMP"/packages/*.crate | wc -l)
-          if [[ "$crates" != 4 ]]; then echo "::error::expected 4 crates, the pack made $crates"; exit 1; fi
+          if [[ "$crates" != 5 ]]; then echo "::error::expected 5 crates, the pack made $crates"; exit 1; fi
           npm stage publish "$RUNNER_TEMP/packages/ferrovue-$VERSION.tgz" --dry-run --access public --tag next
