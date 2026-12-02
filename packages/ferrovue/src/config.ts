@@ -119,6 +119,23 @@ export interface Config {
      * `en`: the compiler warns of every other locale that lacks a message another locale has
      * (FV1420). */
     partialLocales?: string[];
+    /** How a message of several cases chooses its case from the plural number: by vue-i18n's
+     * default rule (`"vue-i18n"`, the default), or by the CLDR plural rules of each locale's
+     * language (`"cldr"`), which `pluralRules` from `ferrovue/locales` gives vue-i18n on the
+     * client. */
+    pluralRules?: "vue-i18n" | "cldr";
+    /** vue-i18n's `numberFormats`: each locale's named number formats, as `Intl.NumberFormat`
+     * options, which `n(value, name)` writes with on the server and `ferrovue/locales` gives
+     * `createI18n`. A format may set `style` (`decimal`, `percent` or `currency`), `currency`,
+     * `currencyDisplay` (`symbol`, `narrowSymbol` or `code`), `minimumIntegerDigits`,
+     * `minimumFractionDigits`, `maximumFractionDigits` and `useGrouping`. */
+    numberFormats?: Record<string, Record<string, NumberOptions>>;
+    /** vue-i18n's `datetimeFormats`: each locale's named date formats, as `Intl.DateTimeFormat`
+     * options, which `d(date, name)` writes with on the server and `ferrovue/locales` gives
+     * `createI18n`. Each names its `timeZone` (`"UTC"` or a fixed offset such as `"+01:00"`), and
+     * sets `dateStyle` and `timeStyle` (`medium` or `short`), or the fields `weekday`, `year`,
+     * `month`, `day`, `hour`, `minute`, `second` and `hour12`. */
+    datetimeFormats?: Record<string, Record<string, DateOptions>>;
   };
   /** How a `<style scoped>` component's `data-v-` id is computed, which must be how
    * `@vitejs/plugin-vue` computes it for the client: from the file's path (`"filepath"`, the
@@ -264,4 +281,52 @@ export function loadConfig(root: string, configPath?: string, warn: (warning: Ge
     throw new GenError("FV1103", `failed to parse \`${displayName}\`: ${(e as Error).message}`, { file: displayName });
   }
   return checkConfig(raw, displayName, warn);
+}
+
+/** A number format of `i18n.numberFormats`: the options of `Intl.NumberFormat` that ferrovue
+ * writes on the server exactly as browsers do. */
+export interface NumberOptions {
+  /** `decimal` (the default), `percent`, which multiplies by 100, or `currency`, which needs
+   * `currency`. */
+  style?: "decimal" | "percent" | "currency";
+  /** The currency's three-letter code, such as `EUR`, for `style: "currency"`. */
+  currency?: string;
+  /** How the currency is shown: its `symbol` (the default), its `narrowSymbol`, or its `code`. */
+  currencyDisplay?: "symbol" | "narrowSymbol" | "code";
+  /** The fewest integer digits, padded with zeros: 1 to 21. */
+  minimumIntegerDigits?: number;
+  /** The fewest fraction digits, padded with zeros: 0 to 100. */
+  minimumFractionDigits?: number;
+  /** The most fraction digits, rounding half away from zero: 0 to 100. */
+  maximumFractionDigits?: number;
+  /** Whether digits are grouped: `true` or `"always"`, `false`, `"auto"` (the default, the
+   * locale's way) or `"min2"` (only from five integer digits). */
+  useGrouping?: boolean | ("always" | "auto" | "min2");
+}
+
+/** A date format of `i18n.datetimeFormats`: the options of `Intl.DateTimeFormat` that ferrovue
+ * writes on the server exactly as browsers do. Give `dateStyle` and `timeStyle`, or fields. */
+export interface DateOptions {
+  /** The date as the locale writes it at this length: `full`, `long`, `medium` or `short`. */
+  dateStyle?: "full" | "long" | "medium" | "short";
+  /** The time as the locale writes it at this length: `medium` (with seconds) or `short`. */
+  timeStyle?: "medium" | "short";
+  /** The day of the week: `short` or `long`. */
+  weekday?: "short" | "long";
+  /** The year: `numeric` or `2-digit`. */
+  year?: "numeric" | "2-digit";
+  /** The month: `numeric`, `2-digit`, `short` or `long`. */
+  month?: "numeric" | "2-digit" | "short" | "long";
+  /** The day of the month: `numeric` or `2-digit`. */
+  day?: "numeric" | "2-digit";
+  /** The hour: `numeric` or `2-digit`. */
+  hour?: "numeric" | "2-digit";
+  /** The minute: `numeric` or `2-digit`. */
+  minute?: "numeric" | "2-digit";
+  /** The second: `numeric` or `2-digit`. */
+  second?: "numeric" | "2-digit";
+  /** A 12-hour clock (`true`) or a 24-hour one (`false`), where the locale's own is not wanted. */
+  hour12?: boolean;
+  /** The time zone the date is written in: `"UTC"` or a fixed offset such as `"+01:00"`. */
+  timeZone: string;
 }

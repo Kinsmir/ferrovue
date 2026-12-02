@@ -153,6 +153,8 @@ Regenerate these after a change or a rebase; never merge them by hand.
 | `crates/ferrovue/docs/guide/error_codes.md` | `pnpm errors:generate` |
 | `packages/ferrovue/api/` | `pnpm api:report` |
 | `packages/ferrovue/schema.json` | `pnpm schema:generate` |
+| CLDR's plural rules (`crates/ferrovue-i18n/src/cldr.rs`, `packages/ferrovue/src/plural-rules.ts`) | `pnpm plurals:generate` |
+| CLDR's number and date data (`packages/ferrovue/cldr/numbers.json`, `dates.json`), each locale checked against Node's `Intl.NumberFormat` and `Intl.DateTimeFormat` | `pnpm formats:generate` |
 | the contract's trybuild messages | `TRYBUILD=overwrite cargo test -p ferrovue-contract --test compat` |
 
 ## Checks

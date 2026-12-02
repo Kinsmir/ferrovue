@@ -507,6 +507,22 @@ it("writes `ferrovue/locales`: every locale's files merged as the compiler merge
   expect(none.fallbackLocale).toEqual([]);
 });
 
+it("writes `ferrovue/locales`' `pluralRules`: CLDR's rule of each locale with `\"pluralRules\": \"cldr\"`, none by default", async () => {
+  withLocales();
+  const load = ferrovue({ root }).load as (this: unknown, id: string) => string | null;
+  const plain = (await import(`data:text/javascript,${encodeURIComponent(load.call({}, "\0ferrovue/locales")!)}`)) as { pluralRules: object };
+  expect(plain.pluralRules).toEqual({});
+  withLocales({ pluralRules: "cldr" });
+  writeFileSync(join(root, "locales", "pl.json"), JSON.stringify({ greeting: "Cześć" }));
+  writeFileSync(join(root, "locales", "x-klingon.json"), JSON.stringify({ greeting: "nuqneH" }));
+  const cldr = (await import(`data:text/javascript,${encodeURIComponent((ferrovue({ root }).load as typeof load).call({}, "\0ferrovue/locales")!)}`)) as {
+    pluralRules: Record<string, (choice: number, cases: number) => number>;
+  };
+  expect(Object.keys(cldr.pluralRules)).toEqual(["en", "nl", "pl"]);
+  expect([1, 2, 5, 22, 1.5].map((n) => cldr.pluralRules.pl!(n, 3))).toEqual([0, 1, 2, 1, 2]);
+  expect([0, 1, 2].map((n) => cldr.pluralRules.en!(n, 3))).toEqual([0, 1, 2]);
+});
+
 it("refuses `ferrovue/locales` without locale files", () => {
   const plugin = ferrovue({ root });
   const load = plugin.load as (this: unknown, id: string) => string | null;

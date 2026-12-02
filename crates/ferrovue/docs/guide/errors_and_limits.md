@@ -61,8 +61,10 @@ What is refused today, each with an error that names it:
   ECMAScript's date time string format or with a time and no `Z` or offset, the local getters
   (`.getFullYear()`, `.getHours()`), `.toString()` and the other `Date` methods; and,
   permanently, locale formatting: `Intl`, `.toLocaleString()`, `.toLocaleDateString()`,
-  `.toLocaleTimeString()`, `.localeCompare()` and vue-i18n's `$d` and `$n`. See
-  [`dates_and_prices`](crate::guide::dates_and_prices);
+  `.toLocaleTimeString()` and `.localeCompare()`. See
+  [`dates_and_prices`](crate::guide::dates_and_prices). vue-i18n's `$n` and `$d` are written with
+  the formats of `i18n.numberFormats` and `i18n.datetimeFormats` (see
+  [numbers](crate::guide::i18n#numbers) and [dates](crate::guide::i18n#dates));
 - `<RouterLink custom>`, slot props that are array literals, defaults in destructured slot props,
   and outlets of one slot that pass different props;
 - custom directives not listed in `clientDirectives`;

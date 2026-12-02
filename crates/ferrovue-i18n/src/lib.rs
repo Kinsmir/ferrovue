@@ -22,6 +22,15 @@
 
 use std::fmt::Write;
 
+#[rustfmt::skip]
+mod cldr;
+pub mod dates;
+pub mod numbers;
+mod plural;
+
+use dates::DateFormats;
+use numbers::NumberFormats;
+
 /// One piece of a compiled message.
 #[derive(Debug)]
 #[non_exhaustive]
@@ -85,6 +94,10 @@ pub struct Locale {
     pub name: &'static str,
     /// `(key, message)`, sorted by key.
     pub messages: &'static [(&'static str, Message)],
+    /// The locale's number formats, for `n()`.
+    pub numbers: Option<&'static NumberFormats>,
+    /// The locale's date formats, for `d()`.
+    pub dates: Option<&'static DateFormats>,
 }
 
 impl Locale {
@@ -112,7 +125,32 @@ impl Locale {
     /// ```
     #[must_use]
     pub const fn new(name: &'static str, messages: &'static [(&'static str, Message)]) -> Locale {
-        Locale { name, messages }
+        Locale {
+            name,
+            messages,
+            numbers: None,
+            dates: None,
+        }
+    }
+
+    /// The locale, with these number formats for `n()`.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn with_numbers(self, numbers: &'static NumberFormats) -> Locale {
+        Locale {
+            numbers: Some(numbers),
+            ..self
+        }
+    }
+
+    /// The locale, with these date formats for `d()`.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn with_dates(self, dates: &'static DateFormats) -> Locale {
+        Locale {
+            dates: Some(dates),
+            ..self
+        }
     }
 
     /// The locale of `locales` to translate in for a reader who asks for the locales `wanted`, in
@@ -549,12 +587,54 @@ impl<'a> Args<'a> {
     }
 }
 
+/// How a message of several cases (`one | many`) chooses its case from the plural number.
+///
+/// # Example
+///
+/// ```
+/// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+/// use ferrovue::i18n::{t, I18n, Locale, Message, Part, PluralRules};
+///
+/// // "{n} plik | {n} pliki | {n} plików": Polish's `one`, `few` and `many`.
+/// static LOCALES: &[Locale] = &[Locale::new("pl", &[(
+///     "files",
+///     Message::new(&[
+///         &[Part::Named("n"), Part::Text(" plik")],
+///         &[Part::Named("n"), Part::Text(" pliki")],
+///         &[Part::Named("n"), Part::Text(" plików")],
+///     ]),
+/// )])];
+///
+/// let i18n = I18n::new(LOCALES, "pl", &[]).with_plural_rules(PluralRules::Cldr);
+/// assert_eq!(t!(i18n, "files"; 1), "1 plik");
+/// assert_eq!(t!(i18n, "files"; 22), "22 pliki");
+/// assert_eq!(t!(i18n, "files"; 5), "5 plików");
+/// assert_eq!(t!(i18n, "files"; 12), "12 plików");
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PluralRules {
+    /// vue-i18n's default rule, which `createI18n` uses when given no `pluralRules`: with two
+    /// cases, the first for 1 and the second for any other number; with three, the first for 0,
+    /// the second for 1 and the third for more.
+    #[default]
+    VueI18n,
+    /// The CLDR plural rules of each locale's language, which the compiler's
+    /// `"pluralRules": "cldr"` turns on and `ferrovue/locales`' `pluralRules` gives vue-i18n: the
+    /// cases are the plural categories integers take in the language, in CLDR order, with an
+    /// optional first case for 0. A locale whose language CLDR does not know keeps vue-i18n's
+    /// rule.
+    Cldr,
+}
+
 /// The messages and the locale one request renders in.
 #[derive(Clone, Debug)]
 pub struct I18n {
     locales: &'static [Locale],
     chain: Vec<usize>,
     locale: String,
+    plurals: Vec<Option<&'static plural::Rule>>,
+    fallback: Vec<usize>,
 }
 
 const MAX_LINK_DEPTH: usize = 32;
@@ -583,20 +663,128 @@ impl I18n {
     /// ```
     #[must_use]
     pub fn new(locales: &'static [Locale], locale: &str, fallback: &[&str]) -> I18n {
-        let index = |name: &str| locales.iter().position(|l| l.name == name);
-        let mut chain: Vec<usize> = Vec::new();
-        for name in std::iter::once(locale).chain(fallback.iter().copied()) {
-            if let Some(i) = index(name)
-                && !chain.contains(&i)
-            {
-                chain.push(i);
-            }
-        }
+        let fallback: Vec<usize> = fallback
+            .iter()
+            .filter_map(|name| index(locales, name))
+            .collect();
+        let chain = chain_of(index(locales, locale), &fallback);
         I18n {
             locales,
+            plurals: vec![None; chain.len()],
             chain,
             locale: locale.to_owned(),
+            fallback,
         }
+    }
+
+    /// `n(value)`, `n(value, key)` or `n(value, key, locale)`: `value` written as
+    /// `Intl.NumberFormat` writes it, with the format `numberFormats` names `key` in the first
+    /// locale of `locale`'s chain that has one (the current locale's chain when `locale` is
+    /// `None`), or with the locale's own default format when `key` is empty. A key no locale of the
+    /// chain has a format for writes nothing, as vue-i18n's `n` does.
+    ///
+    /// # Panics
+    ///
+    /// Where `key` is empty and the compiler wrote no default format for the locale: one that is
+    /// not a locale of the project, or whose language ferrovue carries no number data for.
+    #[must_use]
+    pub fn n(&self, value: f64, key: &str, locale: Option<&str>) -> String {
+        self.try_n(value, key, locale)
+            .unwrap_or_else(|locale| panic!("{}", no_number_format(&locale)))
+    }
+
+    /// [`n`](Self::n), returning the locale that has no default format where it panics.
+    ///
+    /// # Errors
+    ///
+    /// The locale, where `key` is empty and the locale has no default format.
+    #[doc(hidden)]
+    pub fn try_n(&self, value: f64, key: &str, locale: Option<&str>) -> Result<String, String> {
+        let name = locale.unwrap_or(&self.locale);
+        if key.is_empty() {
+            return index(self.locales, name)
+                .and_then(|i| self.locales[i].numbers?.default_format())
+                .map(|f| f.format(value))
+                .ok_or_else(|| name.to_owned());
+        }
+        let other;
+        let chain = match locale {
+            Some(locale) => {
+                other = chain_of(index(self.locales, locale), &self.fallback);
+                &other
+            }
+            None => &self.chain,
+        };
+        Ok(chain
+            .iter()
+            .find_map(|&i| self.locales[i].numbers?.get(key))
+            .map_or_else(String::new, |f| f.format(value)))
+    }
+
+    /// The time value `ms` (milliseconds since 1970, as `Date.getTime()` gives) written with the
+    /// date format `key` of `i18n.datetimeFormats`, in `locale` or the current locale, as
+    /// vue-i18n's `d` writes it: the first locale along the fallback chain that has the format
+    /// writes it, and nothing is written where none has it.
+    ///
+    /// # Panics
+    ///
+    /// Where `ms` is not a valid date (`NaN`, or beyond ±8.64 × 10¹⁵), for which
+    /// `Intl.DateTimeFormat` throws.
+    #[must_use]
+    pub fn d(&self, ms: f64, key: &str, locale: Option<&str>) -> String {
+        self.try_d(ms, key, locale)
+            .unwrap_or_else(|| panic!("{}", invalid_date()))
+    }
+
+    /// [`d`](Self::d), returning `None` where it panics.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn try_d(&self, ms: f64, key: &str, locale: Option<&str>) -> Option<String> {
+        let other;
+        let chain = match locale {
+            Some(locale) => {
+                other = chain_of(index(self.locales, locale), &self.fallback);
+                &other
+            }
+            None => &self.chain,
+        };
+        match chain.iter().find_map(|&i| self.locales[i].dates?.get(key)) {
+            Some(format) => format.format(ms),
+            None => Some(String::new()),
+        }
+    }
+
+    /// These messages, choosing plural cases by `rules`: vue-i18n's default rule unless told
+    /// otherwise. Give vue-i18n the same rules on the client, or the hydrated text will differ.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+    /// use ferrovue::i18n::{t, I18n, Locale, Message, Part, PluralRules};
+    ///
+    /// // "{n} pomme | {n} pommes": French counts 0 as singular.
+    /// static LOCALES: &[Locale] = &[Locale::new("fr", &[(
+    ///     "apples",
+    ///     Message::new(&[&[Part::Named("n"), Part::Text(" pomme")], &[Part::Named("n"), Part::Text(" pommes")]]),
+    /// )])];
+    ///
+    /// let vue = I18n::new(LOCALES, "fr", &[]);
+    /// let cldr = I18n::new(LOCALES, "fr", &[]).with_plural_rules(PluralRules::Cldr);
+    /// assert_eq!(t!(vue, "apples"; 0), "0 pommes");
+    /// assert_eq!(t!(cldr, "apples"; 0), "0 pomme");
+    /// ```
+    #[must_use]
+    pub fn with_plural_rules(mut self, rules: PluralRules) -> I18n {
+        self.plurals = self
+            .chain
+            .iter()
+            .map(|&i| match rules {
+                PluralRules::VueI18n => None,
+                PluralRules::Cldr => plural::rule_of(self.locales[i].name),
+            })
+            .collect();
+        self
     }
 
     /// The current locale, as `useI18n().locale` reads it.
@@ -666,7 +854,7 @@ impl I18n {
         match self.find(0, key) {
             Some((at, message)) => {
                 let mut out = String::new();
-                self.evaluate(message, at, args, &mut out, 0)?;
+                self.evaluate(message, at, self.plurals[at], args, &mut out, 0)?;
                 Ok(out)
             }
             None => Ok(key.to_owned()),
@@ -740,6 +928,7 @@ impl I18n {
         &self,
         message: &Message,
         from: usize,
+        rule: Option<&plural::Rule>,
         args: &Args<'_>,
         out: &mut String,
         depth: usize,
@@ -749,7 +938,11 @@ impl I18n {
             [only] => *only,
             cases => {
                 let choice = plural_choice(args);
-                match plural_index(choice, cases.len()).and_then(|i| cases.get(i)) {
+                let index = match rule {
+                    Some(rule) => Some(rule.index(choice, cases.len())),
+                    None => plural_index(choice, cases.len()),
+                };
+                match index.and_then(|i| cases.get(i)) {
                     Some(case) => *case,
                     None => return Err(choice),
                 }
@@ -773,7 +966,7 @@ impl I18n {
                     if depth < MAX_LINK_DEPTH
                         && let Some((_, m)) = self.find(from, key)
                     {
-                        let _ = self.evaluate(m, from, args, &mut linked, depth + 1);
+                        let _ = self.evaluate(m, from, rule, args, &mut linked, depth + 1);
                     }
                     if linked.is_empty() {
                         linked.push_str(key);
@@ -794,6 +987,43 @@ impl I18n {
         }
         Ok(())
     }
+}
+
+fn index(locales: &[Locale], name: &str) -> Option<usize> {
+    locales.iter().position(|l| l.name == name)
+}
+
+fn chain_of(first: Option<usize>, fallback: &[usize]) -> Vec<usize> {
+    let mut chain: Vec<usize> = Vec::new();
+    for i in first.into_iter().chain(fallback.iter().copied()) {
+        if !chain.contains(&i) {
+            chain.push(i);
+        }
+    }
+    chain
+}
+
+/// What [`I18n::n`] panics with, and a refused render says, where `n(value)` is given a locale the
+/// compiler wrote no default number format for.
+#[doc(hidden)]
+#[must_use]
+#[cold]
+pub fn no_number_format(locale: &str) -> String {
+    format!(
+        "`n()` without a format's name in the locale {locale:?}, which has no default number \
+         format: render in a locale of `i18n.messages` whose language ferrovue carries number \
+         data for, or name a format of `i18n.numberFormats`"
+    )
+}
+
+/// What [`I18n::d`] panics with, and a refused render says, where `d()` is given an invalid date.
+#[doc(hidden)]
+#[must_use]
+#[cold]
+pub fn invalid_date() -> String {
+    "`d()` of an invalid date, for which `Intl.DateTimeFormat` throws a `RangeError`: check the \
+     date with `isNaN(date.getTime())` first"
+        .to_owned()
 }
 
 /// What [`I18n::t`] panics with, and a refused render says, where the plural number `choice` given

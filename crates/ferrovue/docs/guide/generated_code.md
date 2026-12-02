@@ -138,8 +138,10 @@ and the anchor of a `<RouterLink>` with a string `to`, straight into the page wi
 crate lacks; the 0.16 crate supports versions 6 to 9. Version 10 checks a message's key with
 `te()` through [`I18n::te`](crate::i18n::I18n::te) and [`I18n::te_in`](crate::i18n::I18n::te_in),
 which the 0.16 crate lacks; the 0.17 crate supports versions 6 to 10. Version 11 writes
-[`COMPONENTS`](#components-by-name), a table of [`Component`](crate::registry::Component)s,
-which the 0.17 crate lacks; the 0.18 crate supports versions 6 to 11.
+[`COMPONENTS`](#components-by-name), a table of [`Component`](crate::registry::Component)s, and
+builds the messages of a project with `"pluralRules": "cldr"` with
+[`I18n::with_plural_rules`](crate::i18n::I18n::with_plural_rules), both of which the 0.17 crate
+lacks; the 0.18 crate supports versions 6 to 11.
 The upgrade pages,
 [`upgrading_to_0_17`](crate::guide::upgrading_to_0_17),
 [`upgrading_to_0_16`](crate::guide::upgrading_to_0_16),
