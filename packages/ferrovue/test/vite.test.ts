@@ -477,6 +477,74 @@ it("says what is missing when `ferrovue/routes` is imported without the plugin",
   await expect(import("../src/page-routes.ts")).rejects.toThrow(/written by the Vite plugin from a folder of pages/);
 });
 
+function withLocales(i18n: object = {}): void {
+  writeFileSync(join(root, "ferrovue.config.json"), JSON.stringify({ components: "components", out: "gen", i18n: { messages: "locales", ...i18n } }));
+  mkdirSync(join(root, "locales", "en", "admin"), { recursive: true });
+  writeFileSync(join(root, "locales", "en.json"), JSON.stringify({ greeting: "Hi", ["__proto__"]: "p" }));
+  writeFileSync(join(root, "locales", "en", "inbox.json"), JSON.stringify({ title: "Inbox" }));
+  writeFileSync(join(root, "locales", "en", "admin", "users.json"), JSON.stringify({ list: "Users" }));
+  writeFileSync(join(root, "locales", "nl.json"), JSON.stringify({ greeting: "Hoi" }));
+}
+
+it("writes `ferrovue/locales`: every locale's files merged as the compiler merges them, the locale and the fallbacks", async () => {
+  withLocales({ locale: "nl", fallbackLocale: "en" });
+  const plugin = ferrovue({ root });
+  const load = plugin.load as (this: unknown, id: string) => string | null;
+  const code = load.call({}, (plugin.resolveId as (id: string) => string)("ferrovue/locales"))!;
+  const module = (await import(`data:text/javascript,${encodeURIComponent(code)}`)) as { default: Record<string, Record<string, unknown>>; locale: string; fallbackLocale: string[] };
+  expect(JSON.stringify(module.default)).toBe('{"en":{"greeting":"Hi","__proto__":"p","inbox":{"title":"Inbox"},"admin":{"users":{"list":"Users"}}},"nl":{"greeting":"Hoi"}}');
+  expect(Object.getPrototypeOf(module.default.en)).toBe(Object.prototype);
+  expect(module.locale).toBe("nl");
+  expect(module.fallbackLocale).toEqual(["en"]);
+  withLocales({ fallbackLocale: ["nl", "en"] });
+  const defaults = (await import(`data:text/javascript,${encodeURIComponent(load.call({}, "\0ferrovue/locales")!)}`)) as { locale: string; fallbackLocale: string[] };
+  expect([defaults.locale, defaults.fallbackLocale]).toEqual(["nl", ["en"]]);
+  const fresh = ferrovue({ root });
+  const again = (await import(`data:text/javascript,${encodeURIComponent((fresh.load as typeof load).call({}, "\0ferrovue/locales")!)}`)) as { locale: string; fallbackLocale: string[] };
+  expect([again.locale, again.fallbackLocale]).toEqual(["en", ["nl", "en"]]);
+  withLocales();
+  const none = (await import(`data:text/javascript,${encodeURIComponent((ferrovue({ root }).load as typeof load).call({}, "\0ferrovue/locales")!)}`)) as { fallbackLocale: string[] };
+  expect(none.fallbackLocale).toEqual([]);
+});
+
+it("refuses `ferrovue/locales` without locale files", () => {
+  const plugin = ferrovue({ root });
+  const load = plugin.load as (this: unknown, id: string) => string | null;
+  expect(() => load.call({}, (plugin.resolveId as (id: string) => string)("ferrovue/locales"))).toThrow(/`ferrovue\/locales` is written from the locale files: set `"i18n": \{ "messages": "…" \}`/);
+});
+
+it("reloads the dev server's page when a locale file changes what `ferrovue/locales` holds", () => {
+  withLocales();
+  const watcher = Object.assign(new EventEmitter(), { add: () => {} });
+  const sent: unknown[] = [];
+  const invalidated: unknown[] = [];
+  const localesModule = { id: "ferrovue/locales" };
+  const server = {
+    watcher,
+    ws: { send: (payload: unknown) => sent.push(payload) },
+    config: { logger: { info: () => {}, error: () => {}, warn: () => {} } },
+    moduleGraph: { getModuleById: (id: string) => (id === "\0ferrovue/locales" ? localesModule : undefined), invalidateModule: (m: unknown) => invalidated.push(m) },
+  } as unknown as ViteDevServer;
+  const plugin = ferrovue({ root });
+  (plugin.configureServer as (s: ViteDevServer) => void)(server);
+  const load = plugin.load as (this: unknown, id: string) => string | null;
+  load.call({}, "\0ferrovue/locales");
+
+  writeFileSync(join(root, "components", "Hello.vue"), good.replace("Hello, ", "Hey, "));
+  watcher.emit("change", join(root, "components", "Hello.vue"));
+  expect(sent).toEqual([]);
+
+  writeFileSync(join(root, "locales", "nl.json"), JSON.stringify({ greeting: "Hallo" }));
+  watcher.emit("change", join(root, "locales", "nl.json"));
+  expect(sent).toEqual([{ type: "full-reload" }]);
+  expect(invalidated).toEqual([localesModule]);
+  expect(load.call({}, "\0ferrovue/locales")).toContain('\\"Hallo\\"');
+});
+
+it("says what is missing when `ferrovue/locales` is imported without the plugin", async () => {
+  await expect(import("../src/locale-messages.ts")).rejects.toThrow(/written by the Vite plugin from the locale files/);
+});
+
 it("says what is missing when `ferrovue/islands` is imported without the plugin", async () => {
   await expect(import("../src/islands.ts")).rejects.toThrow(/written by the Vite plugin: add `ferrovue\(\)` from `ferrovue\/vite`/);
 });

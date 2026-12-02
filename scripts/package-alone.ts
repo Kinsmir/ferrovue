@@ -28,6 +28,7 @@ const ENTRIES: Record<string, readonly string[] | "virtual" | "json"> = {
   "./route-records": [],
   "./islands": "virtual",
   "./routes": "virtual",
+  "./locales": "virtual",
   "./vite": [],
   "./whitespace": [],
   "./volar": [],

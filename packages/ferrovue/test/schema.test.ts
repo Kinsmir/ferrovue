@@ -129,7 +129,7 @@ const FULL = {
   stores: "stores",
   sharedDirectories: ["."],
   clientDirectives: ["focus"],
-  i18n: { messages: "locales", locale: "en", fallbackLocale: ["en"], rust: { keys: ["email"] } },
+  i18n: { messages: "locales", locale: "en", fallbackLocale: ["en"], rust: { keys: ["email"] }, partialLocales: ["en-GB"] },
   scopeId: "filepath",
   viteRoot: ".",
   isProduction: false,
