@@ -183,12 +183,13 @@ site/                        the VitePress site at kinsmir.github.io/ferrovue: `
    `error_codes` page. A code is never reused or renumbered: one no longer raised gets `retired`
    and stays. `pnpm test` fails on a code raised but not listed, listed but not raised, listed
    twice, or an index that differs from the list.
-5. **Document it** in the README's "What a component may use" table and in `CHANGELOG.md` under
-   `[Unreleased]` when users can notice the change, following
+5. **Document it** in the README's "What a component may use" table and, when users can notice
+   the change, in a file of `changes/` (`changes/README.md` shows one; `CHANGELOG.md` is written
+   from these files at release, so pull requests never conflict in it), following
    [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/): an entry of at most two lines
-   that links the guide page holding the detail (edit the entry about the same thing when there is
-   one), and update the `Rendered output:` line that opens the section when the change alters the
-   HTML a component renders. Tests, CI, lint, the fuzzer and contributor docs get no entry. If it changes what generated code looks like or adds to the runtime, update the
+   that links the guide page holding the detail (edit the file about the same thing when there is
+   one), opening with a `Rendered output: changes for …` line when the change alters the HTML a
+   component renders. Tests, CI, lint, the fuzzer and contributor docs get no entry. If it changes what generated code looks like or adds to the runtime, update the
    crate's guide too (`crates/ferrovue/docs/`, published on docs.rs as `ferrovue::guide`): its
    examples copy generated code, and `cargo test --doc -p ferrovue --all-features` compiles and
    runs every one of them, those for optional features included. An example that shows generated
@@ -294,7 +295,7 @@ from 1.0, after at least one minor release in which it still works and warns:
 
 Either warning goes to standard error, or into `diagnostics` with the `severity` `"warning"` under
 `--format json`, and does not change the exit status. List what a release deprecates in the
-CHANGELOG's `### Deprecated` subsection, and what it removes under `### Removed`.
+change file's `### Deprecated` subsection, and what it removes under `### Removed`.
 
 ## Pull requests
 

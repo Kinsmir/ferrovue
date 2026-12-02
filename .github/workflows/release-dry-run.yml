@@ -8,6 +8,7 @@ on:
       - .github/workflows/release-dry-run.yml
       - .github/actions/**
       - scripts/release.ts
+      - changes/**
       - Cargo.toml
       - packages/ferrovue/package.json
   schedule:
@@ -42,6 +43,8 @@ jobs:
           current=$(node scripts/release.ts version)
           node scripts/release.ts check "v$current"
           node scripts/release.ts notes "v$current" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n## Next release, from changes/\n\n' >> "$GITHUB_STEP_SUMMARY"
+          node scripts/release.ts notes unreleased >> "$GITHUB_STEP_SUMMARY"
           if [[ "$current" == *-* ]]; then suffix=".dryrun.$GITHUB_RUN_NUMBER"; else suffix="-dryrun.$GITHUB_RUN_NUMBER"; fi
           echo "version=$current$suffix" >> "$GITHUB_OUTPUT"
 
