@@ -40,6 +40,18 @@ const optional: Plugin = {
   },
 };
 
+const DATA = /readFileSync\(join\(import\.meta\.dirname, "([^"]+\.json)"\), "utf8"\)/g;
+
+/** The data files the compiler reads beside its sources, such as the pinned CLDR data, written
+ * into the bundle as strings. */
+const data: Plugin = {
+  name: "ferrovue-data",
+  transform(code, id) {
+    if (!code.includes("import.meta.dirname")) return null;
+    return code.replace(DATA, (_, file: string) => JSON.stringify(JSON.stringify(JSON.parse(readFileSync(join(dirname(id), file), "utf8")))));
+  },
+};
+
 const HOSTED: Record<string, string> = { fs: "fs.js", crypto: "crypto.js", module: "module.js" };
 
 /** For the embedded engine: `node:fs` and `node:crypto` from the Rust host, `node:path` from
@@ -62,14 +74,14 @@ export async function bundle(out: string): Promise<void> {
   await build({
     input: join(HERE, "node-entry.ts"),
     platform: "node",
-    plugins: [optional],
+    plugins: [data, optional],
     logLevel: "silent",
     output: { file: join(out, BUNDLES.node), format: "esm", minify: true, codeSplitting: false },
   });
   await build({
     input: join(HERE, "embedded-entry.ts"),
     platform: "browser",
-    plugins: [hosted, optional],
+    plugins: [data, hosted, optional],
     logLevel: "silent",
     transform: { define: { "import.meta.url": JSON.stringify("file:///ferrovue/compiler.js") } },
     output: { file: join(out, BUNDLES.embedded), format: "iife", minify: true, codeSplitting: false, banner: readFileSync(join(HOST, "prelude.js"), "utf8") },
