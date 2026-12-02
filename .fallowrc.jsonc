@@ -47,6 +47,7 @@
   ],
   "duplicates": {
     "ignore": [
+      "examples/bench/components/**",
       "crates/ferrovue/tests/jiff_dates/components/**",
       "crates/ferrovue/tests/time_dates/components/**",
       "crates/ferrovue/tests/own_dates/components/**",
