@@ -6,15 +6,19 @@ Both must write the same text. That rules out two things JavaScript does with da
 
 - **The time zone.** `new Date("2024-05-01T09:30")`, `.getHours()` and `.toString()` read the time
   zone of the machine running them, and the server's is not the reader's.
-- **The locale.** `Intl.NumberFormat`, `Intl.DateTimeFormat`, `.toLocaleString()` and vue-i18n's
-  `$d` and `$n` format from locale data each JavaScript engine ships. Node, Chromium, Firefox and
+- **The locale.** `Intl.NumberFormat`, `Intl.DateTimeFormat` and `.toLocaleString()` format
+  from locale data each JavaScript engine ships. Node, Chromium, Firefox and
   Safari carry different versions of it, and they write some dates, times and numbers differently:
   a narrow no-break space before "AM" in one and a plain space in another, other abbreviations,
   other separators. No server can write what every reader's browser writes.
 
 So ferrovue supports the part of `Date` that depends on neither, exactly, and refuses the rest
-with an error that points here. For a formatted date or price, the value is formatted once, in Rust,
-and handed to the component as a string, or written into a translated message.
+with an error that points here. For a formatted date, the value is formatted once, in Rust, and
+handed to the component as a string, or written into a translated message. A price or another
+number can also be written with vue-i18n's `$n` and a named format of `i18n.numberFormats`, and a
+date with `$d` and a named format of `i18n.datetimeFormats` that names its time zone, which
+ferrovue writes from the CLDR data it carries, for the options browsers agree on (see
+[numbers](crate::guide::i18n#numbers) and [dates](crate::guide::i18n#dates)).
 
 # Dates in a template
 
@@ -685,7 +689,7 @@ server wrote, and the rest it computes as the server did.
   ([FV0602](crate::guide::error_codes#fv0602)), and `.toSorted()` of one without a comparator,
   which orders them by their local `String()` ([FV1804](crate::guide::error_codes#fv1804));
 - [FV1805](crate::guide::error_codes#fv1805), permanently: `Intl` in any form,
-  `.toLocaleString()`, `.toLocaleDateString()`, `.toLocaleTimeString()`, `.localeCompare()`, and
-  vue-i18n's `$d` and `$n` (`d` and `n` from `useI18n()`). `.toLocaleUpperCase()` and
+  `.toLocaleString()`, `.toLocaleDateString()`, `.toLocaleTimeString()`, and `.localeCompare()`
+  (vue-i18n's `$d` writes [named formats](crate::guide::i18n#dates)). `.toLocaleUpperCase()` and
   `.toLocaleLowerCase()` are refused for the same reason
   ([FV0715](crate::guide::error_codes#fv0715)).

@@ -1,0 +1,125 @@
+{
+  "components": "components",
+  "out": "generated",
+  "i18n": {
+    "messages": "locales",
+    "locale": "en",
+    "fallbackLocale": "en",
+    "partialLocales": [
+      "ar",
+      "de-CH",
+      "hi",
+      "nl"
+    ],
+    "numberFormats": {
+      "en": {
+        "price": {
+          "style": "currency",
+          "currency": "USD"
+        },
+        "share": {
+          "style": "percent",
+          "maximumFractionDigits": 1
+        },
+        "exact": {
+          "minimumFractionDigits": 2,
+          "maximumFractionDigits": 2
+        },
+        "plain": {
+          "useGrouping": false,
+          "minimumIntegerDigits": 3
+        }
+      },
+      "nl": {
+        "price": {
+          "style": "currency",
+          "currency": "EUR"
+        },
+        "yen": {
+          "style": "currency",
+          "currency": "JPY",
+          "currencyDisplay": "code"
+        }
+      },
+      "de-CH": {
+        "price": {
+          "style": "currency",
+          "currency": "CHF"
+        }
+      },
+      "ar": {
+        "price": {
+          "style": "currency",
+          "currency": "EGP",
+          "currencyDisplay": "narrowSymbol"
+        }
+      },
+      "hi": {
+        "price": {
+          "style": "currency",
+          "currency": "INR"
+        }
+      }
+    },
+    "datetimeFormats": {
+      "en": {
+        "short": {
+          "dateStyle": "short",
+          "timeZone": "UTC"
+        },
+        "stamp": {
+          "dateStyle": "full",
+          "timeStyle": "short",
+          "timeZone": "+05:30"
+        },
+        "clock": {
+          "hour": "2-digit",
+          "minute": "2-digit",
+          "hour12": false,
+          "timeZone": "-03:30"
+        },
+        "day": {
+          "weekday": "short",
+          "month": "short",
+          "day": "2-digit",
+          "timeZone": "UTC"
+        }
+      },
+      "nl": {
+        "short": {
+          "dateStyle": "medium",
+          "timeStyle": "medium",
+          "timeZone": "+01:00"
+        }
+      },
+      "de-CH": {
+        "short": {
+          "year": "numeric",
+          "month": "long",
+          "day": "numeric",
+          "hour": "numeric",
+          "minute": "2-digit",
+          "timeZone": "UTC"
+        }
+      },
+      "ar": {
+        "short": {
+          "dateStyle": "long",
+          "timeZone": "+03:00"
+        }
+      },
+      "hi": {
+        "short": {
+          "year": "2-digit",
+          "month": "2-digit",
+          "timeZone": "UTC"
+        },
+        "clock": {
+          "hour": "numeric",
+          "hour12": true,
+          "timeZone": "+05:30"
+        }
+      }
+    }
+  }
+}

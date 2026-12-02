@@ -1,4 +1,6 @@
 use super::*;
+use dates::{DateFormat, DateFormats, DatePart};
+use numbers::NumberFormat;
 
 static UNEVALUABLE: &[Locale] = &[Locale {
     name: "en",
@@ -39,6 +41,8 @@ static UNEVALUABLE: &[Locale] = &[Locale {
             },
         ),
     ],
+    numbers: None,
+    dates: None,
 }];
 
 #[test]
@@ -358,4 +362,287 @@ fn te_in_checks_one_locale_with_no_fallback() {
     assert!(!i18n.te_in("a", "EN"));
     assert!(!i18n.te_in("a", "fr"));
     assert!(!i18n.te_in("", "en"));
+}
+
+fn cases(locale: &str, cases: usize, numbers: &[f64]) -> Vec<usize> {
+    let rule = plural::rule_of(locale).expect("a CLDR language");
+    numbers.iter().map(|&n| rule.index(n, cases)).collect()
+}
+
+#[test]
+fn cldr_cases_are_the_categories_integers_take_with_an_optional_first_case_for_zero() {
+    assert_eq!(
+        cases("ru", 3, &[1.0, 2.0, 5.0, 21.0, 0.0, 1.5]),
+        [0, 1, 2, 0, 2, 2]
+    );
+    assert_eq!(cases("ru", 4, &[0.0, 1.0, 2.0, 5.0]), [0, 1, 2, 3]);
+    assert_eq!(cases("ru", 2, &[1.0, 2.0, 5.0]), [0, 1, 1]);
+    assert_eq!(
+        cases(
+            "en",
+            2,
+            &[1.0, -1.0, 0.0, 2.0, 1.5, f64::NAN, f64::INFINITY]
+        ),
+        [0, 0, 1, 1, 1, 1, 1]
+    );
+    assert_eq!(
+        cases("ar", 6, &[0.0, 1.0, 2.0, 3.0, 11.0, 100.0]),
+        [0, 1, 2, 3, 4, 5]
+    );
+    assert_eq!(cases("fr", 3, &[0.0, 1.0, 2.0, 1e6]), [0, 0, 2, 1]);
+    assert_eq!(cases("ja", 2, &[0.0, 1.0, 7.0]), [0, 1, 1]);
+    assert_eq!(cases("cs", 3, &[1.0, 3.0, 5.0, 1.5]), [0, 1, 2, 2]);
+    assert_eq!(
+        cases("lt", 3, &[1.0, 21.0, 2.0, 10.0, 0.5]),
+        [0, 0, 1, 2, 2]
+    );
+    assert_eq!(cases("en", 2, &[1e21, 1e-7]), [1, 1]);
+    assert_eq!(
+        cases("sl", 4, &[1.0, 101.0, 2.0, 3.0, 5.0, 0.2]),
+        [0, 0, 1, 2, 3, 2]
+    );
+}
+
+#[test]
+fn a_cldr_rule_is_found_by_the_tag_in_any_case_then_by_its_language() {
+    let same =
+        |a: &str, b: &str| std::ptr::eq(plural::rule_of(a).unwrap(), plural::rule_of(b).unwrap());
+    assert!(same("pt-PT", "pt_pt"));
+    assert!(!same("pt-PT", "pt"));
+    assert!(same("pt_BR", "pt"));
+    assert!(same(" ZH-Hant-TW ", "zh"));
+    assert!(plural::rule_of("x-klingon").is_none());
+    assert!(plural::rule_of("").is_none());
+}
+
+#[test]
+fn cldr_rules_follow_the_locale_a_message_was_found_in_and_keep_it_through_links() {
+    static LOCALES: &[Locale] = &[
+        Locale::new(
+            "en",
+            &[(
+                "n",
+                Message::new(&[&[Part::Text("en one")], &[Part::Text("en other")]]),
+            )],
+        ),
+        Locale::new(
+            "fr",
+            &[(
+                "link",
+                Message::new(&[&[Part::Linked {
+                    key: "n",
+                    modifier: None,
+                }]]),
+            )],
+        ),
+        Locale::new("x-klingon", &[]),
+    ];
+    let fr = I18n::new(LOCALES, "fr", &["en"]).with_plural_rules(PluralRules::Cldr);
+    assert_eq!(fr.t("n", &Args::new().with_plural(0)), "en other");
+    assert_eq!(fr.t("link", &Args::new().with_plural(0)), "en one");
+    let unknown = I18n::new(LOCALES, "x-klingon", &["en"]).with_plural_rules(PluralRules::Cldr);
+    assert_eq!(unknown.t("n", &Args::new().with_plural(0)), "en other");
+    let vue = I18n::new(LOCALES, "fr", &["en"])
+        .with_plural_rules(PluralRules::Cldr)
+        .with_plural_rules(PluralRules::VueI18n);
+    assert_eq!(vue.t("link", &Args::new().with_plural(0)), "en other");
+}
+
+const PLAIN_EN: NumberFormat = NumberFormat::new(
+    [1, 0, 3, 3, 3, 1],
+    false,
+    [".", ",", "", "NaN", "∞"],
+    ["", "", "-", ""],
+    ["", "", "-", ""],
+);
+static EN_NUMBERS: NumberFormats = NumberFormats::new(
+    Some(PLAIN_EN),
+    &[
+        (
+            "percent",
+            NumberFormat::new(
+                [1, 0, 0, 3, 3, 1],
+                true,
+                [".", ",", "", "NaN", "∞"],
+                ["", "%", "-", "%"],
+                ["", "%", "-", "%"],
+            ),
+        ),
+        (
+            "usd",
+            NumberFormat::new(
+                [1, 2, 2, 3, 3, 1],
+                false,
+                [".", ",", "", "NaN", "∞"],
+                ["$", "", "-$", ""],
+                ["$", "", "-$", ""],
+            ),
+        ),
+    ],
+);
+static NL_NUMBERS: NumberFormats = NumberFormats::new(
+    Some(NumberFormat::new(
+        [1, 0, 3, 3, 3, 1],
+        false,
+        [",", ".", "", "NaN", "∞"],
+        ["", "", "-", ""],
+        ["", "", "-", ""],
+    )),
+    &[(
+        "usd",
+        NumberFormat::new(
+            [1, 2, 2, 3, 3, 1],
+            false,
+            [",", ".", "", "NaN", "∞"],
+            ["US$\u{a0}", "", "US$\u{a0}-", ""],
+            ["US$\u{a0}", "", "US$\u{a0}-", ""],
+        ),
+    )],
+);
+static NUMBERED: &[Locale] = &[
+    Locale::new("en", &[]).with_numbers(&EN_NUMBERS),
+    Locale::new("nl", &[]).with_numbers(&NL_NUMBERS),
+    Locale::new("xx", &[]),
+];
+
+#[test]
+fn n_finds_a_named_format_along_the_chain_as_vue_i18n_does() {
+    let nl = I18n::new(NUMBERED, "nl", &["en"]);
+    assert_eq!(nl.n(1234.5, "usd", None), "US$\u{a0}1.234,50");
+    // Found in the fallback locale, and written as that locale writes it.
+    assert_eq!(nl.n(0.125, "percent", None), "13%");
+    assert_eq!(nl.n(1234.5, "usd", Some("en")), "$1,234.50");
+    // A key no locale has writes nothing.
+    assert_eq!(nl.n(1.0, "missing", None), "");
+    let xx = I18n::new(NUMBERED, "xx", &["en"]);
+    assert_eq!(xx.n(-2.0, "usd", None), "-$2.00");
+}
+
+#[test]
+fn n_without_a_key_writes_the_locales_default_format_or_refuses() {
+    let nl = I18n::new(NUMBERED, "nl", &["en"]);
+    assert_eq!(nl.n(1234.5678, "", None), "1.234,568");
+    assert_eq!(nl.n(1234.5678, "", Some("en")), "1,234.568");
+    assert_eq!(nl.try_n(1.0, "", Some("xx")), Err("xx".to_owned()));
+    assert_eq!(nl.try_n(1.0, "", Some("fr")), Err("fr".to_owned()));
+    let xx = I18n::new(NUMBERED, "xx", &["en"]);
+    assert_eq!(xx.try_n(1.0, "", None), Err("xx".to_owned()));
+}
+
+#[test]
+fn a_number_format_writes_rounded_grouped_digits_and_the_non_finite_values() {
+    assert_eq!(PLAIN_EN.format(1.0005), "1.001");
+    assert_eq!(PLAIN_EN.format(999.9996), "1,000");
+    assert_eq!(PLAIN_EN.format(-0.0), "-0");
+    assert_eq!(PLAIN_EN.format(0.0004), "0");
+    assert_eq!(PLAIN_EN.format(1e21), "1,000,000,000,000,000,000,000");
+    assert_eq!(
+        PLAIN_EN.format(2f64.powi(70)),
+        "1,180,591,620,717,411,300,000"
+    );
+    assert_eq!(PLAIN_EN.format(f64::NAN), "NaN");
+    assert_eq!(PLAIN_EN.format(f64::NEG_INFINITY), "-∞");
+}
+
+static MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+static WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+static PERIODS: [&str; 2] = ["AM", "PM"];
+static ARABIC: &str = "٠١٢٣٤٥٦٧٨٩";
+
+static EN_DATES: DateFormats = DateFormats::new(&[
+    (
+        "long",
+        DateFormat::new(
+            &[
+                DatePart::Weekday(&WEEKDAYS),
+                DatePart::Text(", "),
+                DatePart::MonthName(&MONTHS),
+                DatePart::Text(" "),
+                DatePart::Day(1),
+                DatePart::Text(", "),
+                DatePart::Year(false),
+                DatePart::Text(" at "),
+                DatePart::Hour('h', 1),
+                DatePart::Text(":"),
+                DatePart::Minute(2),
+                DatePart::Text(" "),
+                DatePart::DayPeriod(&PERIODS),
+            ],
+            "",
+            330,
+        ),
+    ),
+    (
+        "short",
+        DateFormat::new(
+            &[
+                DatePart::Month(1),
+                DatePart::Text("/"),
+                DatePart::Day(1),
+                DatePart::Text("/"),
+                DatePart::Year(true),
+            ],
+            "",
+            0,
+        ),
+    ),
+]);
+
+static AR_DATES: DateFormats = DateFormats::new(&[(
+    "clock",
+    DateFormat::new(
+        &[
+            DatePart::Hour('k', 2),
+            DatePart::Text(":"),
+            DatePart::Minute(2),
+            DatePart::Text(":"),
+            DatePart::Second(2),
+        ],
+        ARABIC,
+        -210,
+    ),
+)]);
+
+static DATED: &[Locale] = &[
+    Locale::new("ar", &[]).with_dates(&AR_DATES),
+    Locale::new("en", &[]).with_dates(&EN_DATES),
+];
+
+#[test]
+fn d_finds_a_named_format_along_the_chain_as_vue_i18n_does() {
+    let ar = I18n::new(DATED, "ar", &["en"]);
+    assert_eq!(ar.d(0.0, "clock", None), "٢٠:٣٠:٠٠");
+    assert_eq!(ar.d(0.0, "short", None), "1/1/70");
+    assert_eq!(ar.d(-1.0, "short", Some("en")), "12/31/69");
+    assert_eq!(ar.d(0.0, "missing", None), "");
+    let en = I18n::new(DATED, "en", &[]);
+    assert_eq!(
+        en.d(1_714_554_307_000.0, "long", None),
+        "Wed, May 1, 2024 at 2:35 PM"
+    );
+    // 44 BC is the year 44 of its era, as `Intl.DateTimeFormat` writes it.
+    assert_eq!(en.d(-63_517_780_800_000.0, "short", None), "3/15/44");
+}
+
+#[test]
+fn d_of_an_invalid_date_refuses() {
+    let en = I18n::new(DATED, "en", &[]);
+    assert_eq!(en.try_d(f64::NAN, "short", None), None);
+    assert_eq!(en.try_d(8.64e15 + 1.0, "short", None), None);
+    assert_eq!(en.try_d(8.64e15, "short", None).as_deref(), Some("9/13/60"));
+    // A missing format writes nothing, as vue-i18n's `d` does before it reads the date.
+    assert_eq!(en.try_d(f64::NAN, "missing", None).as_deref(), Some(""));
 }

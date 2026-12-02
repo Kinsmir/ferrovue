@@ -339,6 +339,34 @@ pub fn try_t(
         .map_err(|choice| Refused::new("FV1414", crate::i18n::no_case(key, choice)))
 }
 
+/// `n(value, key, locale)` as [`I18n::n`](crate::i18n::I18n::n) writes it, refused with FV1425
+/// where `key` is empty and the locale has no default number format.
+#[cfg(feature = "i18n")]
+#[doc(hidden)]
+pub fn try_n(
+    i18n: &crate::i18n::I18n,
+    value: f64,
+    key: &str,
+    locale: Option<&str>,
+) -> Result<String, Refused> {
+    i18n.try_n(value, key, locale)
+        .map_err(|locale| Refused::new("FV1425", crate::i18n::no_number_format(&locale)))
+}
+
+/// `d(value, key, locale)` as [`I18n::d`](crate::i18n::I18n::d) writes it, refused with FV1430
+/// where `value` is an invalid date.
+#[cfg(feature = "i18n")]
+#[doc(hidden)]
+pub fn try_d(
+    i18n: &crate::i18n::I18n,
+    value: f64,
+    key: &str,
+    locale: Option<&str>,
+) -> Result<String, Refused> {
+    i18n.try_d(value, key, locale)
+        .ok_or_else(|| Refused::new("FV1430", crate::i18n::invalid_date()))
+}
+
 /// What a parent puts in one of a component's slots.
 ///
 /// # Example

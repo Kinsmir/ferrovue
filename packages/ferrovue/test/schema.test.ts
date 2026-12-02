@@ -129,7 +129,7 @@ const FULL = {
   stores: "stores",
   sharedDirectories: ["."],
   clientDirectives: ["focus"],
-  i18n: { messages: "locales", locale: "en", fallbackLocale: ["en"], rust: { keys: ["email"] }, partialLocales: ["en-GB"] },
+  i18n: { messages: "locales", locale: "en", fallbackLocale: ["en"], rust: { keys: ["email"] }, partialLocales: ["en-GB"], pluralRules: "cldr", numberFormats: { en: { price: { style: "currency", currency: "EUR", currencyDisplay: "code", minimumIntegerDigits: 1, minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" } } }, datetimeFormats: { en: { styled: { dateStyle: "full", timeStyle: "short", timeZone: "UTC" }, fields: { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "+01:00" } } } },
   scopeId: "filepath",
   viteRoot: ".",
   isProduction: false,
@@ -196,7 +196,11 @@ function refusal(config: unknown): GenError | null {
 }
 
 function wrongValues(node: Schema): unknown[] {
-  if (node.oneOf) return [true, 1];
+  if (node.oneOf) {
+    const takes = (b: Schema, v: unknown): boolean =>
+      b.type === "boolean" ? typeof v === "boolean" : b.type === "string" ? typeof v === "string" && (b.enum === undefined || b.enum.includes(v)) : b.type === "integer" ? Number.isInteger(v) : false;
+    return [true, 1, "nope"].filter((v) => !node.oneOf!.some((b) => takes(b, v)));
+  }
   if (node.enum) return ["nope", 1];
   switch (node.type) {
     case "string":
@@ -229,7 +233,7 @@ describe("the configuration's JSON Schema", () => {
   });
 
   it("is what the compiler accepts: a configuration with every key loads without a warning", () => {
-    expect(valuePaths(FULL, CONFIG_SCHEMA).map((p) => p.name).toSorted()).toEqual(schemaPaths(CONFIG_SCHEMA).toSorted());
+    expect([...new Set(valuePaths(FULL, CONFIG_SCHEMA).map((p) => p.name))].toSorted()).toEqual(schemaPaths(CONFIG_SCHEMA).toSorted());
     const warnings: GenError[] = [];
     expect(() => loadConfig(project(FULL), undefined, (w) => warnings.push(w))).not.toThrow();
     expect(warnings).toEqual([]);
@@ -282,6 +286,7 @@ defineProps<{ n: number; note?: string; at?: Date }>();
       "router.strict": true,
       "router.sensitive": true,
       "i18n.locale": "nl",
+      "i18n.pluralRules": "cldr",
       "helpers.functions.*.maxLen": 5,
       isProduction: false,
       "cssModules.hashPrefix": "p",

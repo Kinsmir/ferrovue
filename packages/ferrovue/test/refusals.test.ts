@@ -548,7 +548,7 @@ defineProps<{ chip: Chip }>();
     "strings compared by locale": "FV1805",
     "an Intl formatter": "FV1805",
     "an Intl formatter called without new": "FV1805",
-    "vue-i18n's number formatting": "FV1805",
+    "vue-i18n's number formatting": "FV1407",
     "a date interpolated whole": "FV0401",
     "a date bound to an attribute": "FV0403",
     "a CSS module without `cssModules` in the configuration": "FV1005",
