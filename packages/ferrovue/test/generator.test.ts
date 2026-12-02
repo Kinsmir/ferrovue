@@ -706,6 +706,12 @@ ${setup}
       expect(out).toMatch(/if props\.flag \{[^}]*\(\*s_a\)\.len\(\)/);
     });
 
+    it("walks a computed list it works out where it is read backwards for `.toReversed()`, and narrows its optional values", () => {
+      const out = tree("const a = computed(() => props.others.filter((o) => o.flag));\nconst f = computed(() => props.others.map((o) => o.label.length).find((n) => n > 1));", `<i v-for="x in a.toReversed()">{{ x.label }}</i><b v-if="f !== undefined">{{ f }}</b>`);
+      expect(out).toContain("for fv_x in (*s_a).iter().copied().rev() {");
+      expect(out).toMatch(/if let Some\(\w+\) = \*s_f \{/);
+    });
+
     it("collects a computed list chosen against an empty one", () => {
       const out = tree("const a = computed(() => (props.flag ? props.others.map((o) => o.label) : []));", `<i>{{ a.join() }}</i>`);
       expect(out).toMatch(/let s_a = std::cell::LazyCell::new\(\|\| if props\.flag \{ props\.others\.iter\(\)\.map\(.*\.collect::<Vec<_>>\(\) \} else \{ Vec::new\(\) \}\);/);
