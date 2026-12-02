@@ -523,6 +523,37 @@
       ],
       "additionalProperties": false
     },
+    "inertia": {
+      "description": "Inertia pages: the folder of page components, each named by its path in it (`Users/Show` for `Users/Show.vue`) as the client's `resolve` looks it up, and the layout, or layouts outermost first, a page renders inside when it names none in `defineOptions({ layout })`, as `createInertiaApp`'s `layout` gives the client.",
+      "markdownDescription": "Inertia pages: the folder of page components, each named by its path in it (`Users/Show` for `Users/Show.vue`) as the client's `resolve` looks it up, and the layout, or layouts outermost first, a page renders inside when it names none in `defineOptions({ layout })`, as `createInertiaApp`'s `layout` gives the client.",
+      "type": "object",
+      "properties": {
+        "pages": {
+          "description": "The folder of page components, outside the `components` folder.",
+          "markdownDescription": "The folder of page components, outside the `components` folder.",
+          "type": "string"
+        },
+        "layout": {
+          "description": "The default layout's component name, or the names of nested layouts, outermost first.",
+          "markdownDescription": "The default layout's component name, or the names of nested layouts, outermost first.",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "additionalProperties": false
+    },
     "scopeId": {
       "description": "How a `<style scoped>` component's `data-v-` id is computed, which must be how `@vitejs/plugin-vue` computes it for the client: from the file's path (`\"filepath\"`, the plugin's choice in development, and with `features.componentIdGenerator: \"filepath\"`), or its path and source (`\"filepath-source\"`, the plugin's choice for a production build).",
       "markdownDescription": "How a `<style scoped>` component's `data-v-` id is computed, which must be how `@vitejs/plugin-vue` computes it for the client: from the file's path (`\"filepath\"`, the plugin's choice in development, and with `features.componentIdGenerator: \"filepath\"`), or its path and source (`\"filepath-source\"`, the plugin's choice for a production build).",

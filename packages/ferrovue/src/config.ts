@@ -135,6 +135,16 @@ export interface Config {
      * `month`, `day`, `hour`, `minute`, `second` and `hour12`. */
     datetimeFormats?: Record<string, Record<string, DateOptions>>;
   };
+  /** Inertia pages: the folder of page components, each named by its path in it (`Users/Show`
+   * for `Users/Show.vue`) as the client's `resolve` looks it up, and the layout, or layouts
+   * outermost first, a page renders inside when it names none in `defineOptions({ layout })`, as
+   * `createInertiaApp`'s `layout` gives the client. */
+  inertia?: {
+    /** The folder of page components, outside the `components` folder. */
+    pages: string;
+    /** The default layout's component name, or the names of nested layouts, outermost first. */
+    layout?: string | string[];
+  };
   /** How a `<style scoped>` component's `data-v-` id is computed, which must be how
    * `@vitejs/plugin-vue` computes it for the client: from the file's path (`"filepath"`, the
    * plugin's choice in development, and with `features.componentIdGenerator: "filepath"`), or its

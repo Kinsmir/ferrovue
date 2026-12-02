@@ -1,0 +1,17 @@
+{
+  "page": {
+    "component": "Home",
+    "props": {
+      "appName": "Shop",
+      "auth": null,
+      "errors": {},
+      "greeting": "</script><b>\"x\" & 'y' {{ z }}",
+      "unused": {
+        "<": "a prop no component declares"
+      }
+    },
+    "url": "/home?a=1&b=/",
+    "version": "v1"
+  },
+  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Home\",\"props\":{\"appName\":\"Shop\",\"auth\":null,\"errors\":{},\"greeting\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"unused\":{\"\\u003c\":\"a prop no component declares\"}},\"url\":\"\\/home?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><header>Shop<!----></header><main><!--[--><!--[--><h1>&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</h1><p>Two roots.</p><!--]--><!--]--></main></div></div>"
+}

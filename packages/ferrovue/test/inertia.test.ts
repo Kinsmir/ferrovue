@@ -1,0 +1,49 @@
+// @vitest-environment node
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createInertiaApp } from "@inertiajs/vue3";
+import { expect, it } from "vitest";
+import type { Component } from "vue";
+import { renderToString } from "vue/server-renderer";
+
+const DIR = join(import.meta.dirname, "../../../crates/ferrovue/tests/inertia_pages");
+const pages = import.meta.glob<{ default: Component }>("../../../crates/ferrovue/tests/inertia_pages/pages/**/*.vue", { eager: true });
+const layouts = import.meta.glob<{ default: Component }>("../../../crates/ferrovue/tests/inertia_pages/components/*.vue", { eager: true });
+
+function page(name: string): Component {
+  return pages[`../../../crates/ferrovue/tests/inertia_pages/pages/${name}.vue`]!.default;
+}
+
+const hostile = "</script><b>\"x\" & 'y' {{ z }}";
+
+const CASES: Record<string, { component: string; props: Record<string, unknown> }> = {
+  "users-show": {
+    component: "Users/Show",
+    props: { appName: `Shop ${hostile}`, auth: { name: hostile }, canEdit: true, errors: {}, user: { bio: hostile, id: 7, name: `Ada ${hostile}` } },
+  },
+  "users-show-empty": {
+    component: "Users/Show",
+    props: { appName: "", auth: null, canEdit: false, errors: {}, user: { id: 0, name: "" } },
+  },
+  "settings-profile": {
+    component: "Settings/Profile",
+    props: { appName: "Shop", auth: { name: "Grace" }, email: hostile, errors: {}, section: hostile },
+  },
+  home: {
+    component: "Home",
+    props: { appName: "Shop", auth: null, errors: {}, greeting: hostile, unused: { "<": "a prop no component declares" } },
+  },
+};
+
+it("records each first visit as Inertia's own server render writes it", async () => {
+  const layout = layouts["../../../crates/ferrovue/tests/inertia_pages/components/AppLayout.vue"]!.default;
+  for (const [name, { component, props }] of Object.entries(CASES)) {
+    const visit = { component, props, url: `/${name}?a=1&b=/`, version: "v1" };
+    const render = await createInertiaApp({ resolve: (n: string) => page(n), layout: () => layout });
+    const { body } = await render(visit, renderToString);
+    const file = join(DIR, "fixtures", `${name}.json`);
+    const recorded = `${JSON.stringify({ page: visit, body }, null, 2)}\n`;
+    if (process.env.FERROVUE_FIXTURES_WRITE || !existsSync(file)) writeFileSync(file, recorded);
+    expect(readFileSync(file, "utf8")).toBe(recorded);
+  }
+});

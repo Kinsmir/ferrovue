@@ -610,7 +610,7 @@ pub const NAME: &str = ${rustStr(comp.name)};
 ${enums ? enums + "\n" : ""}${structs ? structs + "\n" : ""}${structSource(comp.props, comp, `/// The props \`${basename(comp.file)}\` declares.\n`)}
 ${slotsStruct}${render}
 
-${wrappers}`;
+${wrappers}${ctx.plugins.flatMap((p) => p.items?.(comp) ?? []).join("")}`;
   };
 }
 
