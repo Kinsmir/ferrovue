@@ -1,10 +1,12 @@
-//! A Laravel Rust application whose `web` routes answer with a component, an island and a page
-//! streamed as its holes fill, read back through the application's own test client.
+//! A Laravel Rust application whose `web` routes answer with a component, an island, a page
+//! streamed as its holes fill and an Inertia page, read back through the application's own test
+//! client.
 
 use std::borrow::Cow;
 use std::time::Duration;
 
 use ferrovue::html::Html;
+use ferrovue::inertia::{App, Inertia, Page};
 use ferrovue::page::hole;
 use ferrovue::render::slot_into;
 use ferrovue::web::HtmlStream;
@@ -46,13 +48,32 @@ async fn streamed() -> Response {
         .with_status(StatusCode::ACCEPTED)
 }
 
+async fn user(inertia: Inertia, Params(id): Params<u32>) -> impl IntoResponse {
+    let page =
+        Page::new("Users/Show", &serde_json::json!({ "id": id })).with_render(|out, props| {
+            out.push_str("<h1>User ");
+            out.push_str(&props["id"].to_string());
+            out.push_str("</h1>");
+            Ok(())
+        });
+    inertia.render(page).lazy("posts", || 2).await
+}
+
 fn web(route: &mut Router) {
+    route.get("/users/{id}", user);
     route.get("/hello/{name}", greet);
     route.get("/island/{name}", island);
     route.get("/streamed", streamed);
 }
 
 fn app() -> Application {
+    App::new(|out, body| {
+        out.push_str("<body>");
+        out.push_str(body);
+        out.push_str("</body>");
+    })
+    .with_version("v1")
+    .install();
     Application::configure()
         .with_config(|config, _| {
             config.app.key = Some(Encrypter::generate_key(Cipher::Aes256Cbc));
@@ -92,4 +113,42 @@ async fn a_page_with_holes_is_streamed_with_the_status_it_was_given() {
         .assert_status(202)
         .assert_header("content-type", "text/html; charset=utf-8");
     assert_eq!(response.text(), "<main><!--[--><p>late</p><!--]--></main>");
+}
+
+#[tokio::test]
+async fn an_inertia_page_is_a_document_first_and_json_after() {
+    let response = app().get("/users/7").await;
+    response
+        .assert_status(200)
+        .assert_header("content-type", "text/html; charset=utf-8")
+        .assert_header("vary", "X-Inertia");
+    assert_eq!(
+        response.text(),
+        r#"<body><script data-page="app" type="application/json">{"component":"Users\/Show","props":{"id":7,"posts":2,"errors":{}},"url":"\/users\/7","version":"v1"}</script><div data-server-rendered="true" id="app"><h1>User 7</h1></div></body>"#
+    );
+
+    let response = app()
+        .get("/users/7")
+        .header("X-Inertia", "true")
+        .header("X-Inertia-Version", "v1")
+        .header("X-Inertia-Partial-Component", "Users/Show")
+        .header("X-Inertia-Partial-Data", "posts")
+        .await;
+    response
+        .assert_status(200)
+        .assert_header("content-type", "application/json")
+        .assert_header("x-inertia", "true");
+    assert_eq!(
+        response.text(),
+        r#"{"component":"Users/Show","props":{"posts":2,"errors":{}},"url":"/users/7","version":"v1"}"#
+    );
+
+    let response = app()
+        .get("/users/7")
+        .header("X-Inertia", "true")
+        .header("X-Inertia-Version", "v0")
+        .await;
+    response
+        .assert_status(409)
+        .assert_header("x-inertia-location", "/users/7");
 }

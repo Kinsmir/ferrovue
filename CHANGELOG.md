@@ -14,6 +14,10 @@ Rendered output: unchanged.
 
 ### Added
 
+- `ferrovue::inertia` speaks the server side of Inertia's protocol for any Rust backend: a server-rendered first visit, JSON visits, the asset-version reload, partial reloads, lazy and optional props, shared props, errors and redirects, with `@inertiajs/vue3` as the client.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html).
+- With the `axum`, `actix-web` and `laravel` features, `inertia::Inertia` is a handler argument and its answer a response; the new `http` feature reads an `http` request.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#other-frameworks).
 - `COMPONENTS` in the generated `mod.rs` lists every component by name and file, and `ferrovue::registry::Registry` renders one by name from its props as JSON, over one or several crates' tables; generated code is version 11.
   [Components by name](https://docs.rs/ferrovue/latest/ferrovue/guide/generated_code/index.html#components-by-name).
 

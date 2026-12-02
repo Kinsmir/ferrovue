@@ -18,6 +18,9 @@ pub mod head;
 /// HTML: a component's, as a page, an island or an owned value, and the HTML a caller hands
 /// `v-html`.
 pub mod html;
+/// Inertia's protocol, spoken by the server: pages rendered on the first visit and sent as JSON
+/// on every visit after it, for any Rust backend.
+pub mod inertia;
 mod json;
 /// Loaders: the data a component awaits, which the Rust application provides.
 pub mod loaders;
