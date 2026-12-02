@@ -16,6 +16,10 @@ Rendered output: unchanged.
 
 - `"pluralRules": "cldr"` in `i18n` chooses plural cases by each language's CLDR rule, on the server and through `pluralRules` from `ferrovue/locales` on the client, so Polish, Russian or Arabic count as they should; generated code is version 11.
   [Plural rules](https://docs.rs/ferrovue/latest/ferrovue/guide/i18n/index.html#plural-rules).
+- `ferrovue::inertia` speaks the server side of Inertia's protocol for any Rust backend: a server-rendered first visit, JSON visits, the asset-version reload, partial reloads, lazy and optional props, shared props, errors and redirects, with `@inertiajs/vue3` as the client.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html).
+- With the `axum`, `actix-web` and `laravel` features, `inertia::Inertia` is a handler argument and its answer a response; the new `http` feature reads an `http` request.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#other-frameworks).
 
 ## [0.17.0] - 2026-12-02
 

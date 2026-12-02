@@ -13,7 +13,7 @@ Vue single-file components compiled to Rust render functions. A Rust server rend
 HTML with no JavaScript runtime, and the browser hydrates that HTML with the same `.vue` file.
 
 - **No Node on the server.** The compiler runs at build time; the server is your Rust binary, and a
-  render is a function call that writes into a `String`, 7.7 to 135 times faster than Vue's
+  render is a function call that writes into a `String`, 3.3 to 200 times faster than Vue's
   `renderToString` in the benchmarks (see [Performance](#performance)).
 - **Byte-identical to Vue.** The generated Rust writes exactly the bytes Vue's `renderToString`
   writes for the same props, so Vue hydrates the page without a mismatch. Every supported construct
@@ -195,6 +195,12 @@ The crate's features:
   `greeting::into_html(props)` and add headers or cookies with its `with_header` and `with_cookie`.
   It turns on `axum`, which Laravel Rust is built on, and needs Rust 1.99, as Laravel Rust does
   (`examples/laravel`).
+- With any of the three, `ferrovue::inertia::Inertia` is a handler argument too: pages navigate
+  with `@inertiajs/vue3`, the first visit rendered on the server and every later one sent as JSON
+  ([Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html)).
+- With any of the three, `ferrovue::inertia::Inertia` is a handler argument too: pages navigate
+  with `@inertiajs/vue3`, the first visit rendered on the server and every later one sent as JSON
+  ([Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html)).
 - `stream`, which `axum`, `actix-web` and `laravel` turn on: `HtmlStream`, a page sent in the order its parts
   are ready.
 - `maud`: `ferrovue::html::Html` implements `maud::Render`, so `(greeting::html(&props))` goes straight
@@ -343,10 +349,12 @@ against `crates/ferrovue/benches/expected/<scenario>.html` before anything is ti
 
 | Scenario | What renders | Output | Vue `renderToString` | ferrovue | Speed-up |
 |---|---|---|---|---|---|
-| `small` | `Nav`: two `<RouterLink>`s resolved against the current route | 206 B | 36.41 µs | 0.989 µs | 36.8× |
-| `list` | `Lists`: 1,000 words, 1,000 numbers, 100 groups of 10 members | 102 KiB | 355.8 µs | 46.16 µs | 7.7× |
-| `tree` | `Tree`: a recursive component, binary tree 8 levels deep (255 nodes) | 9.5 KiB | 522.2 µs | 3.86 µs | 135.2× |
-| `page` | `Dashboard`: 22 `Panel`s with named slots, a `Text`, 20 `Frame`s holding loops | 8.0 KiB | 181.3 µs | 5.06 µs | 35.8× |
+| `small` | `Nav`: two `<RouterLink>`s resolved against the current route | 206 B | 12.16 µs | 0.194 µs | 62.7× |
+| `list` | `Lists`: 1,000 words, 1,000 numbers, 100 groups of 10 members | 102 KiB | 129.3 µs | 21.98 µs | 5.9× |
+| `tree` | `Tree`: a recursive component, binary tree 8 levels deep (255 nodes) | 9.5 KiB | 172.8 µs | 2.28 µs | 76.0× |
+| `page` | `Dashboard`: 22 `Panel`s with named slots, a `Text`, 20 `Frame`s holding loops | 8.0 KiB | 55.90 µs | 2.35 µs | 23.8× |
+| `computed` | `ComputedChain`: 2,000 rows through a chain of ten computeds (filter, map, flatMap, sort, reduce) | 67 KiB | 337.8 µs | 101.8 µs | 3.3× |
+| `watch` | `DeepWatch`: three watchers, two of them deep, over 200 branches of 20 leaves | 4.1 KiB | 788.4 µs | 3.87 µs | 203.5× |
 
 Mean times per render. Vue: tinybench's mean of one awaited `renderToString(app)`, 5 s per
 scenario after a 1 s warm-up, the production build, each component with its SSR build's
@@ -354,12 +362,25 @@ scenario after a 1 s warm-up, the production build, each component with its SSR 
 ferrovue: criterion's mean point estimate (3 s warm-up, 100 samples) of a new `String` and one call
 of the generated `render`, release profile, the props, router and `Route` built outside the loop.
 
-Measured on an AMD Ryzen 5 3600XT (6 cores / 12 threads, up to 3.8 GHz) with 62 GiB of RAM, running
-Linux 7.2.8-2-cachyos (CachyOS, x86_64), Node 26.10.0, Vue 3.5.43 and rustc 1.99.0, lightly loaded
-(a load average of about 1): treat the numbers as indicative. Most of Vue's time goes on component
-instances and their virtual nodes, of which `tree` has 255 and `list` one: per byte written, Vue
-renders `list` some fourteen times faster than `tree`, while ferrovue writes the two at a similar
-rate.
+Measured at ferrovue 0.17.0 on an Apple M4 Pro (14 cores) with 24 GiB of RAM, on AC power, running
+macOS 27.2.1, Node 26.14.0, Vue 3.5.46 and rustc 1.100.0: treat the numbers as indicative. Most of
+Vue's time goes on component instances, virtual nodes and reactivity, of which `tree` has 255
+instances and `list` one: per byte written, Vue renders `list` some fourteen times faster than
+`tree`, while ferrovue writes the two at a similar rate. `watch` is where the gap is widest, as Vue
+walks the whole of the deep prop to set up its synchronous deep watcher, which ferrovue leaves out; `computed` is
+where it is narrowest, as both sides do the same filtering and sorting and Vue's share of overhead
+is small.
+
+`pnpm bench:hydrate` loads the same markup in Chromium and times the browser's parse and Vue's
+hydration of it against rendering it on the client; on the machine above (Chromium 159, medians of
+60 runs) hydrating takes about as long as a client render (`list`: 1.8 ms against 1.6 ms,
+`computed`: 1.3 ms against 1.4 ms), and of 50 islands, `mountIslands` hydrates them all in 1.2 ms,
+or only the two in view in 0.2 ms with `data-hydrate="visible"`.
+
+To try it on your own components, [`examples/bench`](examples/bench) has three larger ones and
+`node examples/bench/vue.ts` times Vue against the generated Rust and checks they write the same
+HTML; on the machine above ferrovue was 5.0× faster on `leaderboard`, 196× on `forest` and 11.5×
+on `feed`.
 
 `pnpm bench` runs both halves (`pnpm bench:rust`, then `pnpm bench:js`), and `pnpm bench:record`
 rewrites `benches/expected/*.html` from Vue after a scenario changes. CI runs both in a short mode

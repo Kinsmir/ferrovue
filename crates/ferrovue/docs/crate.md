@@ -262,9 +262,10 @@ stable.
 | `router` | on | [`router::Router`], [`router::Route`], [`router::Link`], [`router::Query`], [`router::RouteDef`] and [`router::query_into`], for components that render `<RouterLink>` or `<RouterView>` or read `useRoute()`, from the `ferrovue-router` crate |
 | `i18n` | on | The [`i18n`] module and [`i18n::I18n`], for components that call `$t` or `useI18n()`, from the `ferrovue-i18n` crate |
 | `maud` | off | `impl maud::Render for Html`, so `(greeting::html(&props))` can go straight into a `maud::html!` page |
+| `http` | off | `inertia::Request::from_parts`, reading an `http` request ([`guide::inertia`](crate::guide::inertia)) |
 | `stream` | off | `web::HtmlStream`: a page rendered with holes as a stream of byte chunks, each hole filled by a future |
-| `axum` | off | `stream`, and `IntoResponse` for `Html` and `web::HtmlStream`, so a handler returns `greeting::into_html(props)` ([`guide::web_frameworks`](crate::guide::web_frameworks)) |
-| `actix-web` | off | `stream`, and `Responder` for `Html` and `web::HtmlStream` |
+| `axum` | off | `stream`, `http`, and `IntoResponse` for `Html` and `web::HtmlStream`, so a handler returns `greeting::into_html(props)` ([`guide::web_frameworks`](crate::guide::web_frameworks)); [`inertia::Inertia`] as an extractor ([`guide::inertia`](crate::guide::inertia)) |
+| `actix-web` | off | `stream`, and `Responder` for `Html` and `web::HtmlStream`; [`inertia::Inertia`] as a `FromRequest` |
 | `laravel` | off | `axum`, and Laravel Rust's `IntoResponse` for `Html` and `web::HtmlStream`, so a [Laravel Rust](https://laravel.com/rust) handler returns `greeting::into_html(props)`; it needs Rust 1.99, Laravel Rust's own minimum ([`guide::web_frameworks`](crate::guide::web_frameworks#laravel-rust)) |
 | `ammonia` | off | `html::Sanitised`, HTML cleaned by ammonia, to name as `trustedHtml` for `v-html` props ([`guide::escaping`](crate::guide::escaping) shows a policy of your own, with `ammonia` 4 as your own dependency) |
 | `jiff` | off | `JsTime` for `jiff::Timestamp`, to name as `dateType` for `Date` props, `From<Timestamp>` for [`date::JsDate`], and `TryFrom<JsDate>` for `Timestamp`, whose error, `date::DateOutOfRange`, is an invalid date or one beyond jiff's years −9999 to 9999 ([`guide::dates_and_prices`](crate::guide::dates_and_prices#jiff-and-time)) |

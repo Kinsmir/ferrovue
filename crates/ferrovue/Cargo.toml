@@ -18,7 +18,8 @@ router = ["dep:ferrovue-router"]
 i18n = ["dep:ferrovue-i18n"]
 maud = ["dep:maud"]
 stream = ["dep:bytes", "dep:futures-core"]
-axum = ["stream", "dep:axum-core", "dep:http"]
+http = ["dep:http"]
+axum = ["stream", "http", "dep:axum", "dep:axum-core"]
 actix-web = ["stream", "dep:actix-web"]
 laravel = ["axum", "dep:laravel-rust"]
 dioxus = ["dep:dioxus-core"]
@@ -31,6 +32,7 @@ ferrovue-core.workspace = true
 ferrovue-i18n = { workspace = true, optional = true }
 ferrovue-router = { workspace = true, optional = true }
 actix-web = { workspace = true, optional = true }
+axum = { workspace = true, optional = true, features = ["original-uri"] }
 ammonia = { workspace = true, optional = true }
 axum-core = { workspace = true, optional = true }
 bytes = { workspace = true, optional = true }
