@@ -7,7 +7,8 @@ against that promise.
 
 CONTRIBUTING.md (layout, adding a construct, compiler plugins, the crates' and the npm package's
 contracts), TESTING.md (the test layers, adding a case, upgrading Vue) and RELEASING.md are the
-reference; this file is the short version.
+reference; this file is the short version. CLAUDE.md loads it, and REVIEW.md holds what a review
+of a pull request checks.
 
 ## Layout
 
@@ -39,7 +40,7 @@ reference; this file is the short version.
 - `examples/`: `greeting` (the smallest setup), `fullstack` (axum and Vite), `dioxus`, `laravel`
   (Laravel Rust, which needs Rust 1.99 and is left out of the MSRV job).
 - `fuzz/`: cargo-fuzz targets for the runtime.
-- `scripts/`: `release.ts` (bump, members check), `api-report.ts`, `inspect.ts` (Vue's SSR code,
+- `scripts/`: `release.ts` (bump, members check, the `changes/` check), `api-report.ts`, `inspect.ts` (Vue's SSR code,
   Vue's render and ferrovue's Rust for one component), `ferrovue-in.ts` (the CLI run in a project
   of the repository), `traceability.test.ts` (the README's "What a component may use" rows, traced
   to conformance components in TESTING.md).
@@ -99,7 +100,7 @@ reference; this file is the short version.
   any other.
 - The npm package's exports are in `packages/ferrovue/api/*.api.md`, the configuration in
   `schema.json`, the CLI options in `FLAGS` in `src/args.ts`. A change to any of them is a change to
-  the public API: say so in the CHANGELOG.
+  the public API: say so in its change file.
 - Something users rely on is deprecated first (`#[deprecated]`, `deprecated:` in `CONFIG_SCHEMA` or
   `FLAGS`, warning FV1117 or FV1118) and removed in a later minor release before 1.0, and only in a
   major release from 1.0.
@@ -159,6 +160,7 @@ pnpm test && pnpm typecheck && pnpm lint
 pnpm api:check
 pnpm conformance:check
 node scripts/release.ts members
+node scripts/release.ts changes
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
