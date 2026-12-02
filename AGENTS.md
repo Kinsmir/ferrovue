@@ -7,7 +7,7 @@ against that promise.
 
 CONTRIBUTING.md (layout, adding a construct, compiler plugins, the crates' and the npm package's
 contracts), TESTING.md (the test layers, adding a case, upgrading Vue) and RELEASING.md are the
-reference; this file is the short version. CLAUDE.md loads it, and REVIEW.md holds what a review
+reference; this file is the short version. REVIEW.md holds what a review
 of a pull request checks.
 
 ## Layout

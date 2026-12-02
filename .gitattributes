@@ -15,7 +15,6 @@
 /stryker-timeout.txt export-ignore
 /scripts/stryker-*.ts export-ignore
 /AGENTS.md export-ignore
-/CLAUDE.md export-ignore
 /REVIEW.md export-ignore
 
 **/generated/** linguist-generated
