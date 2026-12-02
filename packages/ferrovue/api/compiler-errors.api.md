@@ -1429,7 +1429,7 @@ export const ERRORS: {
     };
     readonly FV1401: {
         readonly title: "Locale file that is not valid JSON";
-        readonly detail: "A `.json` file in the `i18n.messages` directory does not parse as JSON. The compiler reads every locale file when it compiles, and the message is the parser's own. Fix the file, or move a file that holds no locale out of that directory.";
+        readonly detail: "A `.json` file in the `i18n.messages` directory, or in a locale's folder there, does not parse as JSON. The compiler reads every locale file when it compiles, and the message is the parser's own. Fix the file, or move a file that holds no locale out of that directory.";
     };
     readonly FV1402: {
         readonly title: "Locale message that does not parse";
@@ -1482,6 +1482,22 @@ export const ERRORS: {
     readonly FV1414: {
         readonly title: "Plural number that chooses no case of the message, as it renders";
         readonly detail: "vue-i18n chooses the case of a message of three or more cases by the plural number's distance from zero: `0`, `1`, then the last case for anything from `2` on. A fraction between -2 and 2, such as `1.5` or `0.5`, chooses none, and vue-i18n throws a `SyntaxError`, which fails the render in Vue as well. A `count` or `n` named value of type `Float` is checked as the component renders: a generated `try_render` returns it as a `ferrovue::render::Refused`, with the component and the line and column of the `t()` call, so a server can answer `400 Bad Request`; `render` panics with its message. Inside a linked message, vue-i18n writes the key, and so does ferrovue. See [`i18n`](crate::guide::i18n#what-is-supported). Round the number (`Math.round(n)`) before passing it.";
+    };
+    readonly FV1415: {
+        readonly title: "Two locale files that give messages under one key";
+        readonly detail: "A locale's messages come from its `<locale>.json` and the files of its `<locale>/` folder, each `<locale>/<domain>.json` under the key `<domain>` and each `<locale>/<group>/<domain>.json` under `<group>.<domain>`. Two of them give messages under the same key, or under a key and a key inside it: `en/inbox.json` and an `inbox` key in `en.json`, or `en/admin.json` and `en/admin/users.json`. The client's merge of the files would keep one of them. Keep each key in one file. See [`i18n`](crate::guide::i18n#a-folder-per-locale).";
+    };
+    readonly FV1416: {
+        readonly title: "`i18n.rust.keys` entry that names no message";
+        readonly detail: "Each entry of `i18n.rust.keys` is the key of a message (`email.subject`) or of a group of messages (`email`), and no locale file has a message at or under this one. Correct the key, or add the message to the locale files. See [`i18n`](crate::guide::i18n#messages-for-rust-code).";
+    };
+    readonly FV1417: {
+        readonly title: "Message key that names no distinct variant of `messages::Key`";
+        readonly detail: "`messages.rs` has a variant of the enum `Key` for each message `i18n.rust` selects, named after the key's letters and digits in PascalCase: `email.welcome-subject` is `Key::EmailWelcomeSubject`. A key with no letter or digit has no name, and two keys that differ only in the characters between them, such as `a.b` and `a-b`, name the same variant. Rename one of the keys, or list only the keys Rust code uses in `i18n.rust.keys`. See [`i18n`](crate::guide::i18n#messages-for-rust-code).";
+    };
+    readonly FV1418: {
+        readonly title: "Locale file or folder whose name vue-i18n's keys cannot reach";
+        readonly detail: "The messages of `<locale>/<domain>.json` sit under the key `<domain>`, and those of a folder inside `<locale>/` under the folder's name. vue-i18n reads a key such as `inbox.title` as segments split at each `.`, and a bracket, a quote or a line break has a meaning of its own there, so a name holding one of them gives messages no key reaches: `en/inbox.v2.json` would be `inbox.v2.*`, which vue-i18n reads as `inbox`, then `v2`. Rename the file or folder. See [`i18n`](crate::guide::i18n#a-folder-per-locale).";
     };
     readonly FV1501: {
         readonly title: "Twin props that are not attributes or an object literal";

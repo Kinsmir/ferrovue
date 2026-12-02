@@ -267,13 +267,13 @@
       }
     },
     "i18n": {
-      "description": "vue-i18n: the directory of locale files (`en.json`, `nl.json`), the locale a page renders in when it names none, and the locales a missing message falls back to.",
-      "markdownDescription": "vue-i18n: the directory of locale files (`en.json`, `nl.json`), the locale a page renders in when it names none, and the locales a missing message falls back to.",
+      "description": "vue-i18n: the directory of locale files (`en.json`, `nl.json`, or a folder per locale), the locale a page renders in when it names none, the locales a missing message falls back to, and the messages Rust code translates outside components.",
+      "markdownDescription": "vue-i18n: the directory of locale files (`en.json`, `nl.json`, or a folder per locale), the locale a page renders in when it names none, the locales a missing message falls back to, and the messages Rust code translates outside components.",
       "type": "object",
       "properties": {
         "messages": {
-          "description": "The directory of locale files, one per locale: `en.json`, `nl.json`.",
-          "markdownDescription": "The directory of locale files, one per locale: `en.json`, `nl.json`.",
+          "description": "The directory of locale files: a file per locale (`en.json`), or a folder per locale with a file per domain (`en/inbox.json`), whose messages sit under the domain's key (`inbox.*`).",
+          "markdownDescription": "The directory of locale files: a file per locale (`en.json`), or a folder per locale with a file per domain (`en/inbox.json`), whose messages sit under the domain's key (`inbox.*`).",
           "type": "string"
         },
         "locale": {
@@ -296,6 +296,22 @@
               }
             }
           ]
+        },
+        "rust": {
+          "description": "The messages Rust code translates outside components, such as an email's: the compiler writes `messages.rs`, with their tables and a `Key` enum that checks each key.",
+          "markdownDescription": "The messages Rust code translates outside components, such as an email's: the compiler writes `messages.rs`, with their tables and a `Key` enum that checks each key.",
+          "type": "object",
+          "properties": {
+            "keys": {
+              "description": "The keys, each a message's key or the key of a group of messages (`\"email\"` for `email.*`): every message when left out.",
+              "markdownDescription": "The keys, each a message's key or the key of a group of messages (`\"email\"` for `email.*`): every message when left out.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

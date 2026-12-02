@@ -205,11 +205,16 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
   }
   if (raw.i18n !== undefined) {
     const i = raw.i18n;
-    if (!isObject(i)) return wrong("i18n", "an object: `{ messages, locale?, fallbackLocale? }`");
+    if (!isObject(i)) return wrong("i18n", "an object: `{ messages, locale?, fallbackLocale?, rust? }`");
     keys(i, "i18n", shape.i18n);
     string(i, "messages", "i18n.messages", true);
     string(i, "locale", "i18n.locale");
     if (i.fallbackLocale !== undefined && typeof i.fallbackLocale !== "string" && !isStrings(i.fallbackLocale)) wrong("i18n.fallbackLocale", "a locale or a list of them");
+    if (i.rust !== undefined) {
+      if (!isObject(i.rust)) return wrong("i18n.rust", 'an object: `{ "keys": ["email"] }`, or `{}` for every message');
+      keys(i.rust, "i18n.rust", shape.i18n?.properties?.rust);
+      if (i.rust.keys !== undefined && !isStrings(i.rust.keys)) wrong("i18n.rust.keys", 'a list of message keys or groups of them, as `["email", "notify.title"]`');
+    }
   }
   if (raw.helpers !== undefined) {
     const h = raw.helpers;

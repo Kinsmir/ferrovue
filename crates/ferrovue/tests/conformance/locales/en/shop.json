@@ -1,0 +1,7 @@
+{
+  "cart": "an empty cart | one item in the cart | {count} items in the cart",
+  "hello": "Welcome to the shop, {name}",
+  "linked": "@:common.app shop, @.upper:shop.hello",
+  "flat.key": "unreachable",
+  "nested": { "deep": "a deep shop value" }
+}

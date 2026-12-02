@@ -808,3 +808,64 @@ mod dioxus {
         assert!(checked >= 50, "only {checked} fixtures were found");
     }
 }
+
+#[test]
+fn rust_code_translates_the_keys_i18n_rust_selects_as_components_do() {
+    use ferrovue::i18n::{Args, Locale, Value};
+    use generated::messages::{self, Key};
+
+    let names = |l: &Locale| l.messages.iter().map(|(k, _)| *k).collect::<Vec<_>>();
+    assert_eq!(
+        names(&messages::LOCALES[0]),
+        [
+            "common.app",
+            "greeting",
+            "loud",
+            "shop.cart",
+            "shop.hello",
+            "shop.linked",
+            "shop.nested.deep",
+            "shout"
+        ]
+    );
+    assert_eq!(
+        Key::ALL.map(Key::as_str),
+        [
+            "greeting",
+            "shop.cart",
+            "shop.hello",
+            "shop.linked",
+            "shop.nested.deep",
+            "shout"
+        ]
+    );
+
+    let name = [("name", Value::Str("Ada"))];
+    let en = messages::i18n(messages::LOCALE);
+    assert_eq!(
+        Key::ShopLinked.t(&en, &Args::new().with_named(&name)),
+        "ferrovue shop, WELCOME TO THE SHOP, ADA"
+    );
+    assert_eq!(Key::Shout.t(&en, &Args::new()), "loud noise");
+    assert_eq!(
+        Key::ShopCart.t(&en, &Args::new().with_plural(3)),
+        "3 items in the cart"
+    );
+
+    let wanted =
+        Locale::negotiate(messages::LOCALES, ["nl-BE"]).map_or(messages::LOCALE, |l| l.name);
+    let nl = messages::i18n(wanted);
+    assert_eq!(nl.locale(), "nl");
+    assert_eq!(
+        Key::ShopCart.t(&nl, &Args::new().with_plural(1)),
+        "één artikel in de mand"
+    );
+    assert_eq!(Key::Shout.t(&nl, &Args::new()), "loud noise");
+    for key in Key::ALL {
+        let args = Args::new().with_named(&name).with_plural(2);
+        assert_eq!(
+            key.t(&nl, &args),
+            generated::i18n::i18n("nl").t(key.as_str(), &args)
+        );
+    }
+}

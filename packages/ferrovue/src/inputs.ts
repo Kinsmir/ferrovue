@@ -24,7 +24,7 @@ export function inputsOf(root: string, configFile: string, config: Config | null
   inputs.out = at(config.out);
   inputs.dirs.push({ dir: at(config.components), ext: ".vue", deep: false });
   if (config.stores) inputs.dirs.push({ dir: at(config.stores), ext: ".ts", deep: false });
-  if (config.i18n) inputs.dirs.push({ dir: at(config.i18n.messages), ext: ".json", deep: false });
+  if (config.i18n) inputs.dirs.push({ dir: at(config.i18n.messages), ext: ".json", deep: true });
   const pages = pagesFolder(config);
   if (pages !== null) inputs.dirs.push({ dir: at(pages), ext: ".vue", deep: true });
   const routes = config.router?.routes ?? config.routes;

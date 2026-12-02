@@ -83,7 +83,12 @@ export const CONFIG_SCHEMA: Schema = {
     clientDirectives: { type: "array", items: STRING },
     i18n: {
       type: "object",
-      properties: { messages: STRING, locale: { type: "string", default: "en" }, fallbackLocale: { oneOf: [STRING, { type: "array", items: STRING }] } },
+      properties: {
+        messages: STRING,
+        locale: { type: "string", default: "en" },
+        fallbackLocale: { oneOf: [STRING, { type: "array", items: STRING }] },
+        rust: { type: "object", properties: { keys: { type: "array", items: STRING } }, additionalProperties: false },
+      },
       required: ["messages"],
       additionalProperties: false,
     },

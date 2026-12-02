@@ -115,6 +115,44 @@ impl Locale {
         Locale { name, messages }
     }
 
+    /// The locale of `locales` to translate in for a reader who asks for the locales `wanted`, in
+    /// order of preference, such as the tags of an `Accept-Language` header or a user's setting.
+    ///
+    /// Each wanted tag is tried in turn: the locale of that name, in any case and with `-` or `_`
+    /// between its subtags, and then the tag without its last subtag, so `nl-BE` takes `nl` when
+    /// there is no `nl-BE`. `None` when no wanted tag matches a locale; translate in the default
+    /// locale then.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # mod ferrovue { pub use ferrovue_i18n as i18n; }
+    /// use ferrovue::i18n::Locale;
+    ///
+    /// static LOCALES: &[Locale] = &[Locale::new("en", &[]), Locale::new("nl", &[]), Locale::new("pt-BR", &[])];
+    ///
+    /// let name = |wanted: &[&str]| Locale::negotiate(LOCALES, wanted.iter().copied()).map(|l| l.name);
+    /// assert_eq!(name(&["nl-BE", "en"]), Some("nl"));
+    /// assert_eq!(name(&["pt_br"]), Some("pt-BR"));
+    /// assert_eq!(name(&["fr", "en-GB"]), Some("en"));
+    /// assert_eq!(name(&["fr"]), None);
+    /// ```
+    #[must_use]
+    pub fn negotiate<'w>(
+        locales: &'static [Locale],
+        wanted: impl IntoIterator<Item = &'w str>,
+    ) -> Option<&'static Locale> {
+        wanted.into_iter().find_map(|tag| {
+            let mut tag = tag.trim();
+            loop {
+                if let Some(locale) = locales.iter().find(|l| same_tag(l.name, tag)) {
+                    return Some(locale);
+                }
+                tag = &tag[..tag.rfind(['-', '_'])?];
+            }
+        })
+    }
+
     fn get(&'static self, key: &str) -> Option<&'static Message> {
         self.messages
             .binary_search_by(|(k, _)| (*k).cmp(key))
@@ -461,6 +499,13 @@ pub fn no_case(key: &str, choice: f64) -> String {
          vue-i18n throws a SyntaxError and Vue's render fails too; round the number \
          (`Math.round(n)`) or check the props before rendering"
     )
+}
+
+fn same_tag(name: &str, tag: &str) -> bool {
+    name.len() == tag.len()
+        && name.bytes().zip(tag.bytes()).all(|(a, b)| {
+            a.eq_ignore_ascii_case(&b) || (matches!(a, b'-' | b'_') && matches!(b, b'-' | b'_'))
+        })
 }
 
 fn named<'a>(args: &Args<'a>, name: &str) -> Option<Value<'a>> {
