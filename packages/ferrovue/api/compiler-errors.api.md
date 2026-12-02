@@ -1477,7 +1477,7 @@ export const ERRORS: {
     };
     readonly FV1413: {
         readonly title: "`useI18n()` not destructured into plain names";
-        readonly detail: "What `useI18n()` returns is destructured into plain names, renamed or not: `const { t, locale } = useI18n()`. A rest element, a computed key, a nested pattern or a default leaves the compiler without a name for each part. Of the parts, `t`, `te`, `n` and `locale` render on the server; `d` and the rest are client-only.";
+        readonly detail: "What `useI18n()` returns is destructured into plain names, renamed or not: `const { t, locale } = useI18n()`. A rest element, a computed key, a nested pattern or a default leaves the compiler without a name for each part. Of the parts, `t`, `te`, `n`, `d` and `locale` render on the server; the rest are client-only.";
     };
     readonly FV1414: {
         readonly title: "Plural number that chooses no case of the message, as it renders";
