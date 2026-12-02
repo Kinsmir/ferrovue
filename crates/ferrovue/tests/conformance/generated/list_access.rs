@@ -87,9 +87,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.word.len()
     );
     let s_first = props.words.first().map(|v| &**v);
-    let s_last = fv::strings::js_item_at(props.words.iter(), -1.0f64).map(|v| &**v).unwrap_or("none");
-    let s_chosen = props.rows.iter().filter(|fv_r| fv_r.n as f64 > 0.0).nth(usize::try_from(props.i).unwrap_or(usize::MAX));
-    let s_tail = fv::strings::js_item_at(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_w| Cow::<str>::Owned(fv::strings::js_trim(&fv_w).to_owned())), -1.0f64);
+    let s_last = std::cell::LazyCell::new(|| fv::strings::js_item_at(props.words.iter(), -1.0f64).map(|v| &**v).unwrap_or("none"));
+    let s_chosen = std::cell::LazyCell::new(|| props.rows.iter().filter(|fv_r| fv_r.n as f64 > 0.0).nth(usize::try_from(props.i).unwrap_or(usize::MAX)));
+    let s_tail = std::cell::LazyCell::new(|| fv::strings::js_item_at(props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)).map(|fv_w| Cow::<str>::Owned(fv::strings::js_trim(&fv_w).to_owned())), -1.0f64));
     out.push_str("<!--[--><p>");
     if let Some(v) = props.words.first().map(|v| &**v) {
         fv::core::escape_into(out, v);
@@ -212,13 +212,13 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         fv::core::escape_into(out, v);
     }
     out.push('|');
-    fv::core::escape_into(out, s_last);
+    fv::core::escape_into(out, *s_last);
     out.push('|');
-    if let Some(v) = s_chosen.map(|fv_chosen| &*fv_chosen.name) {
+    if let Some(v) = (*s_chosen).map(|fv_chosen| &*fv_chosen.name) {
         fv::core::escape_into(out, v);
     }
     out.push('|');
-    if let Some(v) = s_tail.as_deref() {
+    if let Some(v) = (*s_tail).as_deref() {
         fv::core::escape_into(out, v);
     }
     out.push_str("</p><p>");

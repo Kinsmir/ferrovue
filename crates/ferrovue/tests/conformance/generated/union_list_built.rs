@@ -62,8 +62,8 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + 9 * props.hues.len()
         + props.label.len()
     );
-    let s_bright = props.hues.iter().copied().filter(|fv_h| *fv_h != super::types::Hue::Green).collect::<Vec<_>>();
-    let s_named = props.swatches.iter().filter(|fv_s| !fv_s.name.is_empty()).map(|fv_s_2| fv_s_2.hue).collect::<Vec<_>>();
+    let s_bright = std::cell::LazyCell::new(|| props.hues.iter().copied().filter(|fv_h| *fv_h != super::types::Hue::Green).collect::<Vec<_>>());
+    let s_named = std::cell::LazyCell::new(|| props.swatches.iter().filter(|fv_s| !fv_s.name.is_empty()).map(|fv_s_2| fv_s_2.hue).collect::<Vec<_>>());
     if props.label.is_empty() {
         out.push_str("<section title>");
     } else {
@@ -88,8 +88,8 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     super::union_list_item::try_render(out, &super::union_list_item::Props {
         hue: None,
         wide: None,
-        hues: s_bright.to_vec(),
-        extra: Some(s_named.to_vec()),
+        hues: (*s_bright).to_vec(),
+        extra: Some((*s_named).to_vec()),
         label: Cow::Borrowed(&*props.label),
     })?;
     super::union_list_item::try_render(out, &super::union_list_item::Props {
@@ -104,11 +104,11 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         label: Cow::Borrowed(&*props.label),
     })?;
     super::union_hue_set::try_render(out, &super::union_hue_set::Props {
-        set: super::types::HueSet { hues: props.swatches.iter().map(|fv_s_4| fv_s_4.hue).collect(), note: Cow::<str>::Owned(format!("{}", fv::core::Js(s_bright.len() as i64))) },
+        set: super::types::HueSet { hues: props.swatches.iter().map(|fv_s_4| fv_s_4.hue).collect(), note: Cow::<str>::Owned(format!("{}", fv::core::Js((*s_bright).len() as i64))) },
         label: Cow::Borrowed(&*props.label),
     })?;
     out.push_str("<!--[-->");
-    for fv_h_ref in s_bright.iter() {
+    for fv_h_ref in (*s_bright).iter() {
         let fv_h_3 = *fv_h_ref;
         out.push_str("<p class=\"");
         fv::attrs::class_into(out, false, &[fv::props::Union::as_str(fv_h_3)]);

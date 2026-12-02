@@ -66,13 +66,13 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + props.rows.iter().map(|v| v.name.len()).sum::<usize>()
         + props.target.len()
     );
-    let s_total = { let mut fv_sum: f64 = 0.0f64; for fv_r in props.rows.iter() { fv_sum += fv_r.score as f64; } fv_sum };
-    let s_mean = { let mut fv_sum_2: f64 = 0.0f64; let mut fv_count: f64 = 0.0f64; for fv_r_2 in props.rows.iter() { fv_sum_2 += fv_r_2.score as f64 * props.ratio; fv_count += 1.0; } if fv_count == 0.0 { Cow::<str>::Borrowed("none") } else { Cow::<str>::Owned(fv::core::js_to_fixed(fv_sum_2 / fv_count, 2)) } };
-    let s_best = { let fv_top = f64::NEG_INFINITY; { let fv_low = f64::INFINITY; { let mut fv_top_2: f64 = fv_top; let mut fv_who: String = String::new(); let mut fv_low_2: f64 = fv_low; for fv_r_3 in props.rows.iter() { if fv_r_3.score as f64 > fv_top_2 { if (fv_r_3.score as f64) < fv_low_2 { fv_top_2 = fv_r_3.score as f64; fv_who = String::from(&*fv_r_3.name); fv_low_2 = fv_r_3.score as f64; } else { fv_top_2 = fv_r_3.score as f64; fv_who = String::from(&*fv_r_3.name); } } else { if (fv_r_3.score as f64) < fv_low_2 { fv_low_2 = fv_r_3.score as f64; } } } Cow::<str>::Owned(format!("{}:{}/{}", fv_who, fv::core::Js(fv_top_2), fv::core::Js(fv_low_2))) } } };
-    let s_product = { let mut fv_p: f64 = 1.0f64; let mut fv_sign: f64 = 1.0f64; for fv_x in props.nums.iter().copied() { fv_p *= fv_x as f64; fv_sign = -fv_sign; } { let fv_zero = 0.0 * fv_sign; Cow::<str>::Owned(format!("{}|{}", fv::core::Js(fv_p), fv::core::Js(1.0 / fv_zero))) } };
-    let s_flags = { let mut fv_all: bool = true; let mut fv_any: bool = false; for fv_x_2 in props.nums.iter().copied() { if fv_x_2 as f64 <= 0.0 { fv_all = false; } else { fv_any = true; } } Cow::<str>::Owned(format!("{}/{}", if fv_all { "true" } else { "false" }, if fv_any { "true" } else { "false" })) };
-    let s_pairs = { let mut fv_n: f64 = 0.0f64; for fv_w in props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)) { let mut fv_n_2: f64 = fv_n; for fv_r_4 in props.rows.iter() { if *fv_r_4.name == *fv_w { fv_n_2 += 1.0; } } { fv_n = fv_n_2; } } fv_n };
-    let s_backwards = props.rows.iter().map(|fv_r_5| Cow::<str>::Owned(({ let mut fv_out: String = String::new(); for fv_ch in fv_r_5.name.split_inclusive(|_: char| true) { fv_out.insert_str(0, fv_ch); } Cow::<str>::Owned(fv_out) }).into_owned())).collect::<Vec<_>>().join(",");
+    let s_total = std::cell::LazyCell::new(|| { let mut fv_sum: f64 = 0.0f64; for fv_r in props.rows.iter() { fv_sum += fv_r.score as f64; } fv_sum });
+    let s_mean = std::cell::LazyCell::new(|| { let mut fv_sum_2: f64 = 0.0f64; let mut fv_count: f64 = 0.0f64; for fv_r_2 in props.rows.iter() { fv_sum_2 += fv_r_2.score as f64 * props.ratio; fv_count += 1.0; } if fv_count == 0.0 { Cow::<str>::Borrowed("none") } else { Cow::<str>::Owned(fv::core::js_to_fixed(fv_sum_2 / fv_count, 2)) } });
+    let s_best = std::cell::LazyCell::new(|| { let fv_top = f64::NEG_INFINITY; { let fv_low = f64::INFINITY; { let mut fv_top_2: f64 = fv_top; let mut fv_who: String = String::new(); let mut fv_low_2: f64 = fv_low; for fv_r_3 in props.rows.iter() { if fv_r_3.score as f64 > fv_top_2 { if (fv_r_3.score as f64) < fv_low_2 { fv_top_2 = fv_r_3.score as f64; fv_who = String::from(&*fv_r_3.name); fv_low_2 = fv_r_3.score as f64; } else { fv_top_2 = fv_r_3.score as f64; fv_who = String::from(&*fv_r_3.name); } } else { if (fv_r_3.score as f64) < fv_low_2 { fv_low_2 = fv_r_3.score as f64; } } } Cow::<str>::Owned(format!("{}:{}/{}", fv_who, fv::core::Js(fv_top_2), fv::core::Js(fv_low_2))) } } });
+    let s_product = std::cell::LazyCell::new(|| { let mut fv_p: f64 = 1.0f64; let mut fv_sign: f64 = 1.0f64; for fv_x in props.nums.iter().copied() { fv_p *= fv_x as f64; fv_sign = -fv_sign; } { let fv_zero = 0.0 * fv_sign; Cow::<str>::Owned(format!("{}|{}", fv::core::Js(fv_p), fv::core::Js(1.0 / fv_zero))) } });
+    let s_flags = std::cell::LazyCell::new(|| { let mut fv_all: bool = true; let mut fv_any: bool = false; for fv_x_2 in props.nums.iter().copied() { if fv_x_2 as f64 <= 0.0 { fv_all = false; } else { fv_any = true; } } Cow::<str>::Owned(format!("{}/{}", if fv_all { "true" } else { "false" }, if fv_any { "true" } else { "false" })) });
+    let s_pairs = std::cell::LazyCell::new(|| { let mut fv_n: f64 = 0.0f64; for fv_w in props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)) { let mut fv_n_2: f64 = fv_n; for fv_r_4 in props.rows.iter() { if *fv_r_4.name == *fv_w { fv_n_2 += 1.0; } } { fv_n = fv_n_2; } } fv_n });
+    let s_backwards = std::cell::LazyCell::new(|| props.rows.iter().map(|fv_r_5| Cow::<str>::Owned(({ let mut fv_out: String = String::new(); for fv_ch in fv_r_5.name.split_inclusive(|_: char| true) { fv_out.insert_str(0, fv_ch); } Cow::<str>::Owned(fv_out) }).into_owned())).collect::<Vec<_>>().join(","));
     out.push_str("<section><p>");
     fv::core::escape_into(out, &{ let mut fv_out_2: String = String::new(); for fv_w_2 in props.words.iter().map(|v| Cow::<str>::Borrowed(&**v)) { let mut fv_out_3: String = String::from(&*fv_out_2); for fv_ch_2 in fv_w_2.split_inclusive(|_: char| true).take(1) { use std::fmt::Write as _; let _ = write!(fv_out_3, "{}", fv_ch_2); } { fv_out_2 = String::from(&*fv_out_3); } } Cow::<str>::Owned(fv_out_2) });
     out.push('|');
@@ -82,13 +82,13 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     out.push('|');
     fv::core::escape_into(out, &{ let mut fv_out_10: String = String::new(); let mut fv_i_3: f64 = 0.0f64; while fv_i_3 < props.n.min(5i64) as f64 { fv_out_10.push('★'); fv_i_3 += 1.0; } Cow::<str>::Owned(({ let fv_i_4 = props.n.max(0i64); { let mut fv_out_11: String = String::from(&*fv_out_10); let mut fv_i_5: f64 = fv_i_4 as f64; while fv_i_5 < 5.0 { fv_out_11.push('☆'); fv_i_5 += 1.0; } Cow::<str>::Owned(fv_out_11) } }).into_owned()) });
     out.push_str("</p><p>");
-    fv::core::push_number(out, s_total);
+    fv::core::push_number(out, *s_total);
     out.push('|');
     fv::core::escape_into(out, &s_mean);
     out.push('|');
     fv::core::escape_into(out, &s_best);
     out.push('|');
-    fv::core::push_number(out, s_pairs);
+    fv::core::push_number(out, *s_pairs);
     out.push_str("</p><p title=\"");
     { let mut fv_points: f64 = 0.0f64; let mut fv_units: f64 = 0.0f64; let mut fv_out_12: String = String::new(); for fv_ch_5 in props.s.split_inclusive(|_: char| true) { if fv_ch_5 == " " { fv_points += 1.0; fv_units += fv::strings::js_length(fv_ch_5) as f64; fv_out_12.push('_'); } else { if fv_ch_5 == "!" { fv_points += 1.0; fv_units += fv::strings::js_length(fv_ch_5) as f64; break; } else { fv_points += 1.0; fv_units += fv::strings::js_length(fv_ch_5) as f64; use std::fmt::Write as _; let _ = write!(fv_out_12, "[{}]", fv_ch_5); } } } write!(fv::core::escaping(out), "{}|{}/{}", fv_out_12, fv::core::Js(fv_points), fv::core::Js(fv_units)); }
     out.push_str("\">");

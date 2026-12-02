@@ -1462,6 +1462,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferrovue-example-bench"
+version = "0.0.0"
+dependencies = [
+ "ferrovue",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ferrovue-example-dioxus"
 version = "0.0.0"
 dependencies = [

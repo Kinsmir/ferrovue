@@ -9,6 +9,7 @@ import { templateComments } from "../src/context.ts";
 import { attachSsrRender } from "../src/ssr.ts";
 import { fixtureApp } from "../src/testing-browser.ts";
 import { type RouteEntry } from "../src/route-records.ts";
+import { SCENARIOS } from "./scenarios.ts";
 
 const ROOT = join(import.meta.dirname, "../../../crates/ferrovue/tests/conformance");
 const EXPECTED = join(import.meta.dirname, "../../../crates/ferrovue/benches/expected");
@@ -23,55 +24,6 @@ const components = new Map(
   Object.entries(modules).map(([path, m]) => [path.replace(/^.*\/(\w+)\.vue$/, "$1"), m.default]),
 );
 for (const [name, component] of components) attachSsrRender(join(ROOT, "components", `${name}.vue`), name, component, { comments: templateComments(loadConfig(ROOT)) });
-
-interface TreeProps {
-  label: string;
-  children: TreeProps[];
-}
-
-function treeNode(label: string, depth: number): TreeProps {
-  return { label, children: depth < 8 ? [0, 1].map((i) => treeNode(`${label}.${i}`, depth + 1)) : [] };
-}
-
-const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
-
-const SCENARIOS: { name: string; component: string; props: Record<string, unknown>; route?: string }[] = [
-  {
-    name: "small",
-    component: "Nav",
-    props: { href: "/users/me", label: "Me & you", note: "3 new" },
-    route: "/users/me",
-  },
-  {
-    name: "list",
-    component: "Lists",
-    props: {
-      words: range(1000).map((i) => (i % 10 === 0 ? `<word ${i}>` : `word ${i}`)),
-      numbers: range(1000).map((i) => i * 7),
-      groups: range(100).map((i) => ({
-        name: `group ${i}`,
-        members: range(10).map((j) => `member ${i}.${j}`),
-        ...(i % 2 === 0 ? { lead: `lead ${i}` } : {}),
-      })),
-    },
-  },
-  {
-    name: "tree",
-    component: "Tree",
-    props: { ...treeNode("n", 1) },
-  },
-  {
-    name: "page",
-    component: "Dashboard",
-    props: {
-      heading: "Dashboard <beta>",
-      panels: range(20).map((i) => ({ title: `Panel ${i}`, ...(i % 2 === 0 ? { count: i } : {}) })),
-      words: range(10).map((i) => `tag ${i}`),
-      footer: "Updated & synced",
-      total: 42,
-    },
-  },
-];
 
 function vueIsDevelopmentBuild(): boolean {
   const app = createSSRApp({});

@@ -60,7 +60,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     let s_rows = &Vec::<Row<'_>>::new();
     let s_users = &Vec::<super::types::User<'_>>::new();
     let s_names = &Vec::<Cow<str>>::new();
-    let s_shown = s_names.iter().map(|v| &**v).collect::<Vec<_>>().join(", ");
+    let s_shown = std::cell::LazyCell::new(|| s_names.iter().map(|v| &**v).collect::<Vec<_>>().join(", "));
     out.push_str("<section><h2>");
     fv::core::escape_into(out, &props.title);
     out.push_str("</h2><ul><!--[-->");

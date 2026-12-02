@@ -1,7 +1,7 @@
 import { closing, literalEnd } from "./parens.ts";
 import { ctx } from "./context.ts";
 
-const HELD = /^(?:props|s_[a-z0-9_]+|fv_[a-z0-9_]+)(?:\.(?:[a-z_][a-z0-9_]*(?![a-z0-9_(])|\d+))*/;
+const HELD = /^(?:props|s_[a-z0-9_]+|\(\*s_[a-z0-9_]+\)|fv_[a-z0-9_]+)(?:\.(?:[a-z_][a-z0-9_]*(?![a-z0-9_(])|\d+))*/;
 
 const BORROWED = "std::borrow::Cow::<str>::Borrowed(";
 
@@ -48,14 +48,14 @@ function refsHeld(chain: string): boolean {
   if (place === undefined || !chain.startsWith(".iter()", place.length)) return false;
   let at = place.length + ".iter()".length;
   while (at < chain.length) {
-    const call = /^\.(filter|take|skip|rev|take_while|skip_while)\(/.exec(chain.slice(at));
+    const call = /^\.(filter|take|skip|rev|take_while|skip_while|copied)\(/.exec(chain.slice(at));
     if (!call) return false;
     at = closing(chain, at + call[0].length - 1) + 1;
   }
   return true;
 }
 
-const ADAPTERS = new Set(["map", "filter", "flat_map", "filter_map", "take", "skip", "rev", "take_while", "skip_while"]);
+const ADAPTERS = new Set(["map", "filter", "flat_map", "filter_map", "take", "skip", "rev", "take_while", "skip_while", "copied"]);
 
 /** Whether the strings an iterator chain yields borrow only from the props, the setup's locals and
  * literals, which outlive any list a render holds, so that the list can keep them borrowed. */

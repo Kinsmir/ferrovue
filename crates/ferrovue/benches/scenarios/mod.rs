@@ -9,7 +9,7 @@ use ferrovue::{
     head::{Head, HeadValue},
 };
 
-use crate::generated::{dashboard, lists, nav, panel, tree};
+use crate::generated::{computed_chain, dashboard, deep_watch, lists, nav, panel, tree};
 
 pub fn small_props() -> nav::Props<'static> {
     nav::Props::new("/users/me", "Me & you").note("3 new")
@@ -67,11 +67,49 @@ pub fn page_props() -> dashboard::Props<'static> {
     dashboard::Props::new("Dashboard <beta>", panels, words, 42).footer("Updated & synced")
 }
 
-const EXPECTED: [(&str, &str); 4] = [
+/// A chain of `computed`s over 2,000 rows, each filtered, reduced, mapped, flattened and sorted,
+/// with the rows a later `computed` keeps read again for each row of a table: where Vue's cache of
+/// each `computed` and its dependency tracking show.
+pub fn computed_props() -> computed_chain::Props<'static> {
+    let rows = (0..2000)
+        .map(|i| {
+            computed_chain::Row::new(
+                i,
+                format!("row {i}"),
+                (i * 37) % 100,
+                [format!("t{}", i % 7), format!("x{}", i % 3)],
+            )
+        })
+        .collect();
+    computed_chain::Props::new(rows, "1", 20, true, false)
+}
+
+/// 200 branches of 20 leaves of 10 numbers each, which Vue's server walks for a deep `watch`
+/// that flushes in sync, and ferrovue leaves to the client.
+pub fn watch_props() -> deep_watch::Props<'static> {
+    let branches = (0..200)
+        .map(|i| {
+            let leaves = (0..20)
+                .map(|j| {
+                    deep_watch::Leaf::new(
+                        format!("leaf {i}.{j}"),
+                        (0..10).map(|k| i + j + k).collect(),
+                    )
+                })
+                .collect();
+            deep_watch::Branch::new(format!("branch {i}"), leaves)
+        })
+        .collect();
+    deep_watch::Props::new(branches, "Forest")
+}
+
+const EXPECTED: [(&str, &str); 6] = [
     ("small", include_str!("../expected/small.html")),
     ("list", include_str!("../expected/list.html")),
     ("tree", include_str!("../expected/tree.html")),
     ("page", include_str!("../expected/page.html")),
+    ("computed", include_str!("../expected/computed.html")),
+    ("watch", include_str!("../expected/watch.html")),
 ];
 
 fn expected(scenario: &str) -> &'static str {

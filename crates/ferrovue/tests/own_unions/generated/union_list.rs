@@ -130,7 +130,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
         + 2 * props.sizes.len()
     );
     let fv_refusals = fv::render::Refusals::new(NAME, "components/UnionList.vue");
-    let s_warm = props.hues.iter().copied().filter(|fv_h| *fv_h != crate::domain::Hue::Green).collect::<Vec<_>>();
+    let s_warm = std::cell::LazyCell::new(|| props.hues.iter().copied().filter(|fv_h| *fv_h != crate::domain::Hue::Green).collect::<Vec<_>>());
     out.push_str("<!--[--><p title=\"");
     fv::core::escape_into(out, &props.label);
     out.push_str("\" data-hues=\"");
@@ -161,7 +161,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     fv_refusals.check(super::union_list_item::try_render(out, &super::union_list_item::Props {
         hue: None,
         wide: None,
-        hues: s_warm.to_vec(),
+        hues: (*s_warm).to_vec(),
         extra: props.extra.as_ref().map(|v| v.to_vec()),
         label: Cow::Borrowed(&*props.label),
     }))?;

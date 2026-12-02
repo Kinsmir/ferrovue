@@ -17,6 +17,8 @@
     "examples/greeting/components/**",
     "examples/dioxus/components/**",
     "examples/laravel/components/**",
+    "examples/bench/components/**",
+    "examples/bench/vue.ts",
     "examples/fullstack/adopter/*.test.ts",
     "examples/fullstack/browser/*.test.ts",
     "examples/fullstack/client/components/**",
@@ -46,6 +48,7 @@
   ],
   "duplicates": {
     "ignore": [
+      "examples/bench/components/**",
       "crates/ferrovue/tests/jiff_dates/components/**",
       "crates/ferrovue/tests/time_dates/components/**",
       "crates/ferrovue/tests/own_dates/components/**",

@@ -143,7 +143,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     let fv_refusals = fv::render::Refusals::new(NAME, "components/TupleTypes.vue");
     let s_range = format!("{}–{}", props.booking.span.0, props.booking.span.1);
     let s_total = std::cell::LazyCell::new(|| fv::strings::js_reduce(props.scores.iter(), 0i64, |fv_sum, fv_item| fv_refusals.keep(fv::render::try_int(fv_sum as f64 + fv_item.1 as f64), 21, 66)));
-    let s_names = props.scores.iter().map(|fv_item_2| Cow::<str>::Borrowed(&fv_item_2.0)).collect::<Vec<_>>();
+    let s_names = std::cell::LazyCell::new(|| props.scores.iter().map(|fv_item_2| Cow::<str>::Borrowed(&fv_item_2.0)).collect::<Vec<_>>());
     if s_range.is_empty() {
         out.push_str("<section title data-seats=\"");
     } else {
@@ -177,7 +177,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     }))?;
     fv_refusals.check(super::tuple_badge::try_render(out, &super::tuple_badge::Props {
         pair: super::tuple_badge::TupleBadgePair(Cow::<str>::Borrowed(&*props.score.0), 0i64),
-        rest: Some(Vec::from([super::tuple_badge::TupleBadgeRest(Cow::<str>::Borrowed("x"), 1i64), super::tuple_badge::TupleBadgeRest(Cow::<str>::Owned(s_names.iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>().join(",")), *s_total)])),
+        rest: Some(Vec::from([super::tuple_badge::TupleBadgeRest(Cow::<str>::Borrowed("x"), 1i64), super::tuple_badge::TupleBadgeRest(Cow::<str>::Owned((*s_names).iter().map(|v| Cow::<str>::Borrowed(&**v)).collect::<Vec<_>>().join(",")), *s_total)])),
     }))?;
     out.push_str("<!--[-->");
     for fv_s in props.scores.iter() {

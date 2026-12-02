@@ -8,6 +8,7 @@ members = [
     "examples/greeting",
     "examples/fullstack",
     "examples/dioxus",
+    "examples/bench",
     "examples/laravel",
 ]
 resolver = "3"

@@ -31,10 +31,10 @@ impl ferrovue::html::TrustedHtml for Sanitised {
     }
 }
 
-use generated::{dashboard, lists, nav, route_table, tree};
+use generated::{computed_chain, dashboard, deep_watch, lists, nav, route_table, tree};
 use scenarios::{
-    SMALL_ROUTE, check, check_runtime, fractions, head, list_props, merged_attrs, page_props,
-    small_props, tree_props,
+    SMALL_ROUTE, check, check_runtime, computed_props, fractions, head, list_props, merged_attrs,
+    page_props, small_props, tree_props, watch_props,
 };
 
 fn bench(c: &mut Criterion) {
@@ -78,6 +78,26 @@ fn bench(c: &mut Criterion) {
         b.iter(|| {
             let mut out = String::new();
             dashboard::render(&mut out, black_box(&props));
+            out
+        })
+    });
+
+    let props = computed_props();
+    check("computed", |out| computed_chain::render(out, &props));
+    group.bench_function("computed", |b| {
+        b.iter(|| {
+            let mut out = String::new();
+            computed_chain::render(&mut out, black_box(&props));
+            out
+        })
+    });
+
+    let props = watch_props();
+    check("watch", |out| deep_watch::render(out, &props));
+    group.bench_function("watch", |b| {
+        b.iter(|| {
+            let mut out = String::new();
+            deep_watch::render(&mut out, black_box(&props));
             out
         })
     });

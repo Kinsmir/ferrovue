@@ -188,7 +188,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     } else {
         out.push_str("<p>falsy</p>");
     }
-    if let Some(fv_scaled) = (*s_scaled) && fv_scaled as f64 > 20.0 {
+    if let Some(fv_scaled) = *s_scaled && fv_scaled as f64 > 20.0 {
         out.push_str("<p>big</p><p>");
     } else {
         out.push_str("<!----><p>");
