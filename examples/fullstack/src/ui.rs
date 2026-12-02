@@ -3,7 +3,7 @@
 
 use ferrovue::attrs::{Attr, Attrs};
 
-use crate::generated::twins::StarRatingProps;
+use crate::components::twins::StarRatingProps;
 
 /// `<StarRating>` from `client/vendor/StarRating.ts`.
 pub fn star_rating(out: &mut String, props: &StarRatingProps, attrs: &Attrs<'_>) {

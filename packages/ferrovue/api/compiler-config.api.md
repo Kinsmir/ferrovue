@@ -5,6 +5,9 @@
 ```ts
 
 // @public
+export const CARGO_MANIFEST = "Cargo.toml";
+
+// @public
 export interface Config {
     $schema?: string;
     builders?: boolean;
@@ -39,7 +42,7 @@ export interface Config {
     };
     inlineBlockClasses?: string[];
     isProduction?: boolean;
-    out: string;
+    out?: string;
     preserveWhitespace?: {
         classes: string[];
     };
@@ -64,6 +67,9 @@ export interface Config {
 
 // @public (undocumented)
 export const CONFIG_FILE = "ferrovue.config.json";
+
+// @public
+export function configFileOf(root: string, configPath?: string): string;
 
 // @public
 export interface DateOptions {
@@ -101,6 +107,9 @@ export interface NumberOptions {
     style?: "decimal" | "percent" | "currency";
     useGrouping?: boolean | ("always" | "auto" | "min2");
 }
+
+// @public
+export function outDir(config: Config): string;
 
 // @public
 export type RoutesSource = string | {

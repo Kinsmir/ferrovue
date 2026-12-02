@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compileTemplate, parse as parseSfc } from "@vue/compiler-sfc";
-import { loadConfig } from "../src/config.ts";
+import { configFileOf, loadConfig } from "../src/config.ts";
 import { GenError } from "../src/errors.ts";
 import { generate, write } from "../src/compiler.ts";
+import { inputsOf } from "../src/inputs.ts";
 import type { ErrorCode } from "../src/errors.ts";
 import { CONFIG, compile, island, roots } from "./project.ts";
 
@@ -492,5 +493,56 @@ describe("writing the output", () => {
     writeFileSync(join(root, "components/Hello.vue"), "<template><p>Bye</p></template>\n");
     expect(write(root, config).changed).toEqual(["hello.rs"]);
     expect(readFileSync(join(root, "out/hello.rs"), "utf8")).toContain("Bye");
+  });
+});
+
+describe("the configuration in Cargo.toml", () => {
+  const crate = (metadata: string, json?: unknown): string => {
+    const root = island(`<template><p /></template>`);
+    rmSync(join(root, "ferrovue.config.json"), { force: true });
+    writeFileSync(join(root, "Cargo.toml"), `[package]\nname = "app"\nversion = "0.1.0"\n\n${metadata}`);
+    if (json !== undefined) writeFileSync(join(root, "ferrovue.config.json"), JSON.stringify(json));
+    return root;
+  };
+  const refused = (root: string): GenError => {
+    try {
+      loadConfig(root);
+    } catch (e) {
+      if (e instanceof GenError) return e;
+      throw e;
+    }
+    throw new Error("loaded");
+  };
+
+  it("is read from [package.metadata.ferrovue], with the keys ferrovue.config.json takes", () => {
+    const root = crate(`[package.metadata.ferrovue]\ncomponents = "components"\nbuilders = false\n\n[package.metadata.ferrovue.router]\nroutes = "routes.json"\n`);
+    expect(loadConfig(root)).toEqual({ components: "components", builders: false, router: { routes: "routes.json" } });
+    expect(configFileOf(root)).toBe("Cargo.toml");
+    expect(inputsOf(root, configFileOf(root), loadConfig(root)).files).toContain(join(root, "Cargo.toml"));
+    writeFileSync(join(root, "routes.json"), "[]");
+    expect(generate(root, loadConfig(root)).get("x.rs")).toContain("pub fn render(");
+    expect(write(root, loadConfig(root)).changed).toEqual([]);
+  });
+
+  it("is checked as ferrovue.config.json is, naming where it is", () => {
+    const e = refused(crate(`[package.metadata.ferrovue]\ncomponent = "components"\n`));
+    expect(e.code).toBe("FV1114");
+    expect(e.message).toContain("`[package.metadata.ferrovue]` in Cargo.toml has no key `component`: did you mean `components`?");
+  });
+
+  it("refuses a project with both, and reads ferrovue.config.json beside a Cargo.toml without ferrovue's table", () => {
+    const both = refused(crate(`[package.metadata.ferrovue]\ncomponents = "components"\n`, { components: "components" }));
+    expect(both.code).toBe("FV1126");
+    expect(both.message).toBe("the configuration is in both ferrovue.config.json and `[package.metadata.ferrovue]` in Cargo.toml: keep one of them");
+    const json = crate(`[dependencies]\nferrovue = "0.18"\n`, { components: "components" });
+    expect(loadConfig(json)).toEqual({ components: "components" });
+    expect(configFileOf(json)).toBe("ferrovue.config.json");
+  });
+
+  it("refuses a Cargo.toml that is not TOML, and names both places when neither holds a configuration", () => {
+    expect(refused(crate(`[package.metadata.ferrovue\ncomponents = "x"`)).code).toBe("FV1103");
+    const none = refused(crate(""));
+    expect(none.code).toBe("FV1102");
+    expect(none.message).toContain("cannot find `ferrovue.config.json` or `[package.metadata.ferrovue]` in Cargo.toml in ");
   });
 });

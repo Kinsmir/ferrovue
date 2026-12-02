@@ -18,7 +18,7 @@ into `rsx!` between braces. [`Html::to_element`](crate::html::Html::to_element) 
 render it with `dioxus-ssr`:
 
 ```rust
-# mod generated {
+# mod components {
 # pub mod counter {
 #     use std::borrow::Cow;
 #     use ferrovue as fv;
@@ -43,9 +43,9 @@ render it with `dioxus-ssr`:
 # }
 # }
 # mod page {
-# use super::generated;
+# use super::components;
 use dioxus::prelude::*;
-use generated::counter;
+use components::counter;
 
 #[component]
 fn Page(title: String, start: i64) -> Element {

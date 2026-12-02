@@ -149,9 +149,8 @@ export function checkConfig(raw: unknown, file: string, warn: (warning: GenError
   keys(raw, "", schema);
   const controlled = controlIn(raw, "");
   if (controlled) refuse("FV1123", `\`${controlled}\` in ${file} holds a control character, such as a line break, which would end a comment of the generated code: remove it`);
-  if (typeof raw.components !== "string" || typeof raw.out !== "string") {
-    throw new GenError("FV1104", `${file} needs \`components\` and \`out\` directories`, { file });
-  }
+  if (typeof raw.components !== "string") throw new GenError("FV1104", `${file} needs \`components\`, the directory of \`.vue\` files`, { file });
+  string(raw, "out", "out");
   if (raw.scopeId !== undefined && raw.scopeId !== "filepath" && raw.scopeId !== "filepath-source") {
     throw new GenError("FV1105", `\`scopeId\` in ${file} is "filepath" or "filepath-source", as \`@vitejs/plugin-vue\` computes it`, { file });
   }

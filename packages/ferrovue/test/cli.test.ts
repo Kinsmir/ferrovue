@@ -216,11 +216,17 @@ for (const [args, message] of [
   });
 }
 
-it("fails on a configuration without its two directories", () => {
+it("fails on a configuration without `components`, and writes nowhere without `out`", () => {
+  writeFileSync(join(root, "ferrovue.config.json"), JSON.stringify({ out: "gen" }));
+  const missing = run();
+  expect(missing.status).not.toBe(0);
+  expect(missing.stderr).toContain("error[FV1104]: ferrovue.config.json needs `components`, the directory of `.vue` files");
   writeFileSync(join(root, "ferrovue.config.json"), JSON.stringify({ components: "components" }));
-  const r = run();
-  expect(r.status).not.toBe(0);
-  expect(r.stderr).toContain("needs `components` and `out`");
+  for (const args of [[], ["--check"]]) {
+    const r = run(...args);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("error[FV1127]: the `ferrovue` command writes the Rust modules to `out`, which the configuration does not set");
+  }
 });
 
 it("--version prints the version", () => {
@@ -288,28 +294,38 @@ it("fails on an unknown option or command", () => {
   expect(r.stderr).toContain("error: unknown option or command '--unknown-flag'");
 });
 
-it("init scaffolds a starter configuration and component in an empty directory", () => {
+it("init scaffolds a starter configuration, component and build script in an empty directory", () => {
   const emptyDir = mkdtempSync(join(tmpdir(), "ferrovue-init-"));
   try {
     const r = spawnSync(process.execPath, [CLI, "init"], { cwd: emptyDir, encoding: "utf8" });
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout).toContain("created ferrovue.config.json");
     expect(r.stdout).toContain("created components/Hello.vue");
-    expect(existsSync(join(emptyDir, "ferrovue.config.json"))).toBe(true);
+    expect(r.stdout).toContain("created build.rs");
+    expect(r.stdout).toContain("cargo add --build ferrovue-build");
+    expect(readFileSync(join(emptyDir, "build.rs"), "utf8")).toBe("fn main() {\n    ferrovue_build::compile();\n}\n");
     expect(existsSync(join(emptyDir, "components/Hello.vue"))).toBe(true);
     const { version } = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8")) as { version: string };
     expect(JSON.parse(readFileSync(join(emptyDir, "ferrovue.config.json"), "utf8"))).toEqual({
       $schema: `https://cdn.jsdelivr.net/npm/ferrovue@${version}/schema.json`,
       components: "components",
-      out: "src/generated",
     });
-
-    const gen = spawnSync(process.execPath, [CLI], { cwd: emptyDir, encoding: "utf8" });
-    expect(gen.status, gen.stderr).toBe(0);
-    expect(existsSync(join(emptyDir, "src/generated/hello.rs"))).toBe(true);
-    expect(existsSync(join(emptyDir, "src/generated/mod.rs"))).toBe(true);
   } finally {
     rmSync(emptyDir, { recursive: true, force: true });
+  }
+});
+
+it("init leaves an existing build script as it is", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ferrovue-init-"));
+  try {
+    writeFileSync(join(dir, "build.rs"), "fn main() {}\n");
+    const r = spawnSync(process.execPath, [CLI, "init"], { cwd: dir, encoding: "utf8" });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).not.toContain("created build.rs");
+    expect(r.stdout).toContain("Call `ferrovue_build::compile();` in the `main` of build.rs");
+    expect(readFileSync(join(dir, "build.rs"), "utf8")).toBe("fn main() {}\n");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

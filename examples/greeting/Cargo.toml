@@ -14,5 +14,8 @@ serde.workspace = true
 [dev-dependencies]
 serde_json.workspace = true
 
+[build-dependencies]
+ferrovue-build.workspace = true
+
 [lints]
 workspace = true

@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[package.metadata.ferrovue]
+components = "components"
+
 [dependencies]
 dioxus = { workspace = true, features = ["macro", "html", "signals"] }
 dioxus-ssr.workspace = true
@@ -15,6 +18,9 @@ serde.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[build-dependencies]
+ferrovue-build.workspace = true
 
 [lints]
 workspace = true

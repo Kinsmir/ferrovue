@@ -66,7 +66,7 @@ jobs:
                 *) on[ts]=1 ;;
               esac
               case "$path" in
-                crates/* | examples/* | fuzz/* | Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/*) on[rust]=1 ;;
+                crates/* | examples/* | fuzz/* | Cargo.toml | Cargo.lock | rust-toolchain.toml | .cargo/* | packages/ferrovue/src/* | packages/ferrovue/package.json | scripts/bundle-compiler.ts | scripts/compiler-bundle/* | pnpm-lock.yaml) on[rust]=1 ;;
               esac
               case "$path" in
                 packages/* | scripts/* | site/* | changes/* | CHANGELOG.md | *.ts | *.json | *.jsonc | pnpm-*.yaml | Cargo.toml | crates/*/Cargo.toml | examples/*/Cargo.toml) on[lint]=1 ;;
@@ -124,14 +124,8 @@ jobs:
         run: pnpm api:check
       - name: The conformance suite's generated Rust is current
         run: pnpm conformance:check
-      - name: The example's generated Rust is current
-        run: node scripts/ferrovue-in.ts examples/greeting --check
-      - name: The Dioxus example's generated Rust is current
-        run: node scripts/ferrovue-in.ts examples/dioxus --check
       - name: The benchmark example's generated Rust is current
         run: node scripts/ferrovue-in.ts examples/bench --check
-      - name: The Laravel example's generated Rust is current
-        run: node scripts/ferrovue-in.ts examples/laravel --check
       - name: The contract test's generated Rust is current
         run: node scripts/ferrovue-in.ts crates/ferrovue-contract --check
 
@@ -153,14 +147,8 @@ jobs:
       - run: pnpm test
       - name: The conformance suite's generated Rust is current
         run: pnpm conformance:check
-      - name: The example's generated Rust is current
-        run: node scripts/ferrovue-in.ts examples/greeting --check
-      - name: The Dioxus example's generated Rust is current
-        run: node scripts/ferrovue-in.ts examples/dioxus --check
       - name: The benchmark example's generated Rust is current
         run: node scripts/ferrovue-in.ts examples/bench --check
-      - name: The Laravel example's generated Rust is current
-        run: node scripts/ferrovue-in.ts examples/laravel --check
       - name: The contract test's generated Rust is current
         run: node scripts/ferrovue-in.ts crates/ferrovue-contract --check
 
@@ -290,6 +278,8 @@ jobs:
           toolchain: ${{ steps.msrv.outputs.version || matrix.toolchain }}
           components: clippy, rustfmt
           cache-key: rust
+      - name: Node.js and the workspace's packages, from which ferrovue-build bundles the compiler
+        uses: $/.github/actions/pnpm
       - name: The workspace's tests, and on the minimum supported Rust all but those that compare rustc's messages and Laravel Rust's, which needs a newer Rust
         run: |
           args=(--all-features)
@@ -344,6 +334,8 @@ jobs:
         with:
           toolchain: nightly
           cache-key: docs-rs
+      - name: Node.js and the workspace's packages, from which ferrovue-build bundles the compiler
+        uses: $/.github/actions/pnpm
       - name: cargo +nightly doc, with --cfg docsrs
         continue-on-error: ${{ !startsWith(github.ref, 'refs/tags/') }}
         env:
@@ -365,11 +357,10 @@ jobs:
         with:
           cache-key: examples
       - id: pnpm
-        if: needs.changes.outputs.hydration == 'true' || needs.changes.outputs.package == 'true'
         uses: $/.github/actions/pnpm
       - name: The example builds outside a test build, and renders its page
         id: greeting
-        if: ${{ !cancelled() && steps.rust.outcome == 'success' && needs.changes.outputs.rust == 'true' }}
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.pnpm.outcome == 'success' && needs.changes.outputs.rust == 'true' }}
         run: cargo run -p ferrovue-example-greeting --locked | grep -q 'data-island="Greeting"'
       - name: The Dioxus example renders its page, with the island in it
         if: ${{ !cancelled() && steps.greeting.conclusion == 'success' && needs.changes.outputs.rust == 'true' }}
@@ -378,23 +369,15 @@ jobs:
         id: fullstack-ferrovue
         if: ${{ !cancelled() && steps.pnpm.outcome == 'success' && needs.changes.outputs.hydration == 'true' }}
         run: pnpm --filter ferrovue build
-      - name: The full-stack example's generated Rust is current
-        id: fullstack-current
-        if: ${{ !cancelled() && steps.fullstack-ferrovue.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
-        run: pnpm --filter ferrovue-example-fullstack check
       - id: fullstack-typecheck
-        if: ${{ !cancelled() && steps.fullstack-current.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
+        if: ${{ !cancelled() && steps.fullstack-ferrovue.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
         run: pnpm --filter ferrovue-example-fullstack typecheck
-      - name: Build the client, which regenerates the Rust renderers
+      - name: Build the client
         id: fullstack-client
         if: ${{ !cancelled() && steps.fullstack-typecheck.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
         run: pnpm --filter ferrovue-example-fullstack build
-      - name: The build left the generated Rust as committed
-        id: fullstack-committed
-        if: ${{ !cancelled() && steps.fullstack-client.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
-        run: git diff --exit-code -- examples/fullstack/src/generated
       - id: fullstack-build
-        if: ${{ !cancelled() && steps.fullstack-committed.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
+        if: ${{ !cancelled() && steps.fullstack-client.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
         run: cargo build -p ferrovue-example-fullstack --locked
       - id: fullstack-test
         if: ${{ !cancelled() && steps.fullstack-build.conclusion == 'success' && needs.changes.outputs.hydration == 'true' }}
@@ -417,7 +400,10 @@ jobs:
       - name: The crates package and build from their own tarballs
         id: crates
         if: ${{ !cancelled() && steps.pnpm.outcome == 'success' && needs.changes.outputs.package == 'true' }}
-        run: cargo package -p ferrovue-core -p ferrovue-router -p ferrovue-i18n -p ferrovue --locked
+        run: |
+          node scripts/bundle-compiler.ts
+          cargo package -p ferrovue-core -p ferrovue-router -p ferrovue-i18n -p ferrovue --locked
+          cargo package -p ferrovue-build --locked --allow-dirty
       - name: The npm package packs, with its build, README and licences
         id: npm-pack
         if: ${{ !cancelled() && steps.crates.conclusion == 'success' && needs.changes.outputs.package == 'true' }}

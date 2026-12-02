@@ -74,7 +74,7 @@ props, slots and route.
 
 ```rust
 # fn main() {
-# use generated::{badge, stores};
+# use components::{badge, stores};
 let prefs = stores::PrefsState::new("compact", false, 2, vec![stores::Tag::new("rust").color("orange")]);
 let stores = stores::Stores::new(prefs);
 
@@ -92,7 +92,7 @@ assert_eq!(
     )
 );
 # }
-# mod generated {
+# mod components {
 # pub mod stores {
 # use std::borrow::Cow;
 #

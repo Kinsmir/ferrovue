@@ -29,6 +29,7 @@ is held to fixtures recorded from one version of each: the README's
 ```sh
 pnpm add -D ferrovue
 cargo add ferrovue serde --features serde/derive
+cargo add --build ferrovue-build
 cargo add --dev serde_json
 ```
 
@@ -39,14 +40,13 @@ and the crate's feature flags (`axum`, `actix-web`, `laravel`, `stream`, `router
 
 # 2. Configure
 
-`pnpm ferrovue init` writes a starter `ferrovue.config.json`; or write one at the project root with
-the two required keys:
+`pnpm ferrovue init` writes a starter `ferrovue.config.json` and `build.rs`; or write the
+configuration beside `Cargo.toml` with the one required key:
 
 ```json
 {
   "$schema": "./node_modules/ferrovue/schema.json",
-  "components": "client/components",
-  "out": "src/generated"
+  "components": "client/components"
 }
 ```
 
@@ -67,18 +67,23 @@ Then add a key for each part of the app the server must reproduce:
 The [`quick_start`](crate::guide::quick_start#2-configure) table describes every key, and the
 JSON Schema named by `$schema` lets an editor complete and check them.
 
-# 3. Generate the Rust and commit it
+# 3. Compile the components from the build script
 
-```sh
-pnpm ferrovue
+```rust,ignore
+// build.rs
+fn main() {
+    ferrovue_build::compile();
+}
 ```
 
-This writes one module per component into `out`, with `mod.rs` declaring them. Include the
-directory once, with `#[rustfmt::skip]` on the `mod generated;` line, and commit it: the server
-builds from it with no Node installed. In CI, `pnpm ferrovue --check` fails when a committed module
-is stale. A Vite project can add the `ferrovue/vite` plugin, which regenerates the modules in the
-dev server and before a build. [`generated_code`](crate::guide::generated_code) describes each file
-and what of it is stable API.
+`cargo build` then writes one module per component into `OUT_DIR`, with `mod.rs` declaring them,
+and `ferrovue::include_components!();` at the crate root declares them as `mod components`. It
+compiles them again whenever a component, store, locale file or the configuration changes, and a
+construct the compiler refuses stops the build with its code and line. The Vite project keeps the
+`ferrovue/vite` plugin, which shows those errors in the dev server.
+[`build_script`](crate::guide::build_script) covers the engines it runs on, and
+[`generated_code`](crate::guide::generated_code) describes each module and what of it is stable
+API.
 
 # 4. Move the server to Rust
 
@@ -194,7 +199,7 @@ two calls. A checklist for a port:
 4. **Run it again without recording.** The suite fails when a render differs from the recorded
    `.html`, when Vue's hydration of it logs a warning, when a component has no fixtures, and when
    the committed Rust is stale.
-5. **The Rust half.** `ferrovue::conformance!("fixtures", generated::render_json, at_least = N)`
+5. **The Rust half.** `ferrovue::conformance!("fixtures", components::render_json, at_least = N)`
    writes a test that renders every fixture with the generated Rust and compares the bytes, and
    fails when it finds fewer than `N` fixtures.
 6. **Pages and client renders.** `hydrateRecordedPage` from `ferrovue/testing/browser` hydrates a page as
@@ -204,5 +209,5 @@ two calls. A checklist for a port:
 7. **Your own tests.** `fixtureApp` from `ferrovue/testing/browser` builds the app a fixture describes, for
    a vitest test of your own:
    [fixtures in your own vitest tests](crate::guide::testing#fixtures-in-your-own-vitest-tests).
-8. **In CI.** Run `pnpm ferrovue --check`, the vitest suite and `cargo test` on every change, so a
+8. **In CI.** Run the vitest suite and `cargo test` on every change, so a
    component edit that changes the output fails until its fixtures are recorded again and reviewed.

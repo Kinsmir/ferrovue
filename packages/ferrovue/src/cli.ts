@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, watch, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { relativePath } from "./paths.ts";
-import { type Config, CONFIG_FILE, loadConfig } from "./config.ts";
+import { type Config, CONFIG_FILE, configFileOf, loadConfig, outDir } from "./config.ts";
 import { type GenError } from "./errors.ts";
 import { generate, isGenerated, VERSION, write } from "./compiler.ts";
 import { helpText, parseArgs } from "./args.ts";
@@ -44,14 +44,9 @@ function initProject(targetRoot: string, configPath?: string): number {
     return 1;
   }
   const defaultComponents = "components";
-  const defaultOut = "src/generated";
 
   mkdirSync(dirname(configFile), { recursive: true });
-  const config = {
-    $schema: SCHEMA_URL,
-    components: defaultComponents,
-    out: defaultOut,
-  };
+  const config = { $schema: SCHEMA_URL, components: defaultComponents };
   writeFileSync(configFile, JSON.stringify(config, null, 2) + "\n");
   console.log(`created ${relativePath(targetRoot, configFile) || CONFIG_FILE}`);
 
@@ -74,16 +69,24 @@ defineProps<{ name: string }>();
     console.log(`created ${defaultComponents}/Hello.vue`);
   }
 
-  const outDir = join(targetRoot, defaultOut);
-  mkdirSync(outDir, { recursive: true });
-
-  console.log("\nNext steps:\n  1. Run `ferrovue` to generate Rust render functions into src/generated\n  2. In your Rust crate, declare `mod generated;` to use them");
+  const buildScript = join(targetRoot, "build.rs");
+  const steps = ["Run `cargo add --build ferrovue-build`"];
+  if (existsSync(buildScript)) {
+    steps.push("Call `ferrovue_build::compile();` in the `main` of build.rs");
+  } else {
+    writeFileSync(buildScript, "fn main() {\n    ferrovue_build::compile();\n}\n");
+    console.log("created build.rs");
+  }
+  steps.push("Declare `ferrovue::include_components!();` at the crate root, and render `components::hello`");
+  steps.push("Run `cargo build`, which compiles the components");
+  console.log(`\nNext steps:\n${steps.map((step, i) => `  ${i + 1}. ${step}`).join("\n")}`);
   return 0;
 }
 
 function check(config: Config, showDiff = false): number {
+  const out = outDir(config);
   const want = generate(root, config, new Map(), { warn });
-  const dir = join(root, config.out);
+  const dir = join(root, out);
   let have: string[] = [];
   try {
     have = readdirSync(dir).filter((f) => f.endsWith(".rs"));
@@ -98,7 +101,7 @@ function check(config: Config, showDiff = false): number {
   });
   const extra = have.filter((name) => !want.has(name));
   if (json) {
-    emit({ out: config.out, stale: stale.map((name) => `${config.out}/${name}`), notGenerated: extra.map((name) => `${config.out}/${name}`) });
+    emit({ out, stale: stale.map((name) => `${out}/${name}`), notGenerated: extra.map((name) => `${out}/${name}`) });
     return stale.length || extra.length ? 1 : 0;
   }
   if (stale.length || extra.length) {
@@ -110,26 +113,27 @@ function check(config: Config, showDiff = false): number {
       }
     };
     for (const name of stale) {
-      console.error(`stale: ${config.out}/${name}`);
-      if (showDiff) console.error(unifiedDiff(`${config.out}/${name}`, committed(name), want.get(name)!));
+      console.error(`stale: ${out}/${name}`);
+      if (showDiff) console.error(unifiedDiff(`${out}/${name}`, committed(name), want.get(name)!));
     }
     for (const name of extra) {
-      const foreign = isGenerated(join(dir, name)) ? "" : ` (not written by ferrovue, so \`ferrovue\` leaves it: move it out of ${config.out})`;
-      console.error(`not generated: ${config.out}/${name}${foreign}`);
-      if (showDiff) console.error(unifiedDiff(`${config.out}/${name}`, committed(name), ""));
+      const foreign = isGenerated(join(dir, name)) ? "" : ` (not written by ferrovue, so \`ferrovue\` leaves it: move it out of ${out})`;
+      console.error(`not generated: ${out}/${name}${foreign}`);
+      if (showDiff) console.error(unifiedDiff(`${out}/${name}`, committed(name), ""));
     }
     console.error("run `ferrovue` to regenerate");
     return 1;
   }
-  console.log(`${config.out} is up to date`);
+  console.log(`${out} is up to date`);
   return 0;
 }
 
 function once(config: Config): void {
+  const out = outDir(config);
   const { files, changed, removed } = write(root, config, { warn });
-  if (json) return emit({ out: config.out, files, changed, removed });
+  if (json) return emit({ out, files, changed, removed });
   const what = changed.length || removed.length ? `${changed.length} changed, ${removed.length} removed` : "nothing changed";
-  console.log(`${config.out}: ${files.length} files, ${what}`);
+  console.log(`${out}: ${files.length} files, ${what}`);
 }
 
 function diffRendered(against: string, test: string | undefined, configPath?: string): number {
@@ -168,7 +172,7 @@ function watchProject(configPath?: string): void {
       if (isRefusal(e)) report(e);
       else console.error(`error: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
-      inputs = inputsOf(root, configPath ?? CONFIG_FILE, config);
+      inputs = inputsOf(root, configFileOf(root, configPath), config);
     }
   };
   run();

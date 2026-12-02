@@ -583,8 +583,9 @@ the chunks it imports statically: link them where a page loads islands the entry
 a `Link` header. Both follow the manifest's order and
 [`with_base`](crate::page::Chunks::with_base). In development Vite injects the styles itself: link
 nothing. [`Document`](#the-page-shell) links them for the entry and islands it is given.
-`examples/fullstack/src/assets.rs` links the entry's, and takes its script's URL from
-[`script_for_entry`](crate::page::Chunks::script_for_entry).
+[`vite::Assets`](crate::vite::Assets) writes the stylesheets, preloads and script of a build, and the
+dev server's scripts in development: [`Assets::from_env`](crate::vite::Assets::from_env) picks one
+when the server starts, from `VITE_DEV_SERVER` or the build's `.vite/manifest.json`.
 
 # The page shell
 

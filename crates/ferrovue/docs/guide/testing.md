@@ -58,7 +58,8 @@ i18n only in the module instance it was defined with. The suite:
 
 - fails when a component has no fixtures, a fixture's directory names no component, or there are
   no components at all;
-- fails when the generated Rust in `out` differs from what `ferrovue` writes now, with the diff;
+- fails when a component does not compile, and, with `out` configured, when the generated Rust
+  there differs from what `ferrovue` writes now, with the diff;
 - renders each fixture with Vue's `renderToString`, through the `ssrRender` the component's SSR
   build has (`attachSsrRender`), with a router over the configured routes, Pinia state and
   vue-i18n as the fixture and the configuration ask, and fails on any difference from the recorded
@@ -85,17 +86,16 @@ compares the bytes with the recorded `.html`:
 
 ```rust
 // src/main.rs or src/lib.rs
-#[rustfmt::skip]
 # /*
-mod generated;
+ferrovue::include_components!();
 # */
-# mod generated {
+# mod components {
 #     pub fn render_json(component: &str, _json: &str) -> Result<String, String> {
 #         Err(format!("no component called {component}"))
 #     }
 # }
 
-ferrovue::conformance!("fixtures", generated::render_json, at_least = 24);
+ferrovue::conformance!("fixtures", components::render_json, at_least = 24);
 # fn main() {}
 ```
 

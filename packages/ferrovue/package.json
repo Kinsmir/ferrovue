@@ -119,6 +119,7 @@
     "postcss-modules-local-by-default": "^4.2.0",
     "postcss-modules-scope": "^3.2.1",
     "postcss-modules-values": "^4.0.0",
+    "smol-toml": "^1.9.1",
     "source-map-js": "^1.2.4"
   },
   "devDependencies": {

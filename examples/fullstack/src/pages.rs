@@ -8,12 +8,12 @@ use ferrovue::{
     router::{Route, Router},
 };
 
-use crate::assets::Assets;
 use crate::catalogue::{self, Catalogue};
-use crate::generated::stores::{BasketState, Stores};
-use crate::generated::{
+use crate::components::stores::{BasketState, Stores};
+use crate::components::{
     add_to_basket, books_id, index, layout, loaders, missing, pick, picks, reviews, route_table,
 };
+use ferrovue::vite::Assets;
 
 const SHOP: &str = "Ferrovue Books";
 
@@ -160,7 +160,7 @@ impl Site {
         &self,
         route: &Route<'_>,
         stores: &Stores<'_>,
-        book: crate::generated::types::Book<'static>,
+        book: crate::components::types::Book<'static>,
         key: &IslandKey,
     ) -> Page {
         let head = Head::new();

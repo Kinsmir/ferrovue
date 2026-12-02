@@ -4,7 +4,7 @@ import { relativePath } from "./paths.ts";
 import type { App, Component } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { generate } from "./compiler.ts";
-import { loadConfig, type Config } from "./config.ts";
+import { loadConfig, outDir, type Config } from "./config.ts";
 import { unifiedDiff } from "./diff.ts";
 import { allPages, fileRoutes, pagesFolder, routeEntries } from "./file-routes.ts";
 import { type DatePlans, withDatePlans } from "./date-plans.ts";
@@ -198,8 +198,9 @@ function coverageProblems(fixtures: string, components: string, cases: Case[], f
 }
 
 function driftProblems(root: string, config: Config): string[] {
-  const out = join(root, config.out);
   const files = generate(root, config);
+  if (config.out === undefined) return [];
+  const out = join(root, outDir(config));
   const problems: string[] = [];
   for (const [file, text] of files) {
     const path = join(out, file);
@@ -323,7 +324,7 @@ export function registerConformance(api: TestApi, options: ConformanceOptions): 
     api.it("has generated Rust that is what the generator writes now", () => {
       const problems = driftProblems(root, config);
       if (problems.length) {
-        throw new Error(`the generated Rust in ${config.out} is not what ferrovue writes now: run \`ferrovue\` and commit the result\n${problems.join("\n")}`);
+        throw new Error(`the generated Rust in ${outDir(config)} is not what ferrovue writes now: run \`ferrovue\` and commit the result\n${problems.join("\n")}`);
       }
     });
 
