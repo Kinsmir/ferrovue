@@ -24,7 +24,7 @@ generated code of every project in the repository (`compiler/compare.py`):
 | Project | Node + bundle | Bun standalone binary | QuickJS in Rust |
 | --- | --- | --- | --- |
 | examples/greeting (2 components) | 161 ms, identical | 185 ms, identical | 329 ms, identical |
-| examples/fullstack (16) | 344 ms, identical | 391 ms, identical | 861 ms, identical |
+| examples/fullstack (12 components) | 344 ms, identical | 391 ms, identical | 861 ms, identical |
 | 150 mid-sized components | 947 ms | n/a | 5.9 s, identical to Node |
 | conformance suite (315) | 2.2 s, identical | 2.5 s, identical | 18.6 s, **1 file differs** |
 | Size to ship | 1.67 MB JS + any Node ≥ 22 | 110 MB per platform (40 MB xz) | 3.6 MB binary, engine included |
