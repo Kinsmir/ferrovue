@@ -22,6 +22,8 @@ defineProps<{ title: string }>();
 </script>
 <template>${template}</template>`;
 
+const link = (template: string) => page('import { Link } from "@inertiajs/vue3";', `<nav>${template}</nav>`);
+
 function project(files: Record<string, string>, inertia: object = { pages: "pages", layout: "Layout" }): Map<string, string> {
   const root = mkdtempSync(join(tmpdir(), "ferrovue-"));
   roots.push(root);
@@ -87,6 +89,17 @@ describe("Inertia pages", () => {
     ["a page that sets the head", "FV2104", { "pages/A.vue": page('import { useHead } from "@unhead/vue";\nuseHead({ title: "x" });') }, undefined, /the page A takes more than its props \(`head`\)/],
     ["a layout with `inheritAttrs: true`", "FV2105", { "components/Layout.vue": LAYOUT.replace("defineProps", "defineOptions({ inheritAttrs: true });\ndefineProps"), "pages/A.vue": page("") }, undefined, /the layout Layout sets `inheritAttrs: true`/],
     ["a layout whose default slot passes props", "FV2106", { "components/Layout.vue": LAYOUT.replace("<slot />", '<slot :title="appName" />'), "pages/A.vue": page("") }, undefined, /the layout Layout's default slot passes props/],
+    ["a `<Link>` given an object of attributes", "FV2107", { "pages/A.vue": link('<Link v-bind="title ? { href: \'/a\' } : {}">a</Link>') }, undefined, /`<Link>` takes literal attributes/],
+    ["a `<Link>`'s `as` that is bound", "FV2108", { "pages/A.vue": link('<Link href="/a" :as="title">a</Link>') }, undefined, /`as` on `<Link>` is a string literal/],
+    ["a `<Link>`'s `method` that is bound", "FV2108", { "pages/A.vue": link('<Link href="/a" :method="title">a</Link>') }, undefined, /`method` on `<Link>` is a string literal/],
+    ["a `<Link>` as an element without content", "FV2108", { "pages/A.vue": link('<Link href="/a" as="input">a</Link>') }, undefined, /names an element that holds content, in lowercase: `input` does not/],
+    ["a `<Link>`'s `href` object without a method", "FV2109", { "pages/A.vue": link('<Link :href="{ url: \'/a\' }">a</Link>') }, undefined, /`href` object is `\{ url, method \}`/],
+    ["a `<Link>`'s literal `href` that is not a URL", "FV2110", { "pages/A.vue": link('<Link href="http://a b/">a</Link>') }, undefined, /`http:\/\/a b\/` is not a URL/],
+    ["a `<Link>`'s `href` that is a number", "FV2111", { "pages/A.vue": link('<Link :href="title.length">a</Link>') }, undefined, /a `<Link>`'s `href` is a string/],
+    ["a fallthrough attribute that would reach a `<Link>` prop", "FV2113", { "components/Nav.vue": '<script setup lang="ts">\nimport { Link } from "@inertiajs/vue3";\n</script>\n<template><Link href="/a">a</Link></template>', "pages/A.vue": page('import Nav from "../components/Nav.vue";', '<Nav method="post" />') }, undefined, /`method`, an attribute Nav may be passed, would reach its `<Link>` as a prop/],
+    ["a named slot on `<Link>`", "FV2114", { "pages/A.vue": link('<Link href="/a"><template #icon>i</template></Link>') }, undefined, /`<Link>` has only its default slot/],
+    ["`data` on a `get` `<Link>`", "FV2115", { "pages/A.vue": link('<Link href="/a" :data="{ page: 2 }">a</Link>') }, undefined, /put the query in `href`/],
+    ["Inertia's `<Head>`", "FV2116", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head title="x" />') }, undefined, /`<Head>` from @inertiajs\/vue3 renders by rules ferrovue does not follow yet/],
   ];
 
   for (const [what, code, files, inertia, message] of refused) {

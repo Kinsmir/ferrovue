@@ -2814,7 +2814,7 @@ Loader result bound to a pattern.
 
 `const post = await loadPost(id)` binds the result to a name; `const { title, tags } = await loadPost(id)` destructures the object it returns into plain names. `const [post, views] = await Promise.all([…])` binds each call's result to a name. Nested patterns, defaults, `...rest`, and array patterns of anything but `Promise.all` are refused: bind the result and read its fields.
 
-# Inertia pages: FV21xx
+# Inertia: FV21xx
 
 See [`inertia`](crate::guide::inertia).
 
@@ -2853,3 +2853,63 @@ Inertia gives a page and each layout every prop of the page, and keeps the ones 
 Layout whose default slot takes props or slot scope ids.
 
 Inertia puts the page in a layout's default slot as content that reads no slot props. A layout's `<slot />` passes none, and its styles do not use `:slotted()`, so that the page renders the same on the server.
+
+## FV2107
+
+`<Link>` given attributes that are not literal.
+
+ferrovue reads which of a `<Link>`'s attributes are Inertia's props and which reach its element while compiling, so it takes them as attributes written in the template, each with a plain name. Bind each attribute on its own instead of with `v-bind="object"`.
+
+## FV2108
+
+`<Link>`'s `as` or `method` not a string literal, or `as` not an element that holds content.
+
+`as` and `method` decide which element a `<Link>` renders: an `<a>`, a `<button type="button">` for another method than `get`, or the element `as` names. ferrovue decides it while compiling, so both are string literals, and `as` names an element that holds content, in lowercase (`as="li"`). A component as `as`, and an element with no content such as `input`, are refused. Render one `<Link>` per choice with `v-if` where they vary.
+
+## FV2109
+
+`<Link>`'s `href` an object other than `{ url, method }`.
+
+An object `href` is Inertia's `{ url, method }` pair, as route helpers such as Wayfinder return it; ferrovue reads it as an object literal with a `url` and a literal `method`. Bind the URL as a string and the method with `method="…"`.
+
+## FV2110
+
+`<Link>`'s literal `href` is not a URL.
+
+Inertia's `<Link>` parses its `href` with the URL parser against `http://localhost`, which throws for this one, so the page fails to render in Vue as well. Fix the URL.
+
+## FV2111
+
+`<Link>`'s `href` not a string.
+
+A `<Link>`'s `href` is a string, or `{ url, method }` (FV2109). A number, a value that may be `null` or `undefined`, or any other value is refused: build the URL as a string, as a template literal such as `` :href="`/users/${user.id}`" `` does.
+
+## FV2112
+
+`<Link>` given an `href` the server does not write as Inertia does.
+
+Inertia writes a `<Link>`'s `href` as the URL parser reads it: the path made absolute with its `.` and `..` segments resolved, characters percent-encoded, and the host of a link to another site lowercased. ferrovue does the same for a path (`/users/7`, `users/7`, `./users`), a query (`?page=2`), a fragment (`#top`) and an `http` or `https` URL with a plain host. An `href` bound at runtime that is none of these, such as `mailto:…`, `//[::1]/` or one with whitespace at its ends, is refused as the component renders: a generated `try_render` returns it as a `ferrovue::render::Refused`, with the component and the line and column of the `<Link>`, and `render` panics with its message. Use an `<a>` for such links.
+
+## FV2113
+
+Fallthrough attribute that would reach a `<Link>` prop or replace its `href`.
+
+The component's root is a `<Link>` that receives its fallthrough attributes, and a parent passes it an attribute named like one of the link's props (`href`, `method`, `as`, `data`, `only`, `preserve-scroll` and the like), or the `type` of a link that renders a `<button>`. In Vue it would reach the link as that prop and change what it renders, which ferrovue decides while compiling. Declare the attribute as a prop and bind it explicitly, or set `inheritAttrs: false`.
+
+## FV2114
+
+Named slot on `<Link>`.
+
+Inertia's `<Link>` renders its default slot inside its element and no other. Put the content in the default slot.
+
+## FV2115
+
+`data` on a `<Link>` that visits with `get`.
+
+Inertia merges a `get` link's `data` into the query of its `href` with the `qs` library's rules, which ferrovue does not follow. Write the query into the `href` itself (`` :href="`/users?page=${page}`" ``). `data` on a link of another method is sent with the visit and does not change the HTML, so it is allowed.
+
+## FV2116
+
+Inertia component other than `<Link>` in a server-rendered component.
+
+Of the components `@inertiajs/vue3` exports, the server renders `<Link>`. `<Head>`, `<Deferred>`, `<WhenVisible>`, `<InfiniteScroll>`, `<Form>` and the others render by rules ferrovue does not follow yet. Keep them in components the client renders alone, or out of the template.

@@ -93,6 +93,7 @@ describe("vectors shared with the Rust crate", () => {
       ["json.json", 12],
       ["head.json", 458],
       ["dates.json", 6800],
+      ["links.json", 1600],
       ["escape.json", 10, CORE],
       ["numbers.json", 370, CORE],
       ["math.json", 2173, CORE],
