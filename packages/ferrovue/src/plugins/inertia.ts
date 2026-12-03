@@ -9,7 +9,8 @@ import { ctx } from "../context.ts";
 import { header } from "../rust.ts";
 import { refuseOutsideProject } from "../files.ts";
 import { takesSlots } from "../children.ts";
-import { paramsOf, type Plugin, runOf, slotFieldsOf } from "../plugin.ts";
+import { paramsOf, type Plugin, runOf, scopeOf, slotFieldsOf } from "../plugin.ts";
+import { inertiaLink } from "./inertia-link.ts";
 
 interface Layout {
   names: string[];
@@ -175,7 +176,15 @@ ${entries.map(([name, module]) => `    ferrovue::inertia::PageEntry::new(${rustS
 `;
 }
 
-export const inertia: Plugin<InertiaRun> = {
+/** The components of `@inertiajs/vue3` a template may use, by the name it imports them as. */
+interface InertiaScope {
+  components: Map<string, string>;
+}
+
+/** What `@inertiajs/vue3` exports that the server does not run: usable in event handlers alone. */
+const CLIENT_ONLY = new Set(["router", "useForm", "useHttp", "usePoll", "usePrefetch", "useRemember", "useFormContext", "createForm", "http", "progress", "config", "socketId"]);
+
+export const inertia: Plugin<InertiaRun, InertiaScope> = {
   name: "inertia",
   configure(config, root) {
     const run: InertiaRun = { dir: null, pages: new Map(), layout: [], own: new Map(), inheriting: new Map() };
@@ -211,6 +220,26 @@ export const inertia: Plugin<InertiaRun> = {
         if (key === "layout" && run.pages.has(comp.file)) run.own.set(comp, { names: layoutNames(comp, p.value, imports), at: p.value });
       }
     }
+  },
+  scope: () => ({ components: new Map() }),
+  scriptImport(s, st, from) {
+    if (from !== "@inertiajs/vue3") return false;
+    const { components } = scopeOf(inertia, s);
+    for (const sp of st.specifiers) {
+      const name: string | null = sp.type === "ImportSpecifier" ? (sp.imported.name ?? sp.imported.value) : null;
+      if (name !== null && /^[A-Z]/.test(name) && !CLIENT_ONLY.has(name)) components.set(sp.local.name, name);
+      else s.clientOnly.set(sp.local.name, `\`${name ?? "the default export"}\` from @inertiajs/vue3 does not run on the server`);
+    }
+    return true;
+  },
+  component(s, e, n) {
+    const t = n.arguments[0];
+    const local = t.type === "Identifier" ? t.name : t.type === "MemberExpression" && t.object.name === "$setup" ? (t.computed ? t.property.value : t.property.name) : t.type === "CallExpression" && t.callee.name === "_unref" ? t.arguments[0]?.name : undefined;
+    const name = local === undefined ? undefined : scopeOf(inertia, s).components.get(local);
+    if (name === undefined) return false;
+    if (name !== "Link") fail(s.comp, "FV2116", `\`<${name}>\` from @inertiajs/vue3 renders by rules ferrovue does not follow yet: keep it out of server-rendered components`, n);
+    inertiaLink(s, e, n);
+    return true;
   },
   items: pageItems,
   modules: () => (runOf(inertia).dir && runOf(inertia).pages.size ? [["inertia_pages.rs", pagesSource()]] : []),

@@ -21,5 +21,5 @@ export const AREAS: Record<string, { name: string; guide?: string }> = {
   "18": { name: "Dates and locale formatting", guide: "dates_and_prices" },
   "19": { name: "Statements and functions", guide: "script_logic" },
   "20": { name: "Loaders", guide: "loaders" },
-  "21": { name: "Inertia pages", guide: "inertia" },
+  "21": { name: "Inertia", guide: "inertia" },
 };

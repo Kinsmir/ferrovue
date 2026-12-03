@@ -12,8 +12,11 @@
 ferrovue::__compat!(11);
 
 pub mod app_layout;
+pub mod card;
+pub mod nav_link;
 pub mod settings_layout;
 pub mod home;
+pub mod links;
 pub mod settings_profile;
 pub mod users_show;
 pub mod inertia_pages;
@@ -53,7 +56,10 @@ impl Fixture {
 /// Every component, sorted by name, for [`ferrovue::registry::Registry`].
 pub static COMPONENTS: &[ferrovue::registry::Component] = &[
     ferrovue::registry::Component::new("AppLayout", "components/AppLayout.vue", None),
+    ferrovue::registry::Component::new("Card", "components/Card.vue", None),
     ferrovue::registry::Component::new("Home", "pages/Home.vue", Some(|out, json| ferrovue::registry::render_json(out, json, home::try_render))),
+    ferrovue::registry::Component::new("Links", "pages/Links.vue", Some(|out, json| ferrovue::registry::render_json(out, json, links::try_render))),
+    ferrovue::registry::Component::new("NavLink", "components/NavLink.vue", None),
     ferrovue::registry::Component::new("SettingsLayout", "components/SettingsLayout.vue", None),
     ferrovue::registry::Component::new("SettingsProfile", "pages/Settings/Profile.vue", Some(|out, json| ferrovue::registry::render_json(out, json, settings_profile::try_render))),
     ferrovue::registry::Component::new("UsersShow", "pages/Users/Show.vue", Some(|out, json| ferrovue::registry::render_json(out, json, users_show::try_render))),
@@ -70,6 +76,18 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let s_default = |out: &mut String| out.push_str(fixture.slot("default").unwrap_or_default());
             app_layout::try_render(&mut out, &props, app_layout::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
         }
+        "Card" => {
+            let props: card::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let s_default = |out: &mut String| out.push_str(fixture.slot("default").unwrap_or_default());
+            card::try_render(&mut out, &props, card::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
+        }
+        "NavLink" => {
+            let props: nav_link::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let s_default = |out: &mut String| out.push_str(fixture.slot("default").unwrap_or_default());
+            nav_link::try_render(&mut out, &props, nav_link::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
+        }
         "SettingsLayout" => {
             let props: settings_layout::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
@@ -80,6 +98,10 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
         "Home" => {
             let props: home::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             home::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        }
+        "Links" => {
+            let props: links::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            links::try_render(&mut out, &props).map_err(|e| e.to_string())?;
         }
         "SettingsProfile" => {
             let props: settings_profile::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;

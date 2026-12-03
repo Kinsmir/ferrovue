@@ -530,3 +530,42 @@ async fn actix_extracts_the_app_and_answers() {
         "Internal Server Error: boom"
     );
 }
+
+/// Whether ferrovue may refuse `href`: whitespace at its ends or a line break in it, a scheme, two
+/// slashes at its start, or a host.
+fn refusable(href: &str) -> bool {
+    let first = href.find(['/', '?', '#']).unwrap_or(href.len());
+    href.starts_with(|c: char| c <= ' ')
+        || href.ends_with(|c: char| c <= ' ')
+        || href.contains(['\t', '\n', '\r'])
+        || href[..first].contains(':')
+        || href.trim_start_matches(['/', '\\']).len() + 2 <= href.len()
+}
+
+#[test]
+fn a_link_writes_the_href_inertia_writes() {
+    let vectors: Vec<(String, Option<String>)> =
+        serde_json::from_str(include_str!("../../tests/vectors/links.json")).expect("link vectors");
+    let mut refused = Vec::new();
+    for (href, want) in &vectors {
+        match (super::link::href(href), want) {
+            (Ok(got), Some(want)) => {
+                let mut escaped = String::new();
+                crate::core::escape_into(&mut escaped, &got);
+                assert_eq!(&escaped, want, "{href:?}");
+            }
+            (Ok(got), None) => panic!("{href:?}: Inertia throws, ferrovue writes {got:?}"),
+            (Err(e), _) => {
+                assert_eq!(e.code(), "FV2112");
+                assert!(refusable(href), "{href:?} refused: {e}");
+                refused.push(href);
+            }
+        }
+    }
+    assert!(vectors.len() >= 1600, "{}", vectors.len());
+    assert!(
+        vectors.len() - refused.len() >= 1200,
+        "{} refused",
+        refused.len()
+    );
+}

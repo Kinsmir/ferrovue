@@ -12,6 +12,8 @@ use crate::render::Refused;
 
 #[cfg(any(feature = "axum", feature = "actix-web"))]
 mod frameworks;
+#[doc(hidden)]
+pub mod link;
 #[cfg(test)]
 mod tests;
 

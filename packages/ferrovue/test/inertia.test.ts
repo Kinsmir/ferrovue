@@ -29,6 +29,14 @@ const CASES: Record<string, { component: string; props: Record<string, unknown> 
     component: "Settings/Profile",
     props: { appName: "Shop", auth: { name: "Grace" }, email: hostile, errors: {}, section: hostile },
   },
+  links: {
+    component: "Links",
+    props: { appName: "Shop", auth: null, errors: {}, id: 7, path: "/a b/./c/../d?x='y'&z=<é>#f g", paths: ["users/7", "./users", "../x", "?page=2", "#top", "", "/%2e%2E/x", "https://Ex.COM:443/a", "//cdn.example/x?y", "http://1.2.3.4:8080"] },
+  },
+  "links-plain": {
+    component: "Links",
+    props: { appName: "Shop", auth: null, errors: {}, id: 1, path: "/", paths: [] },
+  },
   home: {
     component: "Home",
     props: { appName: "Shop", auth: null, errors: {}, greeting: hostile, unused: { "<": "a prop no component declares" } },

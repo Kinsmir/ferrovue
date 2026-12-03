@@ -250,6 +250,41 @@ layout that reads the route, a store, a locale or a provided value, which a visi
 carry (FV2104), `inheritAttrs: true` (FV2105), and a layout whose default slot passes props
 (FV2106).
 
+## Links
+
+`<Link>` from `@inertiajs/vue3` renders on the server as Inertia renders it, in pages, layouts and
+any other component:
+
+```vue
+<script setup lang="ts">
+import { Link } from "@inertiajs/vue3";
+
+defineProps<{ user: { id: number } }>();
+</script>
+
+<template>
+  <Link :href="`/users/${user.id}`" class="user" prefetch>Profile</Link>
+  <Link href="/logout" method="post">Log out</Link>
+</template>
+```
+
+The first is `<a class="user" href="/users/7">Profile</a>`, the second
+`<button type="button">Log out</button>`, as for every method other than `get`. `as` names another
+element, and an `href` of `{ url, method }`, as route helpers return it, gives both at once.
+Attributes that are not Inertia's props (`class`, `style`, `title`, `data-*`) reach the element,
+and the props that only steer the visit (`only`, `preserve-scroll`, `prefetch`, the events) render
+nothing.
+
+Inertia writes the `href` as the URL standard parses it: `/a b/c/../d` is `/a%20b/d`, and the host
+of a link to another site is lowercased and its default port left out. ferrovue writes a literal
+`href` while compiling, and a bound one as the page renders, for paths, queries, fragments and
+`http` and `https` URLs. A bound `href` of another kind, such as `mailto:`, is refused as the page
+renders (FV2112): use an `<a>` for it.
+
+The compiler refuses what it cannot write as Inertia does: a bound `as` or `method` (FV2108),
+`data` on a `get` link, which Inertia merges into the query (FV2115), and a named slot (FV2114).
+`<Head>` and Inertia's other components are refused for now (FV2116).
+
 # Redirects
 
 After a form, answer with [`Inertia::redirect`](crate::inertia::Inertia::redirect): `303 See Other`

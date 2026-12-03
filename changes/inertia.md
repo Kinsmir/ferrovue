@@ -8,3 +8,5 @@
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#compiled-pages).
 - `inertia::App::with_pages` takes the generated `PAGES`, so a page answered by name with `Inertia::named` renders its first visit on the server as well.
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#pages-by-name).
+- `<Link>` from `@inertiajs/vue3` renders on the server as Inertia renders it: the element, its attributes, and the `href` normalised as the URL standard parses it.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#links).
