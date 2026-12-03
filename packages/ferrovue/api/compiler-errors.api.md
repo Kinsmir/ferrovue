@@ -1892,8 +1892,8 @@ export const ERRORS: {
         readonly detail: "An object `href` is Inertia's `{ url, method }` pair, as route helpers such as Wayfinder return it; ferrovue reads it as an object literal with a `url` and a literal `method`. Bind the URL as a string and the method with `method=\"…\"`.";
     };
     readonly FV2110: {
-        readonly title: "`<Link>`'s literal `href` is not a URL";
-        readonly detail: "Inertia's `<Link>` parses its `href` with the URL parser against `http://localhost`, which throws for this one, so the page fails to render in Vue as well. Fix the URL.";
+        readonly title: "`<Link>`'s literal `href` that the server does not write as Inertia does";
+        readonly detail: "Inertia writes a `<Link>`'s `href` as the URL parser reads it. ferrovue writes it the same way for a path (`/users/7`, `users/7`, `./users`), a query (`?page=2`), a fragment (`#top`) and an `http` or `https` URL with a plain host, and refuses a literal `href` of another kind, such as `mailto:…`, `//[::1]/` or one with whitespace at its ends. Use an `<a>` for such links.";
     };
     readonly FV2111: {
         readonly title: "`<Link>`'s `href` not a string";

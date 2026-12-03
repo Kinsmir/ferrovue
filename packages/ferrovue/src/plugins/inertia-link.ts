@@ -20,33 +20,107 @@ const LINK_PROPS = new Set([
   "component", "instant", "pageProps",
 ]);
 
-/** Whether `href` names a host as Inertia reads it: a scheme then `//`, or `//`, then a character
- * other than `/`. */
-function hasProtocol(href: string): boolean {
-  return /^([a-z][a-z0-9+.-]*:)?\/\/[^/]/i.test(href);
+const ENCODES = {
+  path: new Set("\"#<>?^`{}"),
+  query: new Set("\"#<>'"),
+  fragment: new Set("\"<>`"),
+};
+
+/** `s` with the characters of `set`, controls, space and non-ASCII percent-encoded as UTF-8. */
+function encoded(s: string, set: Set<string>): string {
+  let out = "";
+  for (const c of s) {
+    const code = c.codePointAt(0)!;
+    if (code > 0x20 && code < 0x7f && !set.has(c)) out += c;
+    else if (code < 0x80) out += `%${code.toString(16).toUpperCase().padStart(2, "0")}`;
+    else out += encodeURIComponent(c);
+  }
+  return out;
 }
 
-/** The `href` a `<Link>` given the literal `href` writes on the server: Inertia's
- * `mergeDataIntoQueryString("get", href, {})`, `null` where the URL parser throws. */
+/** A host the URL parser writes lowercased and otherwise as it is, `null` for any other. */
+function plainHost(host: string): string | null {
+  const labels = host.split(".");
+  if (labels.some((l) => !/^[A-Za-z0-9_-]+$/.test(l) || /^xn--/i.test(l))) return null;
+  const last = labels.at(-1)!;
+  if (/^(\d+|0x[0-9a-f]*)$/i.test(last)) {
+    const canonical = labels.length === 4 && labels.every((l) => /^(0|[1-9]\d{0,2})$/.test(l) && Number(l) <= 255);
+    if (!canonical) return null;
+  }
+  return host.toLowerCase();
+}
+
+/** The pathname the URL parser makes of `path`: its segments, split at `/` and `\`, each
+ * percent-encoded, with `.` and `..` resolved; `relative` puts it under the base's `/`. */
+function pathname(path: string, relative: boolean): string {
+  if (path === "" && !relative) return "/";
+  const parts = (relative ? path : path.slice(1)).split(/[/\\]/);
+  const segments: string[] = [];
+  parts.forEach((part, i) => {
+    const lower = part.toLowerCase();
+    const last = i === parts.length - 1;
+    if (["..", ".%2e", "%2e.", "%2e%2e"].includes(lower)) {
+      segments.pop();
+      if (last) segments.push("");
+    } else if (lower === "." || lower === "%2e") {
+      if (last) segments.push("");
+    } else segments.push(encoded(part, ENCODES.path));
+  });
+  return segments.length ? segments.map((x) => `/${x}`).join("") : "/";
+}
+
+/** The `href` a `<Link>` given `href` writes on the server, as Inertia's
+ * `mergeDataIntoQueryString("get", href, {})` computes it with the URL parser: what
+ * `ferrovue::inertia::link::href` writes, worked out the same way, so that it does not depend on
+ * the URL parser of the engine compiling. `null` for an `href` it refuses. */
 export function inertiaHref(href: string): string | null {
-  let url: URL;
   try {
-    url = new URL(href, "http://localhost");
+    return written(href);
   } catch {
     return null;
   }
-  const host = hasProtocol(href);
-  const absolute = host || href.startsWith("/") || href === "";
+}
+
+function written(href: string): string | null {
+  const edge = (c: string | undefined): boolean => c !== undefined && c.charCodeAt(0) <= 0x20;
+  if (edge(href[0]) || edge(href.at(-1)) || /[\t\n\r]/.test(href)) return null;
+  let origin = "";
+  let rest = href;
+  const scheme = /^(https?):\/\//i.exec(href);
+  if (scheme || href.startsWith("//")) {
+    const after = href.slice(scheme ? scheme[0].length : 2);
+    if (after === "" || after.startsWith("/")) return null;
+    const end = after.search(/[/\\?#]/);
+    const authority = end < 0 ? after : after.slice(0, end);
+    const colon = authority.indexOf(":");
+    const host = plainHost(colon < 0 ? authority : authority.slice(0, colon));
+    if (host === null) return null;
+    const name = scheme ? scheme[1]!.toLowerCase() : "http";
+    origin = `${name}://${host}`;
+    const port = colon < 0 ? "" : authority.slice(colon + 1);
+    if (port !== "") {
+      if (!/^\d+$/.test(port) || port.replace(/^0+/, "").length > 5 || Number(port) > 65535) return null;
+      if (Number(port) !== (name === "http" ? 80 : 443)) origin += `:${Number(port)}`;
+    }
+    rest = end < 0 ? "" : after.slice(end);
+  } else if (/^([a-z][a-z0-9+.-]*:)?\/\/[^/]/i.test(href) || /^[a-z][a-z0-9+.-]*:/i.test(href) || /^[/\\]{2}/.test(href)) {
+    return null;
+  }
+  const cut = rest.search(/[?#]/);
+  const path = cut < 0 ? rest : rest.slice(0, cut);
+  const after = cut < 0 ? "" : rest.slice(cut);
+  const hash = after.indexOf("#");
+  const search = after.startsWith("?") ? after.slice(1, hash < 0 ? undefined : hash) : "";
+  const fragment = hash < 0 ? null : after.slice(hash + 1);
+  const name = pathname(path, origin === "" && !/^[/\\]/.test(path));
+  const absolute = origin !== "" || href.startsWith("/") || href === "";
   const relative = !absolute && !href.startsWith("#") && !href.startsWith("?");
   const dotted = /^[.]{1,2}([/]|$)/.test(href);
-  // The URL standard percent-encodes `^` in a path since 2024; Node before 26 leaves it.
-  const pathname = url.pathname.replaceAll("^", "%5E");
   return [
-    host ? `${url.protocol}//${url.host}` : "",
-    absolute ? pathname : "",
-    relative ? pathname.substring(dotted ? 0 : 1) : "",
-    href.includes("?") ? url.search : "",
-    href.includes("#") ? url.hash : "",
+    origin,
+    absolute ? name : relative ? name.substring(dotted ? 0 : 1) : "",
+    href.includes("?") && search !== "" ? `?${encoded(search, ENCODES.query)}` : "",
+    href.includes("#") && fragment ? `#${encoded(fragment, ENCODES.fragment)}` : "",
   ].join("");
 }
 
@@ -80,7 +154,7 @@ function writeHref(s: Scope, e: Emitter, n: N | null): void {
   const text = n === null ? "" : n.type === "StringLiteral" ? n.value : n.type === "TemplateLiteral" && !n.expressions.length ? n.quasis[0].value.cooked : null;
   if (text !== null) {
     const href = inertiaHref(text);
-    if (href === null) fail(s.comp, "FV2110", `\`${text}\` is not a URL: Inertia's \`<Link>\` throws as it renders`, n);
+    if (href === null) fail(s.comp, "FV2110", `\`${text}\` is not a path, a query, a fragment or an http or https URL with a plain host, which is all the server writes as Inertia does: use an \`<a>\``, n);
     e.lit(href === "" ? " href" : ` href="${escapeHtml(href)}"`);
     return;
   }
@@ -192,7 +266,7 @@ function hrefValue(s: Scope, e: Emitter, n: N | null): void {
   const text = n === null ? "" : n.type === "StringLiteral" ? n.value : null;
   if (text !== null) {
     const href = inertiaHref(text);
-    if (href === null) fail(s.comp, "FV2110", `\`${text}\` is not a URL: Inertia's \`<Link>\` throws as it renders`, n);
+    if (href === null) fail(s.comp, "FV2110", `\`${text}\` is not a path, a query, a fragment or an http or https URL with a plain host, which is all the server writes as Inertia does: use an \`<a>\``, n);
     e.stmt(`${rustStr(href)}.to_owned()`);
     return;
   }

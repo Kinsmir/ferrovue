@@ -5,6 +5,8 @@ import { expect, it } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { Link } from "@inertiajs/vue3";
+import { escapeHtml } from "@vue/shared";
+import { inertiaHref } from "../src/plugins/inertia-link.ts";
 
 const FILE = join(import.meta.dirname, "../../../crates/ferrovue/tests/vectors/links.json");
 
@@ -65,4 +67,15 @@ it("links.json is the href Inertia's <Link> writes on the server", async () => {
   const changed = recorded.filter((v, i) => differs(v, i) && !(OLDER_STANDARD && /\^|xn--/i.test(v[0])));
   expect(committed.map(([href]) => href)).toEqual(inputs);
   expect(changed).toEqual([]);
+});
+
+it("the compiler writes a literal href as links.json has it, or refuses it", () => {
+  const committed = JSON.parse(readFileSync(FILE, "utf8")) as [string, string | null][];
+  const refused = committed.filter(([href]) => inertiaHref(href) === null).length;
+  const wrong = committed.filter(([href, want]) => {
+    const got = inertiaHref(href);
+    return got !== null && escapeHtml(got) !== want;
+  });
+  expect(wrong).toEqual([]);
+  expect(committed.length - refused).toBeGreaterThan(1200);
 });

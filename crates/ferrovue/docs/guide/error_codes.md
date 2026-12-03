@@ -2886,9 +2886,9 @@ An object `href` is Inertia's `{ url, method }` pair, as route helpers such as W
 
 ## FV2110
 
-`<Link>`'s literal `href` is not a URL.
+`<Link>`'s literal `href` that the server does not write as Inertia does.
 
-Inertia's `<Link>` parses its `href` with the URL parser against `http://localhost`, which throws for this one, so the page fails to render in Vue as well. Fix the URL.
+Inertia writes a `<Link>`'s `href` as the URL parser reads it. ferrovue writes it the same way for a path (`/users/7`, `users/7`, `./users`), a query (`?page=2`), a fragment (`#top`) and an `http` or `https` URL with a plain host, and refuses a literal `href` of another kind, such as `mailto:…`, `//[::1]/` or one with whitespace at its ends. Use an `<a>` for such links.
 
 ## FV2111
 
