@@ -1,5 +1,9 @@
 {
   "components": "components",
   "out": "generated",
+  "scopeId": "filepath",
+  "viteRoot": "../../../..",
+  "isProduction": false,
+  "comments": false,
   "inertia": { "pages": "pages", "layout": "AppLayout" }
 }
