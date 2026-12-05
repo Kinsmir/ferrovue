@@ -35,8 +35,8 @@ pub struct Slots<'s> {
 /// # Panics
 ///
 /// With the message of the refusal [`try_render`] returns.
-pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) {
-    fv::render::rendered(try_render(out, props, fv_slots));
+pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_page: &fv::inertia::PageObject<'_>) {
+    fv::render::rendered(try_render(out, props, fv_slots, fv_page));
 }
 
 /// [`render`], returning the refusal of a render that cannot write what Vue writes for these
@@ -45,7 +45,7 @@ pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) {
 /// # Errors
 ///
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
-pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) -> Result<(), fv::render::Refused> {
+pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
         67
         + props.section.len()
@@ -61,12 +61,13 @@ pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) -> R
         out.push_str("Settings");
     }));
     out.push_str("</nav>");
+    super::user_menu::try_render(out, &super::user_menu::Props {}, fv_page)?;
     fv::render::slot_into(out, fv_slots.default, None);
     out.push_str("</section>");
     Ok(())
 }
 
 /// The component's markup, for a maud page that shows it.
-pub fn html<'p, 'a>(props: &'p Props<'a>, fv_slots: Slots<'p>) -> fv::html::Html<'p, Props<'a>, impl fv::html::Renderer<Props<'a>> + 'p> {
-    fv::html::Html::markup(props, fv::html::Fallible(move |out: &mut String, props: &Props<'a>| try_render(out, props, fv_slots)))
+pub fn html<'p, 'a>(props: &'p Props<'a>, fv_slots: Slots<'p>, fv_page: &'p fv::inertia::PageObject<'p>) -> fv::html::Html<'p, Props<'a>, impl fv::html::Renderer<Props<'a>> + 'p> {
+    fv::html::Html::markup(props, fv::html::Fallible(move |out: &mut String, props: &Props<'a>| try_render(out, props, fv_slots, fv_page)))
 }

@@ -116,22 +116,22 @@ pub fn page(props: &Props<'_>) -> fv::inertia::Page<'static> {
     fv::inertia::Page::new(PAGE, props).with_render(render_page)
 }
 
-/// Write the page's first visit inside its layouts from the props the visit sends, as Inertia's
-/// `createInertiaApp` renders it.
+/// Write the page's first visit inside its layouts from the page object the visit sends, as
+/// Inertia's `createInertiaApp` renders it.
 ///
 /// # Errors
 ///
 /// When the props are not the page's and its layouts', or a render refuses them.
-pub fn render_page(out: &mut String, props: &fv::inertia::PageProps) -> Result<(), fv::inertia::Error> {
-    let page: Props = fv::inertia::props_of(props)?;
+pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::inertia::Error> {
+    let page: Props = fv::inertia::props_of(fv_page.props())?;
     let fv_refused = std::cell::Cell::new(None);
-    let layout_0: super::app_layout::Props = fv::inertia::props_of(props)?;
-    let fv_page = |out: &mut String| {
+    let layout_0: super::app_layout::Props = fv::inertia::props_of(fv_page.props())?;
+    let fv_content = |out: &mut String| {
         if let Err(e) = try_render(out, &page) {
             fv_refused.set(Some(e));
         }
     };
-    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_page)) })?;
+    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) })?;
     match fv_refused.take() {
         Some(e) => Err(e.into()),
         None => Ok(()),

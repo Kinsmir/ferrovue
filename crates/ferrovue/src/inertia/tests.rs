@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Value, json};
 
-use super::{App, Error, Inertia, Page, Request, Shared, Visit, manifest_version};
+use super::{App, Error, Inertia, Page, PageObject, Request, Shared, Visit, manifest_version};
 
 fn app() -> App {
     App::new(|out, body| {
@@ -276,9 +276,13 @@ fn a_first_visit_writes_the_page_object_and_the_server_render() {
         "Users/Show",
         &json!({ "name": "Ada </script><b>", "bio": "a/b" }),
     )
-    .with_render(|out, props| {
+    .with_render(|out, page| {
+        assert_eq!(
+            (page.component(), page.url(), page.version()),
+            ("Users/Show", "/u?x=1", Some("v1"))
+        );
         out.push_str("<h1>");
-        crate::core::escape_into(out, props["name"].as_str().unwrap());
+        crate::core::escape_into(out, page.props()["name"].as_str().unwrap());
         out.push_str("</h1>");
         Ok(())
     });
@@ -568,4 +572,24 @@ fn a_link_writes_the_href_inertia_writes() {
         "{} refused",
         refused.len()
     );
+}
+
+#[test]
+fn the_page_props_a_component_reads_fit_its_type_or_refuse() {
+    #[derive(serde::Deserialize)]
+    struct AppName {
+        #[serde(rename = "appName")]
+        app_name: String,
+    }
+    let fits = json!({ "appName": "Shop", "other": 1 });
+    let page = PageObject::new("Home", fits.as_object().unwrap(), "/");
+    assert_eq!(
+        super::page_props::<AppName>(&page).unwrap().app_name,
+        "Shop"
+    );
+    let missing = json!({ "other": 1 });
+    let page = PageObject::new("Home", missing.as_object().unwrap(), "/");
+    let refused = super::page_props::<AppName>(&page).err().unwrap();
+    assert_eq!(refused.code(), "FV2120");
+    assert!(refused.to_string().contains("\"Home\""), "{refused}");
 }

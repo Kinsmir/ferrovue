@@ -50,9 +50,9 @@ async fn streamed() -> Response {
 
 async fn user(inertia: Inertia, Params(id): Params<u32>) -> impl IntoResponse {
     let page =
-        Page::new("Users/Show", &serde_json::json!({ "id": id })).with_render(|out, props| {
+        Page::new("Users/Show", &serde_json::json!({ "id": id })).with_render(|out, page| {
             out.push_str("<h1>User ");
-            out.push_str(&props["id"].to_string());
+            out.push_str(&page.props()["id"].to_string());
             out.push_str("</h1>");
             Ok(())
         });

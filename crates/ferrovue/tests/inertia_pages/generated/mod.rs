@@ -15,10 +15,12 @@ pub mod app_layout;
 pub mod card;
 pub mod nav_link;
 pub mod settings_layout;
+pub mod user_menu;
 pub mod home;
 pub mod links;
 pub mod settings_profile;
 pub mod users_show;
+pub mod types;
 pub mod inertia_pages;
 
 /// What a fixture holds besides the props: each slot's content, and the location it renders at.
@@ -57,11 +59,12 @@ impl Fixture {
 pub static COMPONENTS: &[ferrovue::registry::Component] = &[
     ferrovue::registry::Component::new("AppLayout", "components/AppLayout.vue", None),
     ferrovue::registry::Component::new("Card", "components/Card.vue", None),
-    ferrovue::registry::Component::new("Home", "pages/Home.vue", Some(|out, json| ferrovue::registry::render_json(out, json, home::try_render))),
+    ferrovue::registry::Component::new("Home", "pages/Home.vue", None),
     ferrovue::registry::Component::new("Links", "pages/Links.vue", Some(|out, json| ferrovue::registry::render_json(out, json, links::try_render))),
     ferrovue::registry::Component::new("NavLink", "components/NavLink.vue", None),
     ferrovue::registry::Component::new("SettingsLayout", "components/SettingsLayout.vue", None),
-    ferrovue::registry::Component::new("SettingsProfile", "pages/Settings/Profile.vue", Some(|out, json| ferrovue::registry::render_json(out, json, settings_profile::try_render))),
+    ferrovue::registry::Component::new("SettingsProfile", "pages/Settings/Profile.vue", None),
+    ferrovue::registry::Component::new("UserMenu", "components/UserMenu.vue", None),
     ferrovue::registry::Component::new("UsersShow", "pages/Users/Show.vue", Some(|out, json| ferrovue::registry::render_json(out, json, users_show::try_render))),
 ];
 
@@ -93,11 +96,21 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let s_nav = |out: &mut String| out.push_str(fixture.slot("nav").unwrap_or_default());
             let s_default = |out: &mut String| out.push_str(fixture.slot("default").unwrap_or_default());
-            settings_layout::try_render(&mut out, &props, settings_layout::Slots { nav: fixture.slot("nav").map(|_| ferrovue::render::Slot::new(&s_nav)), default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
+            let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
+            settings_layout::try_render(&mut out, &props, settings_layout::Slots { nav: fixture.slot("nav").map(|_| ferrovue::render::Slot::new(&s_nav)), default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }, &page_object).map_err(|e| e.to_string())?;
+        }
+        "UserMenu" => {
+            let props: user_menu::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
+            user_menu::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
         "Home" => {
             let props: home::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
-            home::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+            let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
+            home::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
         "Links" => {
             let props: links::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
@@ -105,7 +118,9 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
         }
         "SettingsProfile" => {
             let props: settings_profile::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
-            settings_profile::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+            let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
+            settings_profile::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
         "UsersShow" => {
             let props: users_show::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
