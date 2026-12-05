@@ -4,7 +4,8 @@ description = "vue-i18n's t() for ferrovue's server-rendered Vue components: mes
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# `src/cldr.rs` is generated from Unicode CLDR data, and carries its licence.
+license = "(MIT OR Apache-2.0) AND Unicode-3.0"
 repository.workspace = true
 documentation = "https://docs.rs/ferrovue-i18n"
 readme = "README.md"
