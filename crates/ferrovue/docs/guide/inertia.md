@@ -29,9 +29,11 @@ Node SSR server.
 
 An [`App`](crate::inertia::App) holds what every page shares: the document a first visit is written
 into, the asset version, and the id of the element the client mounts on (`"app"`). The template
-gets the body, the page object's script and the server-rendered page, and writes the document
-around it with the client's scripts. [`App::from_document`](crate::inertia::App::from_document)
-takes a [`Document`](crate::page::Document) made from the Vite manifest.
+gets a [`FirstVisit`](crate::inertia::FirstVisit): the head elements the page's `<Head>`s add,
+and the body, the page object's script and the server-rendered page. It writes the document around
+them with the client's scripts. [`App::from_document`](crate::inertia::App::from_document) takes a
+[`Document`](crate::page::Document) made from the Vite manifest and puts the head elements in its
+`<head>`.
 
 The asset version is [`manifest_version`](crate::inertia::manifest_version) of the build's
 `.vite/manifest.json`, which changes exactly when the build's files do. A release id serves as
@@ -78,9 +80,11 @@ async fn show(inertia: Inertia, Path(id): Path<u32>) -> Result<Visit, Error> {
 }
 
 let manifest = r#"{ "client/app.ts": { "file": "assets/app-4f2a.js", "isEntry": true } }"#;
-let app = App::new(|out, body| {
-    out.push_str("<!DOCTYPE html><html><head><title>Shop</title></head><body>");
-    out.push_str(body);
+let app = App::new(|out, page| {
+    out.push_str("<!DOCTYPE html><html><head>");
+    out.push_str(page.head());
+    out.push_str("</head><body>");
+    out.push_str(page.body());
     out.push_str(r#"<script type="module" src="/assets/app-4f2a.js"></script></body></html>"#);
 })
 .with_version(manifest_version(manifest));
@@ -94,7 +98,7 @@ let router: Router = Router::new()
 #         use axum::response::IntoResponse;
 #         use axum::extract::FromRequestParts;
 #         let (mut parts, _) = request.into_parts();
-#         parts.extensions.insert(App::new(|out, body| out.push_str(body)).with_version(version.clone()));
+#         parts.extensions.insert(App::new(|out, page| out.push_str(page.body())).with_version(version.clone()));
 #         let inertia = Inertia::from_request_parts(&mut parts, &()).await.unwrap();
 #         let response = show(inertia, Path(7)).await.into_response();
 #         let status = response.status();
@@ -242,7 +246,7 @@ The generated `inertia_pages.rs` holds `PAGES`, every page by name. Hand it to t
 
 ```rust
 # mod inertia_pages { pub static PAGES: &[ferrovue::inertia::PageEntry] = &[]; }
-let app = ferrovue::inertia::App::new(|out, body| out.push_str(body)).with_pages(inertia_pages::PAGES);
+let app = ferrovue::inertia::App::new(|out, page| out.push_str(page.body())).with_pages(inertia_pages::PAGES);
 ```
 
 A page or layout is compiled as Inertia renders it, so the compiler refuses what Inertia could not
@@ -284,7 +288,7 @@ renders (FV2112): use an `<a>` for it.
 
 The compiler refuses what it cannot write as Inertia does: a bound `as` or `method` (FV2108),
 `data` on a `get` link, which Inertia merges into the query (FV2115), and a named slot (FV2114).
-`<Head>` and Inertia's other components are refused for now (FV2116).
+Inertia's components other than `<Link>` and `<Head>` are refused for now (FV2116).
 
 ## The page object
 
@@ -333,6 +337,53 @@ field optional where it may be missing. The compiler refuses `page.props` withou
 and `$page.props`, which takes none (FV2117), a `usePage()` that is not bound to a name (FV2118),
 and fields other than `url`, `component`, `version` and `props` (FV2119).
 
+## Head
+
+`<Head>` from `@inertiajs/vue3` renders on the server as Inertia renders it, in a page, a layout or
+any component below them. Its elements go to the first visit's head, which the app's template
+writes into `<head>`, and the page gets an empty comment in its place:
+
+```vue
+<script setup lang="ts">
+import { Head } from "@inertiajs/vue3";
+
+defineProps<{ user: { name: string; bio?: string } }>();
+</script>
+
+<template>
+  <Head :title="user.name">
+    <meta name="description" :content="user.bio ?? ''" head-key="description" />
+  </Head>
+  <h1>{{ user.name }}</h1>
+</template>
+```
+
+As Inertia's head manager does, the head keeps one `<title>`, the last a `<Head>` gives, and of
+the elements with the same `head-key`, the last, so a page's description replaces its layout's.
+Each element carries `data-inertia`, which the client reads to take over the head. Give the server
+the title template of `createInertiaApp`'s `title` option with
+[`App::with_title`](crate::inertia::App::with_title), so the first visit's `<title>` is the one the
+client writes:
+
+```rust
+use ferrovue::inertia::App;
+
+// createInertiaApp({ title: (title) => (title ? `${title} - Shop` : "Shop"), … })
+let app = App::new(|out, page| {
+    out.push_str("<!DOCTYPE html><html><head>");
+    out.push_str(page.head());
+    out.push_str("</head><body>");
+    out.push_str(page.body());
+    out.push_str("</body></html>");
+})
+.with_title(|title| if title.is_empty() { "Shop".to_owned() } else { format!("{title} - Shop") });
+```
+
+Inertia writes an element's attributes escaped and its text as it is, so ferrovue refuses text
+holding a `<` as the page renders (FV2121): give a title from data as the `title` prop, which is
+escaped. The compiler takes elements, with `v-if`, whose attributes are literals or strings, and
+refuses components, `v-for`, nested elements, a bound `class` or a `style` (FV2122).
+
 # Redirects
 
 After a form, answer with [`Inertia::redirect`](crate::inertia::Inertia::redirect): `303 See Other`
@@ -358,7 +409,7 @@ async fn home(inertia: Inertia) -> impl Responder {
     inertia.named("Home", &serde_json::json!({ "greeting": "Hello" })).await
 }
 
-let inertia_app = App::new(|out, body| out.push_str(body));
+let inertia_app = App::new(|out, page| out.push_str(page.body()));
 let app = ActixApp::new()
     .app_data(inertia_app)
     .route("/", web::get().to(home));

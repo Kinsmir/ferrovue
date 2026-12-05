@@ -17,5 +17,11 @@
     "url": "/users-show?a=1&b=/",
     "version": "v1"
   },
-  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Users\\/Show\",\"props\":{\"appName\":\"Shop \\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"auth\":{\"name\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\"},\"canEdit\":true,\"errors\":{},\"user\":{\"bio\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"id\":7,\"name\":\"Ada \\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\"}},\"url\":\"\\/users-show?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><header>Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}<span> · &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</span></header><main><!--[--><article class=\"user\"><h1>Ada &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }} <small>#7</small></h1><p>&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</p><a href=\"/users/7/edit\">Edit</a></article><!--]--></main></div></div>"
+  "head": [
+    "<link rel=\"icon\" href=\"/favicon.ico\" data-inertia>",
+    "<meta name=\"robots\" content=\"noindex\" data-inertia>",
+    "<meta name=\"description\" content=\"&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\" data-inertia=\"description\">",
+    "<title data-inertia=\"\">Ada &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }} - Shop</title>"
+  ],
+  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Users\\/Show\",\"props\":{\"appName\":\"Shop \\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"auth\":{\"name\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\"},\"canEdit\":true,\"errors\":{},\"user\":{\"bio\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"id\":7,\"name\":\"Ada \\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\"}},\"url\":\"\\/users-show?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><!----><header>Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}<span> · &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</span></header><main><!--[--><article class=\"user\"><!----><h1>Ada &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }} <small>#7</small></h1><p>&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</p><a href=\"/users/7/edit\">Edit</a></article><!--]--></main></div></div>"
 }

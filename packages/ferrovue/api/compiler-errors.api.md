@@ -1916,8 +1916,8 @@ export const ERRORS: {
         readonly detail: "Inertia merges a `get` link's `data` into the query of its `href` with the `qs` library's rules, which ferrovue does not follow. Write the query into the `href` itself (`` :href=\"`/users?page=${page}`\" ``). `data` on a link of another method is sent with the visit and does not change the HTML, so it is allowed.";
     };
     readonly FV2116: {
-        readonly title: "Inertia component other than `<Link>` in a server-rendered component";
-        readonly detail: "Of the components `@inertiajs/vue3` exports, the server renders `<Link>`. `<Head>`, `<Deferred>`, `<WhenVisible>`, `<InfiniteScroll>`, `<Form>` and the others render by rules ferrovue does not follow yet. Keep them in components the client renders alone, or out of the template.";
+        readonly title: "Inertia component other than `<Link>` and `<Head>` in a server-rendered component";
+        readonly detail: "Of the components `@inertiajs/vue3` exports, the server renders `<Link>` and `<Head>`. `<Deferred>`, `<WhenVisible>`, `<InfiniteScroll>`, `<Form>` and the others render by rules ferrovue does not follow yet. Keep them in components the client renders alone, or out of the template.";
     };
     readonly FV2117: {
         readonly title: "The page's props read without a type";
@@ -1934,6 +1934,14 @@ export const ERRORS: {
     readonly FV2120: {
         readonly title: "Page props that do not fit the type `usePage` names";
         readonly detail: "A component reads the page's props as the type `usePage<T>()` names, from the props the visit sends. When they do not fit it, as when a shared prop the type requires is missing or holds another type, the render is refused: a generated `try_render` returns a `ferrovue::render::Refused` and the visit an error. Share the prop on every page, or make the field optional (`user?: User`).";
+    };
+    readonly FV2121: {
+        readonly title: "Text in `<Head>` holding a `<`";
+        readonly detail: "Inertia's `<Head>` writes the text of its elements into the head as it is, without escaping, so a `<title>{{ name }}</title>` whose `name` holds `</title><script>` would write markup into the document. ferrovue writes such text as Inertia does where it holds no `<`, and refuses the render where it does: a generated `try_render` returns a `ferrovue::render::Refused`. Give the title as the `title` prop, `<Head :title=\"name\" />`, which Inertia escapes.";
+    };
+    readonly FV2122: {
+        readonly title: "`<Head>` content the server does not write as Inertia does";
+        readonly detail: "Inertia's `<Head>` writes the elements of its default slot as their attributes and text read: each attribute with `String()` of its value and the text as it is. ferrovue writes elements, with `v-if`, whose attributes are literals or strings and whose text is literal or interpolated strings, and the `title` prop as a string. Components, `v-for`, an element inside another, `v-bind` of an object, a bound `class` or a `style`, attributes bound to numbers, objects or values that may be absent, and a named slot are refused, and so is a `<Head>` at the root of a component a parent passes `title`: build the value as a string, or declare the attribute as a prop.";
     };
 };
 

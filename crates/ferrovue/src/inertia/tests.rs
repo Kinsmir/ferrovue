@@ -3,12 +3,15 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Value, json};
 
-use super::{App, Error, Inertia, Page, PageObject, Request, Shared, Visit, manifest_version};
+use super::{
+    App, Error, HeadElements, Inertia, Page, PageObject, PageProps, Request, Shared, Visit,
+    manifest_version,
+};
 
 fn app() -> App {
-    App::new(|out, body| {
+    App::new(|out, page| {
         out.push_str("<body>");
-        out.push_str(body);
+        out.push_str(page.body());
         out.push_str("</body>");
     })
     .with_version("v1")
@@ -592,4 +595,87 @@ fn the_page_props_a_component_reads_fit_its_type_or_refuse() {
     let refused = super::page_props::<AppName>(&page).err().unwrap();
     assert_eq!(refused.code(), "FV2120");
     assert!(refused.to_string().contains("\"Home\""), "{refused}");
+}
+
+#[test]
+fn the_head_keeps_one_title_and_the_last_element_of_each_key() {
+    // The order Inertia 3.11's `createHeadManager` gives for the same providers.
+    let head = HeadElements::new();
+    let page_props = PageProps::new();
+    let page = PageObject::new("Home", &page_props, "/").with_head(&head);
+    page.add_head(
+        vec![
+            r#"<meta name="d" content="layout" data-inertia="d">"#.to_owned(),
+            "<meta charset=\"utf-8\" data-inertia>".to_owned(),
+        ],
+        None,
+    );
+    page.add_head(
+        vec![
+            r#"<link rel="icon" href data-inertia>"#.to_owned(),
+            "<title data-inertia>raw <b></title> after".to_owned(),
+            r#"<meta name="d" content="page" data-inertia='d'>"#.to_owned(),
+            r#"<meta name="d" content="page" data-inertia="d">"#.to_owned(),
+            "no element".to_owned(),
+        ],
+        Some("ignored, a <title> is given"),
+    );
+    page.add_head(Vec::new(), Some("T <&>"));
+    page.add_head(Vec::new(), Some(""));
+    assert_eq!(
+        head.collect(&|t| format!("{t} | App")),
+        [
+            "<meta charset=\"utf-8\" data-inertia>",
+            r#"<link rel="icon" href data-inertia>"#,
+            "<title data-inertia=\"\">T &lt;&amp;&gt; | App</title>",
+            r#"<meta name="d" content="page" data-inertia="d">"#,
+            r#"<meta name="d" content="page" data-inertia='d'>"#,
+        ]
+    );
+    assert_eq!(
+        HeadElements::new().collect(&|t| format!("{t} | App")),
+        ["<title data-inertia=\"\"> | App</title>"]
+    );
+    let untitled = HeadElements::new();
+    untitled.push("<title data-inertia>A</title>".to_owned());
+    assert_eq!(
+        untitled.collect(&str::to_owned),
+        ["<title data-inertia>A</title>"]
+    );
+}
+
+#[test]
+fn head_text_with_a_tag_is_refused() {
+    let mut out = String::new();
+    super::head_text_into(&mut out, "Tom & 'Jerry'").unwrap();
+    assert_eq!(out, "Tom & 'Jerry'");
+    let refused = super::head_text_into(&mut out, "</title><script>").unwrap_err();
+    assert_eq!(refused.code(), "FV2121");
+    super::head_attr_into(&mut out, "async", "");
+    super::head_attr_into(&mut out, "content", "a\"<");
+    assert_eq!(out, "Tom & 'Jerry' async content=\"a&quot;&lt;\"");
+}
+
+#[test]
+fn a_first_visit_gives_the_template_the_head_its_heads_add() {
+    let app = App::new(|out, page| {
+        out.push_str(page.head());
+        out.push('|');
+        out.push_str(page.body());
+    })
+    .with_title(|t| format!("{t} - Shop"));
+    let page = Page::new("Home", &json!({})).with_render(|out, page| {
+        page.add_head(
+            vec!["<meta charset=\"utf-8\" data-inertia>".to_owned()],
+            Some("Home"),
+        );
+        out.push_str("<!---->");
+        Ok(())
+    });
+    let visit = block(Inertia::new(app, Request::new("GET", "/")).render(page)).unwrap();
+    let body = visit.body();
+    assert!(
+        body.starts_with("<meta charset=\"utf-8\" data-inertia>\n<title data-inertia=\"\">Home - Shop</title>|<script"),
+        "{body}"
+    );
 }

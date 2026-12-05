@@ -137,7 +137,7 @@ pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> R
             fv_refused.set(Some(e));
         }
     };
-    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) })?;
+    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) }, fv_page)?;
     match fv_refused.take() {
         Some(e) => Err(e.into()),
         None => Ok(()),

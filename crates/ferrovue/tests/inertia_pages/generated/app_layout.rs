@@ -54,8 +54,8 @@ pub struct Slots<'s> {
 /// # Panics
 ///
 /// With the message of the refusal [`try_render`] returns.
-pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) {
-    fv::render::rendered(try_render(out, props, fv_slots));
+pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_page: &fv::inertia::PageObject<'_>) {
+    fv::render::rendered(try_render(out, props, fv_slots, fv_page));
 }
 
 /// [`render`], returning the refusal of a render that cannot write what Vue writes for these
@@ -64,13 +64,34 @@ pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) {
 /// # Errors
 ///
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
-pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) -> Result<(), fv::render::Refused> {
+pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        79
+        86
         + props.app_name.len()
         + props.auth.as_ref().map_or(0, |v| v.name.len())
     );
-    out.push_str("<div class=\"shell\"><header>");
+    out.push_str("<div class=\"shell\">");
+    {
+        let mut fv_head: Vec<String> = Vec::new();
+        {
+            let mut fv_head_element = String::from("<meta");
+            fv_head_element.push_str(" name=\"description\"");
+            fv::inertia::head_attr_into(&mut fv_head_element, "content", &props.app_name);
+            fv_head_element.push_str(" data-inertia=\"description\"");
+            fv_head_element.push('>');
+            fv_head.push(fv_head_element);
+        }
+        {
+            let mut fv_head_element = String::from("<link");
+            fv_head_element.push_str(" rel=\"icon\"");
+            fv_head_element.push_str(" href=\"/favicon.ico\"");
+            fv_head_element.push_str(" data-inertia");
+            fv_head_element.push('>');
+            fv_head.push(fv_head_element);
+        }
+        fv_page.add_head(fv_head, None);
+    }
+    out.push_str("<!----><header>");
     fv::core::escape_into(out, &props.app_name);
     if let Some(fv_auth) = props.auth.as_ref() {
         out.push_str("<span> · ");
@@ -85,6 +106,6 @@ pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>) -> R
 }
 
 /// The component's markup, for a maud page that shows it.
-pub fn html<'p, 'a>(props: &'p Props<'a>, fv_slots: Slots<'p>) -> fv::html::Html<'p, Props<'a>, impl fv::html::Renderer<Props<'a>> + 'p> {
-    fv::html::Html::markup(props, fv::html::Fallible(move |out: &mut String, props: &Props<'a>| try_render(out, props, fv_slots)))
+pub fn html<'p, 'a>(props: &'p Props<'a>, fv_slots: Slots<'p>, fv_page: &'p fv::inertia::PageObject<'p>) -> fv::html::Html<'p, Props<'a>, impl fv::html::Renderer<Props<'a>> + 'p> {
+    fv::html::Html::markup(props, fv::html::Fallible(move |out: &mut String, props: &Props<'a>| try_render(out, props, fv_slots, fv_page)))
 }

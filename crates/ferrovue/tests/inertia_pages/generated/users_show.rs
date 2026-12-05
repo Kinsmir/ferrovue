@@ -50,8 +50,8 @@ impl<'a> Props<'a> {
 /// # Panics
 ///
 /// With the message of the refusal [`try_render`] returns.
-pub fn render(out: &mut String, props: &Props<'_>) {
-    fv::render::rendered(try_render(out, props));
+pub fn render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageObject<'_>) {
+    fv::render::rendered(try_render(out, props, fv_page));
 }
 
 /// [`render`], returning the refusal of a render that cannot write what Vue writes for these
@@ -60,13 +60,36 @@ pub fn render(out: &mut String, props: &Props<'_>) {
 /// # Errors
 ///
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
-pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render::Refused> {
+pub fn try_render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        122
+        129
         + props.user.name.len()
         + props.user.bio.as_deref().map_or(0, str::len)
     );
-    out.push_str("<article class=\"user\"><h1>");
+    out.push_str("<article class=\"user\">");
+    {
+        let mut fv_head: Vec<String> = Vec::new();
+        {
+            let mut fv_head_element = String::from("<meta");
+            fv_head_element.push_str(" name=\"description\"");
+            fv::inertia::head_attr_into(&mut fv_head_element, "content", props.user.bio.as_deref().unwrap_or(""));
+            fv_head_element.push_str(" data-inertia=\"description\"");
+            fv_head_element.push('>');
+            fv_head.push(fv_head_element);
+        }
+        if props.can_edit {
+            {
+                let mut fv_head_element = String::from("<meta");
+                fv_head_element.push_str(" name=\"robots\"");
+                fv_head_element.push_str(" content=\"noindex\"");
+                fv_head_element.push_str(" data-inertia");
+                fv_head_element.push('>');
+                fv_head.push(fv_head_element);
+            }
+        }
+        fv_page.add_head(fv_head, Some(&props.user.name));
+    }
+    out.push_str("<!----><h1>");
     fv::core::escape_into(out, &props.user.name);
     out.push_str(" <small>#");
     fv::core::push_int(out, props.user.id);
@@ -87,24 +110,9 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     Ok(())
 }
 
-/// The component's markup, for a maud page that shows it without hydrating it.
-pub fn html<'p, 'a>(props: &'p Props<'a>) -> fv::html::Html<'p, Props<'a>> {
-    fv::html::Html::markup_fallible(props, render, try_render)
-}
-
-/// The component as an island the client hydrates.
-pub fn island<'p, 'a>(props: &'p Props<'a>) -> fv::html::Html<'p, Props<'a>> {
-    fv::html::Html::island_fallible(NAME, props, render, try_render)
-}
-
-/// [`html`], holding the props: a handler that builds them can return it.
-pub fn into_html<'a>(props: Props<'a>) -> fv::html::Html<'a, Props<'a>> {
-    fv::html::Html::markup_owned_fallible(props, render, try_render)
-}
-
-/// [`island`], holding the props.
-pub fn into_island<'a>(props: Props<'a>) -> fv::html::Html<'a, Props<'a>> {
-    fv::html::Html::island_owned_fallible(NAME, props, render, try_render)
+/// The component's markup, for a maud page that shows it.
+pub fn html<'p, 'a>(props: &'p Props<'a>, fv_page: &'p fv::inertia::PageObject<'p>) -> fv::html::Html<'p, Props<'a>, impl fv::html::Renderer<Props<'a>> + 'p> {
+    fv::html::Html::markup(props, fv::html::Fallible(move |out: &mut String, props: &Props<'a>| try_render(out, props, fv_page)))
 }
 
 /// The page's name in Inertia's protocol, which the client's `resolve` looks up.
@@ -127,11 +135,11 @@ pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> R
     let fv_refused = std::cell::Cell::new(None);
     let layout_0: super::app_layout::Props = fv::inertia::props_of(fv_page.props())?;
     let fv_content = |out: &mut String| {
-        if let Err(e) = try_render(out, &page) {
+        if let Err(e) = try_render(out, &page, fv_page) {
             fv_refused.set(Some(e));
         }
     };
-    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) })?;
+    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) }, fv_page)?;
     match fv_refused.take() {
         Some(e) => Err(e.into()),
         None => Ok(()),

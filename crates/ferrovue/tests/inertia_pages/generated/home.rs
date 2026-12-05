@@ -38,10 +38,32 @@ pub fn render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageOb
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
 pub fn try_render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        57
+        64
         + props.greeting.len()
     );
-    out.push_str("<!--[--><h1>");
+    out.push_str("<!--[-->");
+    {
+        let mut fv_head: Vec<String> = Vec::new();
+        {
+            let mut fv_head_element = String::from("<title");
+            fv_head_element.push_str(" data-inertia");
+            fv_head_element.push('>');
+            fv_head_element.push_str("Home & away");
+            fv_head_element.push_str("</title>");
+            fv_head.push(fv_head_element);
+        }
+        {
+            let mut fv_head_element = String::from("<meta");
+            fv_head_element.push_str(" name=\"greeting\"");
+            fv::inertia::head_attr_into(&mut fv_head_element, "content", &props.greeting);
+            fv_head_element.push_str(" async");
+            fv_head_element.push_str(" data-inertia");
+            fv_head_element.push('>');
+            fv_head.push(fv_head_element);
+        }
+        fv_page.add_head(fv_head, None);
+    }
+    out.push_str("<!----><h1>");
     fv::core::escape_into(out, &props.greeting);
     out.push_str("</h1><p>Two roots at ");
     fv::core::escape_into(out, fv_page.url());
@@ -82,7 +104,7 @@ pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> R
             fv_refused.set(Some(e));
         }
     };
-    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) })?;
+    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) }, fv_page)?;
     match fv_refused.take() {
         Some(e) => Err(e.into()),
         None => Ok(()),

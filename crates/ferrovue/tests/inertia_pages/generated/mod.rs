@@ -65,7 +65,7 @@ pub static COMPONENTS: &[ferrovue::registry::Component] = &[
     ferrovue::registry::Component::new("SettingsLayout", "components/SettingsLayout.vue", None),
     ferrovue::registry::Component::new("SettingsProfile", "pages/Settings/Profile.vue", None),
     ferrovue::registry::Component::new("UserMenu", "components/UserMenu.vue", None),
-    ferrovue::registry::Component::new("UsersShow", "pages/Users/Show.vue", Some(|out, json| ferrovue::registry::render_json(out, json, users_show::try_render))),
+    ferrovue::registry::Component::new("UsersShow", "pages/Users/Show.vue", None),
 ];
 
 /// Render one component from its props as JSON, for the conformance suite.
@@ -77,7 +77,9 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let props: app_layout::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let s_default = |out: &mut String| out.push_str(fixture.slot("default").unwrap_or_default());
-            app_layout::try_render(&mut out, &props, app_layout::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
+            let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
+            app_layout::try_render(&mut out, &props, app_layout::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }, &page_object).map_err(|e| e.to_string())?;
         }
         "Card" => {
             let props: card::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
@@ -124,7 +126,9 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
         }
         "UsersShow" => {
             let props: users_show::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
-            users_show::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+            let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
+            users_show::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
         other => return Err(format!("no component called {other}")),
     }

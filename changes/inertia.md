@@ -12,3 +12,5 @@
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#links).
 - `usePage()` from `@inertiajs/vue3` reads the page object on the server in any compiled component: its `url`, `component` and `version`, and its props, shared ones included, typed by `usePage<T>()`. `$page` reads the same in templates.
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#the-page-object).
+- `<Head>` from `@inertiajs/vue3` renders on the server as Inertia renders it: its elements, with one `<title>` and the last element of each `head-key`, go to the first visit's head, which an `inertia::App`'s template writes from `FirstVisit::head` and `App::from_document` puts in `<head>`. `App::with_title` is the server's side of `createInertiaApp`'s `title` option.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#head).

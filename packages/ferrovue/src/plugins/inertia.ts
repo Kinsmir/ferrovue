@@ -13,6 +13,7 @@ import { paramsOf, type Plugin, runOf, scopeOf, slotFieldsOf } from "../plugin.t
 import { markHome, refuseDates, tyOfTs } from "../typescript.ts";
 import { localTy } from "../rust.ts";
 import { inertiaLink } from "./inertia-link.ts";
+import { inertiaHead } from "./inertia-head.ts";
 
 declare module "../model.ts" {
   interface PluginTys {
@@ -258,7 +259,11 @@ export const inertia: Plugin<InertiaRun, InertiaScope> = {
     [...runOf(inertia).pages].map(([file, page]) => ({ file, name: componentName(page) })),
   compiled(comp, code, script) {
     const run = runOf(inertia);
-    if (code.includes("_ctx.$page")) run.readers.add(comp);
+    const importsHead = script.some(
+      (st) => st.type === "ImportDeclaration" && st.source.value === "@inertiajs/vue3" && st.importKind !== "type" &&
+        st.specifiers.some((sp: N) => sp.type === "ImportSpecifier" && sp.importKind !== "type" && (sp.imported.name ?? sp.imported.value) === "Head"),
+    );
+    if (code.includes("_ctx.$page") || importsHead) run.readers.add(comp);
     if (!run.dir) return;
     const imports = new Map<string, string>();
     for (const st of script) {
@@ -320,6 +325,10 @@ export const inertia: Plugin<InertiaRun, InertiaScope> = {
     const local = t.type === "Identifier" ? t.name : t.type === "MemberExpression" && t.object.name === "$setup" ? (t.computed ? t.property.value : t.property.name) : t.type === "CallExpression" && t.callee.name === "_unref" ? t.arguments[0]?.name : undefined;
     const name = local === undefined ? undefined : scopeOf(inertia, s).components.get(local);
     if (name === undefined) return false;
+    if (name === "Head") {
+      inertiaHead(s, e, n);
+      return true;
+    }
     if (name !== "Link") fail(s.comp, "FV2116", `\`<${name}>\` from @inertiajs/vue3 renders by rules ferrovue does not follow yet: keep it out of server-rendered components`, n);
     inertiaLink(s, e, n);
     return true;

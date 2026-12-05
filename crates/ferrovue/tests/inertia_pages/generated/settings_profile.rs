@@ -12,12 +12,13 @@ pub const NAME: &str = "SettingsProfile";
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Props<'a> {
     pub email: Cow<'a, str>,
+    pub user: Cow<'a, str>,
 }
 
 impl<'a> Props<'a> {
     /// Props with its required fields.
-    pub fn new(email: impl Into<Cow<'a, str>>) -> Self {
-        Props { email: email.into() }
+    pub fn new(email: impl Into<Cow<'a, str>>, user: impl Into<Cow<'a, str>>) -> Self {
+        Props { email: email.into(), user: user.into() }
     }
 }
 
@@ -36,15 +37,31 @@ pub fn render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageOb
 /// # Errors
 ///
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
-pub fn try_render(out: &mut String, props: &Props<'_>, _fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
+pub fn try_render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        42
+        65
         + props.email.len()
+        + props.user.len()
     );
-    out.push_str("<form><input name=\"email\" value=\"");
+    let fv_refusals = fv::render::Refusals::new(NAME, "pages/Settings/Profile.vue");
+    out.push_str("<!--[-->");
+    {
+        let mut fv_head: Vec<String> = Vec::new();
+        {
+            let mut fv_head_element = String::from("<title");
+            fv_head_element.push_str(" data-inertia");
+            fv_head_element.push('>');
+            fv_head_element.push_str("Profile of ");
+            fv_refusals.keep(fv::inertia::head_text_into(&mut fv_head_element, &props.user), 11, 30);
+            fv_head_element.push_str("</title>");
+            fv_head.push(fv_head_element);
+        }
+        fv_page.add_head(fv_head, None);
+    }
+    out.push_str("<!----><form><input name=\"email\" value=\"");
     fv::core::escape_into(out, &props.email);
-    out.push_str("\"></form>");
-    Ok(())
+    out.push_str("\"></form><!--]-->");
+    fv_refusals.check(Ok(()))
 }
 
 /// The component's markup, for a maud page that shows it.
@@ -82,7 +99,7 @@ pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> R
             fv_refused.set(Some(e));
         }
     };
-    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_layout_1)) })?;
+    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_layout_1)) }, fv_page)?;
     match fv_refused.take() {
         Some(e) => Err(e.into()),
         None => Ok(()),

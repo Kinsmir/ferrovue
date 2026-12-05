@@ -67,9 +67,9 @@ fn web(route: &mut Router) {
 }
 
 fn app() -> Application {
-    App::new(|out, body| {
+    App::new(|out, page| {
         out.push_str("<body>");
-        out.push_str(body);
+        out.push_str(page.body());
         out.push_str("</body>");
     })
     .with_version("v1")

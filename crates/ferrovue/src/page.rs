@@ -898,12 +898,19 @@ impl Document {
 
     /// Write the document into `out`, with `body`, the components' HTML, inside `<body>`.
     pub fn write_into(&self, out: &mut String, body: &str) {
+        self.write_with_head_into(out, "", body);
+    }
+
+    /// Write the document into `out`, with `extra`, HTML of more elements, at the end of its
+    /// head tags, and `body`, the components' HTML, inside `<body>`.
+    pub fn write_with_head_into(&self, out: &mut String, extra: &str, body: &str) {
         let head = &self.head;
         out.push_str("<!DOCTYPE html>\n<html");
         out.push_str(&head.html_attrs);
         out.push_str(">\n<head>\n");
         for part in [
             head.head_tags.as_str(),
+            extra,
             self.stylesheets.as_str(),
             self.preloads.as_str(),
         ] {
