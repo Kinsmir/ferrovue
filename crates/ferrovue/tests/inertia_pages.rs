@@ -74,7 +74,10 @@ fn first_visits_equal_inertias_server_render() {
 
 #[test]
 fn a_typed_page_renders_as_the_named_one() {
-    let props = users_user_details::Props::new(users_user_details::UsersUserDetailsUser::new(7, "Ada"), true);
+    let props = users_user_details::Props::new(
+        users_user_details::UsersUserDetailsUser::new(7, "Ada"),
+        true,
+    );
     let page = Page {
         component: users_user_details::PAGE.to_owned(),
         props: serde_json::json!({}),
