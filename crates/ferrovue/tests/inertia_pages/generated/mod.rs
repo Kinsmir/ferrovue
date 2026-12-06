@@ -12,14 +12,14 @@
 ferrovue::__compat!(11);
 
 pub mod app_layout;
-pub mod card;
+pub mod info_card;
 pub mod nav_link;
 pub mod settings_layout;
 pub mod user_menu;
-pub mod home;
-pub mod links;
-pub mod settings_profile;
-pub mod users_show;
+pub mod home_page;
+pub mod link_list;
+pub mod settings_profile_form;
+pub mod users_user_details;
 pub mod types;
 pub mod inertia_pages;
 
@@ -58,14 +58,14 @@ impl Fixture {
 /// Every component, sorted by name, for [`ferrovue::registry::Registry`].
 pub static COMPONENTS: &[ferrovue::registry::Component] = &[
     ferrovue::registry::Component::new("AppLayout", "components/AppLayout.vue", None),
-    ferrovue::registry::Component::new("Card", "components/Card.vue", None),
-    ferrovue::registry::Component::new("Home", "pages/Home.vue", None),
-    ferrovue::registry::Component::new("Links", "pages/Links.vue", Some(|out, json| ferrovue::registry::render_json(out, json, links::try_render))),
+    ferrovue::registry::Component::new("HomePage", "pages/HomePage.vue", None),
+    ferrovue::registry::Component::new("InfoCard", "components/InfoCard.vue", None),
+    ferrovue::registry::Component::new("LinkList", "pages/LinkList.vue", Some(|out, json| ferrovue::registry::render_json(out, json, link_list::try_render))),
     ferrovue::registry::Component::new("NavLink", "components/NavLink.vue", None),
     ferrovue::registry::Component::new("SettingsLayout", "components/SettingsLayout.vue", None),
-    ferrovue::registry::Component::new("SettingsProfile", "pages/Settings/Profile.vue", None),
+    ferrovue::registry::Component::new("SettingsProfileForm", "pages/Settings/ProfileForm.vue", None),
     ferrovue::registry::Component::new("UserMenu", "components/UserMenu.vue", None),
-    ferrovue::registry::Component::new("UsersShow", "pages/Users/Show.vue", None),
+    ferrovue::registry::Component::new("UsersUserDetails", "pages/Users/UserDetails.vue", None),
 ];
 
 /// Render one component from its props as JSON, for the conformance suite.
@@ -81,11 +81,11 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
             app_layout::try_render(&mut out, &props, app_layout::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }, &page_object).map_err(|e| e.to_string())?;
         }
-        "Card" => {
-            let props: card::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        "InfoCard" => {
+            let props: info_card::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let fixture: Fixture = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let s_default = |out: &mut String| out.push_str(fixture.slot("default").unwrap_or_default());
-            card::try_render(&mut out, &props, card::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
+            info_card::try_render(&mut out, &props, info_card::Slots { default: fixture.slot("default").map(|_| ferrovue::render::Slot::new(&s_default)) }).map_err(|e| e.to_string())?;
         }
         "NavLink" => {
             let props: nav_link::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
@@ -108,27 +108,27 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
             let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
             user_menu::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
-        "Home" => {
-            let props: home::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        "HomePage" => {
+            let props: home_page::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
-            home::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
+            home_page::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
-        "Links" => {
-            let props: links::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
-            links::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        "LinkList" => {
+            let props: link_list::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            link_list::try_render(&mut out, &props).map_err(|e| e.to_string())?;
         }
-        "SettingsProfile" => {
-            let props: settings_profile::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        "SettingsProfileForm" => {
+            let props: settings_profile_form::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
-            settings_profile::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
+            settings_profile_form::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
-        "UsersShow" => {
-            let props: users_show::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        "UsersUserDetails" => {
+            let props: users_user_details::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;
             let page_object = ferrovue::inertia::PageObject::new(component, &page_props, "/");
-            users_show::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
+            users_user_details::try_render(&mut out, &props, &page_object).map_err(|e| e.to_string())?;
         }
         other => return Err(format!("no component called {other}")),
     }

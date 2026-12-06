@@ -7,7 +7,7 @@
 pub mod generated;
 
 use ferrovue::inertia::{App, Inertia, Request, Visit};
-use generated::{inertia_pages::PAGES, users_show};
+use generated::{inertia_pages::PAGES, users_user_details};
 
 #[derive(serde::Deserialize)]
 struct Fixture {
@@ -74,16 +74,16 @@ fn first_visits_equal_inertias_server_render() {
 
 #[test]
 fn a_typed_page_renders_as_the_named_one() {
-    let props = users_show::Props::new(users_show::UsersShowUser::new(7, "Ada"), true);
+    let props = users_user_details::Props::new(users_user_details::UsersUserDetailsUser::new(7, "Ada"), true);
     let page = Page {
-        component: users_show::PAGE.to_owned(),
+        component: users_user_details::PAGE.to_owned(),
         props: serde_json::json!({}),
         url: "/users/7".to_owned(),
         version: "v1".to_owned(),
     };
     let (head, body) = first_visit(&page, |inertia| {
         inertia
-            .render(users_show::page(&props))
+            .render(users_user_details::page(&props))
             .prop("appName", &"Shop")
             .prop("auth", &serde_json::Value::Null)
     });
@@ -100,7 +100,7 @@ fn a_typed_page_renders_as_the_named_one() {
 #[test]
 fn a_page_missing_its_layouts_props_is_an_error() {
     let page = Page {
-        component: "Users/Show".to_owned(),
+        component: "Users/UserDetails".to_owned(),
         props: serde_json::json!({ "user": { "id": 1, "name": "A" }, "canEdit": false }),
         url: "/".to_owned(),
         version: "v1".to_owned(),

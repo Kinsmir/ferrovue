@@ -18,27 +18,27 @@ const hostile = "</script><b>\"x\" & 'y' {{ z }}";
 
 const CASES: Record<string, { component: string; props: Record<string, unknown> }> = {
   "users-show": {
-    component: "Users/Show",
+    component: "Users/UserDetails",
     props: { appName: `Shop ${hostile}`, auth: { name: hostile }, canEdit: true, errors: {}, user: { bio: hostile, id: 7, name: `Ada ${hostile}` } },
   },
   "users-show-empty": {
-    component: "Users/Show",
+    component: "Users/UserDetails",
     props: { appName: "", auth: null, canEdit: false, errors: {}, user: { id: 0, name: "" } },
   },
   "settings-profile": {
-    component: "Settings/Profile",
+    component: "Settings/ProfileForm",
     props: { appName: "Shop", auth: { name: "Grace" }, email: hostile, errors: {}, section: hostile, user: "Grace & 'co' \"x\" >" },
   },
   links: {
-    component: "Links",
+    component: "LinkList",
     props: { appName: "Shop", auth: null, errors: {}, id: 7, path: "/a b/./c/../d?x='y'&z=<é>#f g", paths: ["users/7", "./users", "../x", "?page=2", "#top", "", "/%2e%2E/x", "https://Ex.COM:443/a", "//cdn.example/x?y", "http://1.2.3.4:8080"] },
   },
   "links-plain": {
-    component: "Links",
+    component: "LinkList",
     props: { appName: "Shop", auth: null, errors: {}, id: 1, path: "/", paths: [] },
   },
   home: {
-    component: "Home",
+    component: "HomePage",
     props: { appName: `Shop ${hostile}`, auth: { name: hostile }, errors: {}, greeting: hostile, unused: { "<": "a prop no component declares" } },
   },
 };

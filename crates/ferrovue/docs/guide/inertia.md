@@ -268,8 +268,19 @@ defineProps<{ user: { id: number } }>();
 </script>
 
 <template>
-  <Link :href="`/users/${user.id}`" class="user" prefetch>Profile</Link>
-  <Link href="/logout" method="post">Log out</Link>
+  <Link
+    :href="`/users/${user.id}`"
+    class="user"
+    prefetch
+  >
+    Profile
+  </Link>
+  <Link
+    href="/logout"
+    method="post"
+  >
+    Log out
+  </Link>
 </template>
 ```
 
@@ -320,7 +331,9 @@ const name = computed(() => page.props.auth?.name ?? "guest");
 </script>
 
 <template>
-  <p :data-page="page.component">{{ page.props.appName }}: {{ name }} at {{ page.url }}</p>
+  <p :data-page="page.component">
+    {{ page.props.appName }}: {{ name }} at {{ page.url }}
+  </p>
 </template>
 ```
 
@@ -352,7 +365,11 @@ defineProps<{ user: { name: string; bio?: string } }>();
 
 <template>
   <Head :title="user.name">
-    <meta name="description" :content="user.bio ?? ''" head-key="description" />
+    <meta
+      name="description"
+      :content="user.bio ?? ''"
+      head-key="description"
+    >
   </Head>
   <h1>{{ user.name }}</h1>
 </template>

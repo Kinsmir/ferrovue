@@ -1,5 +1,7 @@
 <template>
-  <section class="card"><slot /></section>
+  <section class="card">
+    <slot />
+  </section>
 </template>
 
 <style scoped>

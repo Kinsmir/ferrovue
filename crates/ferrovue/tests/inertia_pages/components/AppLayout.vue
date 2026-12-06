@@ -7,8 +7,15 @@ defineProps<{ appName: string; auth: { name: string } | null }>();
 <template>
   <div class="shell">
     <Head>
-      <meta name="description" :content="appName" head-key="description" />
-      <link rel="icon" href="/favicon.ico" />
+      <meta
+        name="description"
+        :content="appName"
+        head-key="description"
+      >
+      <link
+        rel="icon"
+        href="/favicon.ico"
+      >
     </Head>
     <header>{{ appName }}<span v-if="auth"> · {{ auth.name }}</span></header>
     <main><slot /></main>

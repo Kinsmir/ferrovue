@@ -6,7 +6,13 @@ defineProps<{ greeting: string }>();
 </script>
 
 <template>
-  <Head><title>Home &amp; away</title><meta name="greeting" :content="greeting" async /></Head>
+  <Head>
+    <title>Home &amp; away</title><meta
+      name="greeting"
+      :content="greeting"
+      async
+    >
+  </Head>
   <h1>{{ greeting }}</h1>
   <p>Two roots at {{ $page.url }}, the page {{ $page.component }}.</p>
   <UserMenu />

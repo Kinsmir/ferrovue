@@ -47,7 +47,7 @@ pub fn render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_page:
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
 pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        67
+        69
         + props.section.len()
     );
     if props.section.is_empty() {
@@ -58,7 +58,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_>, fv_p
         out.push_str("\"><nav>");
     }
     fv::render::slot_into(out, fv_slots.nav, Some(&mut |out: &mut String| {
-        out.push_str("Settings");
+        out.push_str(" Settings ");
     }));
     out.push_str("</nav>");
     super::user_menu::try_render(out, &super::user_menu::Props {}, fv_page)?;

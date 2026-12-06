@@ -6,8 +6,8 @@
 
 /// Every page, sorted by name.
 pub static PAGES: &[ferrovue::inertia::PageEntry] = &[
-    ferrovue::inertia::PageEntry::new("Home", super::home::render_page),
-    ferrovue::inertia::PageEntry::new("Links", super::links::render_page),
-    ferrovue::inertia::PageEntry::new("Settings/Profile", super::settings_profile::render_page),
-    ferrovue::inertia::PageEntry::new("Users/Show", super::users_show::render_page),
+    ferrovue::inertia::PageEntry::new("HomePage", super::home_page::render_page),
+    ferrovue::inertia::PageEntry::new("LinkList", super::link_list::render_page),
+    ferrovue::inertia::PageEntry::new("Settings/ProfileForm", super::settings_profile_form::render_page),
+    ferrovue::inertia::PageEntry::new("Users/UserDetails", super::users_user_details::render_page),
 ];

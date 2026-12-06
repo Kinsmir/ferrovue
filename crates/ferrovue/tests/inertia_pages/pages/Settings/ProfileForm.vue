@@ -9,5 +9,10 @@ defineProps<{ email: string; user: string }>();
 
 <template>
   <Head><title>Profile of {{ user }}</title></Head>
-  <form><input name="email" :value="email" /></form>
+  <form>
+    <input
+      name="email"
+      :value="email"
+    >
+  </form>
 </template>

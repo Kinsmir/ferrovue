@@ -1,6 +1,6 @@
 {
   "page": {
-    "component": "Settings/Profile",
+    "component": "Settings/ProfileForm",
     "props": {
       "appName": "Shop",
       "auth": {
@@ -19,5 +19,5 @@
     "<meta name=\"description\" content=\"Shop\" data-inertia=\"description\">",
     "<title data-inertia>Profile of Grace & 'co' \"x\" > - Shop</title>"
   ],
-  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Settings\\/Profile\",\"props\":{\"appName\":\"Shop\",\"auth\":{\"name\":\"Grace\"},\"email\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"errors\":{},\"section\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"user\":\"Grace & 'co' \\\"x\\\" >\"},\"url\":\"\\/settings-profile?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><!----><header>Shop<span> · Grace</span></header><main><!--[--><section data-section=\"&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\"><nav><!--[-->Settings<!--]--></nav><p class=\"menu\" data-url=\"/settings-profile?a=1&amp;b=/\" data-page=\"Settings/Profile\">Shop: Grace<span> (v1)</span></p><!--[--><!--[--><!----><form><input name=\"email\" value=\"&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\"></form><!--]--><!--]--></section><!--]--></main></div></div>"
+  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Settings\\/ProfileForm\",\"props\":{\"appName\":\"Shop\",\"auth\":{\"name\":\"Grace\"},\"email\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"errors\":{},\"section\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"user\":\"Grace & 'co' \\\"x\\\" >\"},\"url\":\"\\/settings-profile?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><!----><header>Shop<span> · Grace</span></header><main><!--[--><section data-section=\"&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\"><nav><!--[--> Settings <!--]--></nav><p class=\"menu\" data-url=\"/settings-profile?a=1&amp;b=/\" data-page=\"Settings/ProfileForm\">Shop: Grace<span> (v1)</span></p><!--[--><!--[--><!----><form><input name=\"email\" value=\"&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\"></form><!--]--><!--]--></section><!--]--></main></div></div>"
 }
