@@ -64,9 +64,9 @@ struct User {
 async fn show(inertia: Inertia, Path(id): Path<u32>) -> Result<Visit, Error> {
     let user = User { id, name: "Ada".to_owned() };
     let page = Page::new("Users/Show", &serde_json::json!({ "user": user }))
-        .with_render(|out, props| {
+        .with_render(|out, page| {
             out.push_str("<h1>");
-            ferrovue::core::escape_into(out, props["user"]["name"].as_str().unwrap_or_default());
+            ferrovue::core::escape_into(out, page.props()["user"]["name"].as_str().unwrap_or_default());
             out.push_str("</h1>");
             Ok(())
         });
@@ -118,7 +118,8 @@ let router: Router = Router::new()
 [`Page::new`](crate::inertia::Page::new) takes the page component's name, as the client's `resolve`
 looks it up, and anything serde writes as an object, a field per prop.
 [`with_render`](crate::inertia::Page::with_render) renders the first visit on the server from the
-props the visit sends; a page without it is left to the client, which mounts it into an empty
+page object the visit sends ([`PageObject`](crate::inertia::PageObject): its props, URL and
+version); a page without it is left to the client, which mounts it into an empty
 `<div id="app">`. [`Inertia::named`](crate::inertia::Inertia::named) makes such a page in one call.
 
 ## Props
@@ -284,6 +285,53 @@ renders (FV2112): use an `<a>` for it.
 The compiler refuses what it cannot write as Inertia does: a bound `as` or `method` (FV2108),
 `data` on a `get` link, which Inertia merges into the query (FV2115), and a named slot (FV2114).
 `<Head>` and Inertia's other components are refused for now (FV2116).
+
+## The page object
+
+`usePage()` reads the page object in any compiled component, a page, a layout or one nested deep
+below them, on the server as on the client. Its type argument types the props, which hold the
+page's own and the shared ones, so a layout or a menu reads the signed-in user without each page
+passing it down:
+
+```ts
+// client/types.ts
+export interface User {
+  name: string;
+}
+
+export interface SharedProps {
+  appName: string;
+  auth: User | null;
+}
+```
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import type { SharedProps } from "../types";
+
+const page = usePage<SharedProps>();
+const name = computed(() => page.props.auth?.name ?? "guest");
+</script>
+
+<template>
+  <p :data-page="page.component">{{ page.props.appName }}: {{ name }} at {{ page.url }}</p>
+</template>
+```
+
+`page.url`, `page.component` and `page.version` need no type, and a template reads them as
+`$page.url` too. A component that reads the page object takes a
+[`PageObject`](crate::inertia::PageObject) as its last render argument, and so does each component
+that renders it; a page's first visit passes the visit's own, so a handler changes nothing. A
+component rendered outside an Inertia visit is given one made with
+[`PageObject::new`](crate::inertia::PageObject::new).
+
+The props are read as the type when the component renders. Props that do not fit it, such as a
+shared prop the type requires that a request did not share, refuse the render (FV2120): make the
+field optional where it may be missing. The compiler refuses `page.props` without a type argument
+and `$page.props`, which takes none (FV2117), a `usePage()` that is not bound to a name (FV2118),
+and fields other than `url`, `component`, `version` and `props` (FV2119).
 
 # Redirects
 

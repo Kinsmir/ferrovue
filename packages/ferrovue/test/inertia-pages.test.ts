@@ -51,8 +51,8 @@ describe("Inertia pages", () => {
     expect(show).toContain('pub const NAME: &str = "UsersShow";');
     expect(show).toContain('pub const PAGE: &str = "Users/Show";');
     expect(show).toContain("pub fn page(props: &Props<'_>) -> fv::inertia::Page<'static> {");
-    expect(show).toContain("let layout_0: super::layout::Props = fv::inertia::props_of(props)?;");
-    expect(show).toContain("super::layout::try_render(out, &layout_0, super::layout::Slots { default: Some(fv::render::Slot::new(&fv_page)) })?;");
+    expect(show).toContain("let layout_0: super::layout::Props = fv::inertia::props_of(fv_page.props())?;");
+    expect(show).toContain("super::layout::try_render(out, &layout_0, super::layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) })?;");
     expect(out.get("inertia_pages.rs")).toContain(
       '    ferrovue::inertia::PageEntry::new("Home", super::home::render_page),\n    ferrovue::inertia::PageEntry::new("Users/Show", super::users_show::render_page),\n',
     );
@@ -66,13 +66,25 @@ describe("Inertia pages", () => {
       "pages/Settings.vue": page('import Layout from "../components/Layout.vue";\nimport Inner from "../components/Inner.vue";\ndefineOptions({ layout: [Layout, Inner] });'),
     });
     const settings = out.get("settings.rs")!;
-    expect(settings).toContain("super::inner::Slots { nav: None, default: Some(fv::render::Slot::new(&fv_page)) }");
+    expect(settings).toContain("super::inner::Slots { nav: None, default: Some(fv::render::Slot::new(&fv_content)) }");
     expect(settings).toContain("super::layout::try_render(out, &layout_0, super::layout::Slots { default: Some(fv::render::Slot::new(&fv_layout_1)) })?;");
   });
 
   it("renders a page without a layout alone", () => {
     const out = project({ "pages/Bare.vue": page("") }, { pages: "pages" });
     expect(out.get("bare.rs")).toContain("    try_render(out, &page)?;\n    Ok(())\n}");
+  });
+
+  it("gives the page object to a page, its layouts and the components below them that read it", () => {
+    const out = project({
+      "components/Layout.vue": LAYOUT.replace("<slot />", "<slot /><footer>{{ $page.url }}</footer>"),
+      "pages/A.vue": page('import { usePage } from "@inertiajs/vue3";\ninterface Shared { appName: string }\nconst page = usePage<Shared>();', "<p>{{ page.props.appName }} {{ page.component }}</p>"),
+    });
+    const a = out.get("a.rs")!;
+    expect(a).toContain("let fv_page_props_page: Shared<'_> = fv::inertia::page_props(fv_page)?;");
+    expect(a).toContain("try_render(out, &page, fv_page)");
+    expect(a).toContain("super::layout::try_render(out, &layout_0, super::layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) }, fv_page)?;");
+    expect(out.get("layout.rs")).toContain("fv_page: &fv::inertia::PageObject<'_>");
   });
 
   it("writes no table for an empty pages folder", () => {
@@ -99,6 +111,11 @@ describe("Inertia pages", () => {
     ["a fallthrough attribute that would reach a `<Link>` prop", "FV2113", { "components/Nav.vue": '<script setup lang="ts">\nimport { Link } from "@inertiajs/vue3";\n</script>\n<template><Link href="/a">a</Link></template>', "pages/A.vue": page('import Nav from "../components/Nav.vue";', '<Nav method="post" />') }, undefined, /`method`, an attribute Nav may be passed, would reach its `<Link>` as a prop/],
     ["a named slot on `<Link>`", "FV2114", { "pages/A.vue": link('<Link href="/a"><template #icon>i</template></Link>') }, undefined, /`<Link>` has only its default slot/],
     ["`data` on a `get` `<Link>`", "FV2115", { "pages/A.vue": link('<Link href="/a" :data="{ page: 2 }">a</Link>') }, undefined, /put the query in `href`/],
+    ["`page.props` read without a type", "FV2117", { "pages/A.vue": page('import { usePage } from "@inertiajs/vue3";\nconst page = usePage();', "<p>{{ page.props.title }}</p>") }, undefined, /`usePage\(\)` names no type for the page's props/],
+    ["`$page.props` in a template", "FV2117", { "pages/A.vue": page("", "<p>{{ $page.props.title }}</p>") }, undefined, /`\$page.props` has no type the compiler can read/],
+    ["a destructured `usePage()`", "FV2118", { "pages/A.vue": page('import { usePage } from "@inertiajs/vue3";\nconst { url } = usePage();', "<p>{{ url }}</p>") }, undefined, /what `usePage\(\)` returns is bound to a name/],
+    ["`usePage()` called in a `computed`", "FV2118", { "pages/A.vue": page('import { computed } from "vue";\nimport { usePage } from "@inertiajs/vue3";\nconst url = computed(() => usePage().url);', "<p>{{ url }}</p>") }, undefined, /`usePage\(\)` is called at the top of `<script setup>`/],
+    ["a field of the page the server does not read", "FV2119", { "pages/A.vue": page("", "<p>{{ $page.flash }}</p>") }, undefined, /`page.flash` is not read on the server/],
     ["Inertia's `<Head>`", "FV2116", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head title="x" />') }, undefined, /`<Head>` from @inertiajs\/vue3 renders by rules ferrovue does not follow yet/],
   ];
 

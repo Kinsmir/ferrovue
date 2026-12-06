@@ -26,8 +26,8 @@ impl<'a> Props<'a> {
 /// # Panics
 ///
 /// With the message of the refusal [`try_render`] returns.
-pub fn render(out: &mut String, props: &Props<'_>) {
-    fv::render::rendered(try_render(out, props));
+pub fn render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageObject<'_>) {
+    fv::render::rendered(try_render(out, props, fv_page));
 }
 
 /// [`render`], returning the refusal of a render that cannot write what Vue writes for these
@@ -36,35 +36,26 @@ pub fn render(out: &mut String, props: &Props<'_>) {
 /// # Errors
 ///
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
-pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render::Refused> {
+pub fn try_render(out: &mut String, props: &Props<'_>, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        42
+        57
         + props.greeting.len()
     );
     out.push_str("<!--[--><h1>");
     fv::core::escape_into(out, &props.greeting);
-    out.push_str("</h1><p>Two roots.</p><!--]-->");
+    out.push_str("</h1><p>Two roots at ");
+    fv::core::escape_into(out, fv_page.url());
+    out.push_str(", the page ");
+    fv::core::escape_into(out, fv_page.component());
+    out.push_str(".</p>");
+    super::user_menu::try_render(out, &super::user_menu::Props {}, fv_page)?;
+    out.push_str("<!--]-->");
     Ok(())
 }
 
-/// The component's markup, for a maud page that shows it without hydrating it.
-pub fn html<'p, 'a>(props: &'p Props<'a>) -> fv::html::Html<'p, Props<'a>> {
-    fv::html::Html::markup_fallible(props, render, try_render)
-}
-
-/// The component as an island the client hydrates.
-pub fn island<'p, 'a>(props: &'p Props<'a>) -> fv::html::Html<'p, Props<'a>> {
-    fv::html::Html::island_fallible(NAME, props, render, try_render)
-}
-
-/// [`html`], holding the props: a handler that builds them can return it.
-pub fn into_html<'a>(props: Props<'a>) -> fv::html::Html<'a, Props<'a>> {
-    fv::html::Html::markup_owned_fallible(props, render, try_render)
-}
-
-/// [`island`], holding the props.
-pub fn into_island<'a>(props: Props<'a>) -> fv::html::Html<'a, Props<'a>> {
-    fv::html::Html::island_owned_fallible(NAME, props, render, try_render)
+/// The component's markup, for a maud page that shows it.
+pub fn html<'p, 'a>(props: &'p Props<'a>, fv_page: &'p fv::inertia::PageObject<'p>) -> fv::html::Html<'p, Props<'a>, impl fv::html::Renderer<Props<'a>> + 'p> {
+    fv::html::Html::markup(props, fv::html::Fallible(move |out: &mut String, props: &Props<'a>| try_render(out, props, fv_page)))
 }
 
 /// The page's name in Inertia's protocol, which the client's `resolve` looks up.
@@ -76,22 +67,22 @@ pub fn page(props: &Props<'_>) -> fv::inertia::Page<'static> {
     fv::inertia::Page::new(PAGE, props).with_render(render_page)
 }
 
-/// Write the page's first visit inside its layouts from the props the visit sends, as Inertia's
-/// `createInertiaApp` renders it.
+/// Write the page's first visit inside its layouts from the page object the visit sends, as
+/// Inertia's `createInertiaApp` renders it.
 ///
 /// # Errors
 ///
 /// When the props are not the page's and its layouts', or a render refuses them.
-pub fn render_page(out: &mut String, props: &fv::inertia::PageProps) -> Result<(), fv::inertia::Error> {
-    let page: Props = fv::inertia::props_of(props)?;
+pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::inertia::Error> {
+    let page: Props = fv::inertia::props_of(fv_page.props())?;
     let fv_refused = std::cell::Cell::new(None);
-    let layout_0: super::app_layout::Props = fv::inertia::props_of(props)?;
-    let fv_page = |out: &mut String| {
-        if let Err(e) = try_render(out, &page) {
+    let layout_0: super::app_layout::Props = fv::inertia::props_of(fv_page.props())?;
+    let fv_content = |out: &mut String| {
+        if let Err(e) = try_render(out, &page, fv_page) {
             fv_refused.set(Some(e));
         }
     };
-    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_page)) })?;
+    super::app_layout::try_render(out, &layout_0, super::app_layout::Slots { default: Some(fv::render::Slot::new(&fv_content)) })?;
     match fv_refused.take() {
         Some(e) => Err(e.into()),
         None => Ok(()),

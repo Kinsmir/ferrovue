@@ -39,7 +39,7 @@ const CASES: Record<string, { component: string; props: Record<string, unknown> 
   },
   home: {
     component: "Home",
-    props: { appName: "Shop", auth: null, errors: {}, greeting: hostile, unused: { "<": "a prop no component declares" } },
+    props: { appName: `Shop ${hostile}`, auth: { name: hostile }, errors: {}, greeting: hostile, unused: { "<": "a prop no component declares" } },
   },
 };
 

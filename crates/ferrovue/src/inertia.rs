@@ -18,7 +18,7 @@ pub mod link;
 mod tests;
 
 type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
-type Render<'a> = Box<dyn FnOnce(&mut String, &PageProps) -> Result<(), Error> + Send + 'a>;
+type Render<'a> = Box<dyn FnOnce(&mut String, &PageObject<'_>) -> Result<(), Error> + Send + 'a>;
 
 /// The props a visit sends, by name, which a page's server render reads.
 pub type PageProps = Map<String, Value>;
@@ -30,15 +30,99 @@ pub type PageProps = Map<String, Value>;
 /// When the props are not that component's.
 #[doc(hidden)]
 pub fn props_of<P: serde::de::DeserializeOwned>(props: &PageProps) -> Result<P, Error> {
-    P::deserialize(Value::Object(props.clone()))
-        .map_err(|e| Error::new(format!("the props do not fit the page: {e}")))
+    P::deserialize(props).map_err(|e| Error::new(format!("the props do not fit the page: {e}")))
+}
+
+/// Read the page's props as the type a component's `usePage<T>()` names. For generated code.
+///
+/// # Errors
+///
+/// FV2120 when the props do not fit that type.
+#[doc(hidden)]
+pub fn page_props<P: serde::de::DeserializeOwned>(page: &PageObject<'_>) -> Result<P, Refused> {
+    P::deserialize(page.props).map_err(|e| {
+        Refused::new(
+            "FV2120",
+            format!(
+                "the props of the page {:?} do not fit the type `usePage` names: {e}",
+                page.component
+            ),
+        )
+    })
+}
+
+/// The page object of the visit a server render writes, which `usePage()` and `$page` read in
+/// compiled components: the page's name, its props, shared ones included, its URL and the asset
+/// version, as the client gets them.
+///
+/// # Example
+///
+/// ```
+/// use ferrovue::inertia::{PageObject, PageProps};
+///
+/// let mut props = PageProps::new();
+/// props.insert("name".to_owned(), "Ada".into());
+/// let page = PageObject::new("Users/Show", &props, "/users/7").with_version(Some("v1"));
+/// assert_eq!(page.url(), "/users/7");
+/// assert_eq!(page.props()["name"], "Ada");
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct PageObject<'a> {
+    component: &'a str,
+    props: &'a PageProps,
+    url: &'a str,
+    version: Option<&'a str>,
+}
+
+impl<'a> PageObject<'a> {
+    /// The page `component` (`"Users/Show"`) with `props` at `url`, with no asset version.
+    #[must_use]
+    pub fn new(component: &'a str, props: &'a PageProps, url: &'a str) -> Self {
+        PageObject {
+            component,
+            props,
+            url,
+            version: None,
+        }
+    }
+
+    /// The page with the asset version `version`.
+    #[must_use]
+    pub fn with_version(mut self, version: Option<&'a str>) -> Self {
+        self.version = version;
+        self
+    }
+
+    /// The page component's name: `page.component`.
+    #[must_use]
+    pub fn component(&self) -> &'a str {
+        self.component
+    }
+
+    /// The props the visit sends, shared ones included: `page.props`.
+    #[must_use]
+    pub fn props(&self) -> &'a PageProps {
+        self.props
+    }
+
+    /// The URL of the visit: `page.url`.
+    #[must_use]
+    pub fn url(&self) -> &'a str {
+        self.url
+    }
+
+    /// The asset version, if the app has one: `page.version`.
+    #[must_use]
+    pub fn version(&self) -> Option<&'a str> {
+        self.version
+    }
 }
 
 /// A page of a project's table, the generated `PAGES`: its name and its server render.
 #[derive(Clone, Copy)]
 pub struct PageEntry {
     name: &'static str,
-    render: fn(&mut String, &PageProps) -> Result<(), Error>,
+    render: fn(&mut String, &PageObject<'_>) -> Result<(), Error>,
 }
 
 impl PageEntry {
@@ -47,7 +131,7 @@ impl PageEntry {
     #[must_use]
     pub const fn new(
         name: &'static str,
-        render: fn(&mut String, &PageProps) -> Result<(), Error>,
+        render: fn(&mut String, &PageObject<'_>) -> Result<(), Error>,
     ) -> Self {
         PageEntry { name, render }
     }
@@ -81,9 +165,9 @@ type Template = Arc<dyn Fn(&mut String, &str) + Send + Sync>;
 ///     name: &'static str,
 /// }
 ///
-/// let page = Page::new("Users/Show", &Props { name: "Ada" }).with_render(|out, props| {
+/// let page = Page::new("Users/Show", &Props { name: "Ada" }).with_render(|out, page| {
 ///     out.push_str("<h1>");
-///     ferrovue::core::escape_into(out, props["name"].as_str().unwrap_or_default());
+///     ferrovue::core::escape_into(out, page.props()["name"].as_str().unwrap_or_default());
 ///     out.push_str("</h1>");
 ///     Ok(())
 /// });
@@ -109,11 +193,11 @@ impl<'a> Page<'a> {
     }
 
     /// Server-render the first visit with `render`, which writes the page, inside its layouts,
-    /// from the props the visit sends.
+    /// from the page object the visit sends: its props, URL and version.
     #[must_use]
     pub fn with_render(
         mut self,
-        render: impl FnOnce(&mut String, &PageProps) -> Result<(), Error> + Send + 'a,
+        render: impl FnOnce(&mut String, &PageObject<'_>) -> Result<(), Error> + Send + 'a,
     ) -> Self {
         self.render = Some(Box::new(render));
         self
@@ -837,7 +921,9 @@ impl<'a> Response<'a> {
                 body.push_str("<div data-server-rendered=\"true\" id=\"");
                 crate::core::escape_into(&mut body, app.id());
                 body.push_str("\">");
-                render(&mut body, &sent)?;
+                let object = PageObject::new(&page.component, &sent, &request.url)
+                    .with_version(version.as_deref());
+                render(&mut body, &object)?;
             }
             None => {
                 body.push_str("<div id=\"");

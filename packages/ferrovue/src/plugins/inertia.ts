@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import { type Component, type N } from "../model.ts";
+import { type Component, type N, type Val, opt, STR } from "../model.ts";
 import { rustStr, snake } from "../rust-syntax.ts";
 import { fail, failIn } from "../locate.ts";
 import { GenError } from "../errors.ts";
@@ -10,7 +10,17 @@ import { header } from "../rust.ts";
 import { refuseOutsideProject } from "../files.ts";
 import { takesSlots } from "../children.ts";
 import { paramsOf, type Plugin, runOf, scopeOf, slotFieldsOf } from "../plugin.ts";
+import { markHome, refuseDates, tyOfTs } from "../typescript.ts";
+import { localTy } from "../rust.ts";
 import { inertiaLink } from "./inertia-link.ts";
+
+declare module "../model.ts" {
+  interface PluginTys {
+    /** The Inertia page object: `usePage()` bound to the name `props`, or `$page`, whose `props`
+     * is `null`. */
+    inertiaPage: { k: "inertiaPage"; props: string | null };
+  }
+}
 
 interface Layout {
   names: string[];
@@ -28,6 +38,8 @@ interface InertiaRun {
   own: Map<Component, Layout>;
   /** The components that set `inheritAttrs: true`. */
   inheriting: Map<Component, N>;
+  /** The components that read the page object, with `usePage()` or `$page`. */
+  readers: Set<Component>;
 }
 
 function pageFiles(root: string, dir: string, under = ""): string[] {
@@ -71,7 +83,7 @@ function optionsOf(st: N): N | null {
 }
 
 function refuseContext(comp: Component, what: string, at?: N): void {
-  const params = paramsOf(comp);
+  const params = paramsOf(comp).filter((p) => p.name !== PAGE_PARAM);
   if (params.length || slotFieldsOf(comp).length) {
     fail(comp, "FV2104", `${what} ${comp.name} takes more than its props (${params.map((p) => `\`${p.name.replace(/^fv_/, "")}\``).join(", ") || "a plugin's slot"}), which an Inertia page and its layouts cannot be given yet`, at);
   }
@@ -83,24 +95,25 @@ function refuseContext(comp: Component, what: string, at?: N): void {
 
 /** The render of the first visit: the page inside its layouts, each given the visit's props. */
 function renderPage(comp: Component, layouts: Component[]): string {
-  const lines = ["    let page: Props = fv::inertia::props_of(props)?;"];
-  const slots = (c: Component): string => (takesSlots(c) ? `, ${c === comp ? "" : `super::${c.module}::`}Slots::default()` : "");
+  const lines = ["    let page: Props = fv::inertia::props_of(fv_page.props())?;"];
+  const reads = (c: Component): string => (c.takes.has(PAGE_PARAM) ? `, ${PAGE_PARAM}` : "");
+  const slots = (c: Component): string => `${takesSlots(c) ? `, ${c === comp ? "" : `super::${c.module}::`}Slots::default()` : ""}${reads(c)}`;
   if (!layouts.length) {
     lines.push(`    try_render(out, &page${slots(comp)})?;`, "    Ok(())");
     return lines.join("\n");
   }
   lines.push("    let fv_refused = std::cell::Cell::new(None);");
-  layouts.forEach((l, i) => lines.push(`    let layout_${i}: super::${l.module}::Props = fv::inertia::props_of(props)?;`));
-  let inner = "fv_page";
-  lines.push(`    let fv_page = |out: &mut String| {
+  layouts.forEach((l, i) => lines.push(`    let layout_${i}: super::${l.module}::Props = fv::inertia::props_of(fv_page.props())?;`));
+  let inner = "fv_content";
+  lines.push(`    let fv_content = |out: &mut String| {
         if let Err(e) = try_render(out, &page${slots(comp)}) {
             fv_refused.set(Some(e));
         }
     };`);
   const slotsOf = (l: Component, content: string): string => {
-    if (!takesSlots(l)) return "";
+    if (!takesSlots(l)) return reads(l);
     const fields = l.slotNames.map((n) => `${snake(n)}: ${n === "default" ? `Some(fv::render::Slot::new(&${content}))` : "None"}`);
-    return `, super::${l.module}::Slots { ${fields.join(", ")} }`;
+    return `, super::${l.module}::Slots { ${fields.join(", ")} }${reads(l)}`;
   };
   for (let i = layouts.length - 1; i > 0; i--) {
     const l = layouts[i]!;
@@ -147,13 +160,13 @@ pub fn page(props: &Props<'_>) -> fv::inertia::Page<'static> {
     fv::inertia::Page::new(PAGE, props).with_render(render_page)
 }
 
-/// Write the page's first visit${layouts.length ? " inside its layouts" : ""} from the props the visit sends, as Inertia's
-/// \`createInertiaApp\` renders it.
+/// Write the page's first visit${layouts.length ? " inside its layouts" : ""} from the page object the visit sends, as
+/// Inertia's \`createInertiaApp\` renders it.
 ///
 /// # Errors
 ///
 /// When the props are not the page's${layouts.length ? " and its layouts'" : ""}, or a render refuses them.
-pub fn render_page(out: &mut String, props: &fv::inertia::PageProps) -> Result<(), fv::inertia::Error> {
+pub fn render_page(out: &mut String, fv_page: &fv::inertia::PageObject<'_>) -> Result<(), fv::inertia::Error> {
 ${renderPage(comp, layouts)}
 }
 `;
@@ -179,6 +192,47 @@ ${entries.map(([name, module]) => `    ferrovue::inertia::PageEntry::new(${rustS
 /** The components of `@inertiajs/vue3` a template may use, by the name it imports them as. */
 interface InertiaScope {
   components: Map<string, string>;
+  /** The name `usePage` is imported as. */
+  usePage: string | null;
+  /** The page's props as each `usePage<T>()` binding types them, by the binding's name. */
+  props: Map<string, Val>;
+}
+
+const PAGE_PARAM = "fv_page";
+const PAGE_FIELDS = "`url`, `component`, `version` and `props`";
+
+function usePageCall(s: Parameters<NonNullable<Plugin["scope"]>>[0], n: N): boolean {
+  const name = scopeOf(inertia, s).usePage;
+  return name !== null && n?.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === name;
+}
+
+function thePage(comp: Component, props: string | null): Val {
+  runOf(inertia).readers.add(comp);
+  return { code: PAGE_PARAM, ty: { k: "inertiaPage", props } };
+}
+
+function pageField(s: Parameters<NonNullable<Plugin["scope"]>>[0], base: Val & { ty: { k: "inertiaPage" } }, prop: string, n: N): Val {
+  switch (prop) {
+    case "url":
+      return { code: `${PAGE_PARAM}.url()`, ty: STR };
+    case "component":
+      return { code: `${PAGE_PARAM}.component()`, ty: STR };
+    case "version":
+      return { code: `${PAGE_PARAM}.version()`, ty: opt(STR) };
+    case "props": {
+      const typed = base.ty.props === null ? undefined : scopeOf(inertia, s).props.get(base.ty.props);
+      if (typed) return typed;
+      return fail(
+        s.comp,
+        "FV2117",
+        base.ty.props === null
+          ? "`$page.props` has no type the compiler can read: bind `const page = usePage<SharedProps>()` in `<script setup>`, with an interface of the page's props, and read `page.props`"
+          : "`usePage()` names no type for the page's props: give it one, `usePage<SharedProps>()`, an interface of the props the pages share",
+        n,
+      );
+    }
+  }
+  return fail(s.comp, "FV2119", `\`page.${prop}\` is not read on the server: ${PAGE_FIELDS} are`, n);
 }
 
 /** What `@inertiajs/vue3` exports that the server does not run: usable in event handlers alone. */
@@ -187,7 +241,7 @@ const CLIENT_ONLY = new Set(["router", "useForm", "useHttp", "usePoll", "usePref
 export const inertia: Plugin<InertiaRun, InertiaScope> = {
   name: "inertia",
   configure(config, root) {
-    const run: InertiaRun = { dir: null, pages: new Map(), layout: [], own: new Map(), inheriting: new Map() };
+    const run: InertiaRun = { dir: null, pages: new Map(), layout: [], own: new Map(), inheriting: new Map(), readers: new Set() };
     const settings = config.inertia;
     if (!settings) return run;
     const dir = settings.pages.replace(/\/+$/, "");
@@ -202,8 +256,9 @@ export const inertia: Plugin<InertiaRun, InertiaScope> = {
   },
   components: () =>
     [...runOf(inertia).pages].map(([file, page]) => ({ file, name: componentName(page) })),
-  compiled(comp, _code, script) {
+  compiled(comp, code, script) {
     const run = runOf(inertia);
+    if (code.includes("_ctx.$page")) run.readers.add(comp);
     if (!run.dir) return;
     const imports = new Map<string, string>();
     for (const st of script) {
@@ -221,16 +276,44 @@ export const inertia: Plugin<InertiaRun, InertiaScope> = {
       }
     }
   },
-  scope: () => ({ components: new Map() }),
+  scope: () => ({ components: new Map(), usePage: null, props: new Map() }),
   scriptImport(s, st, from) {
     if (from !== "@inertiajs/vue3") return false;
     const { components } = scopeOf(inertia, s);
     for (const sp of st.specifiers) {
       const name: string | null = sp.type === "ImportSpecifier" ? (sp.imported.name ?? sp.imported.value) : null;
       if (name !== null && /^[A-Z]/.test(name) && !CLIENT_ONLY.has(name)) components.set(sp.local.name, name);
+      else if (name === "usePage" && sp.importKind !== "type") scopeOf(inertia, s).usePage = sp.local.name;
       else s.clientOnly.set(sp.local.name, `\`${name ?? "the default export"}\` from @inertiajs/vue3 does not run on the server`);
     }
     return true;
+  },
+  scriptBinding(s, d, lets) {
+    let init = d.init;
+    while (init?.type === "TSAsExpression" || init?.type === "TSSatisfiesExpression" || init?.type === "TSNonNullExpression") init = init.expression;
+    if (!usePageCall(s, init)) return false;
+    if (d.id.type !== "Identifier") fail(s.comp, "FV2118", "what `usePage()` returns is bound to a name, `const page = usePage<SharedProps>()`, and read as `page.props.…`", d.id);
+    const local: string = d.id.name;
+    const typeArg = init.typeParameters?.params?.[0] ?? init.typeArguments?.params?.[0];
+    if (typeArg) {
+      const ty = markHome(tyOfTs(s.comp, typeArg, s.comp.structs), s.comp.name);
+      refuseDates(s.comp, ty, "the page's props", typeArg);
+      if (ty.k !== "struct") fail(s.comp, "FV2117", "`usePage`'s type argument is an interface of the page's props, `usePage<SharedProps>()`", typeArg);
+      const name = `fv_page_props_${snake(local).replace(/^r#/, "")}`;
+      lets.push(`let ${name}: ${localTy(ty, s.comp)} = fv::inertia::page_props(${PAGE_PARAM})?;`);
+      scopeOf(inertia, s).props.set(local, { code: name, ty });
+    }
+    s.setup.set(local, thePage(s.comp, local));
+    return true;
+  },
+  call(s, n) {
+    if (usePageCall(s, n)) fail(s.comp, "FV2118", "`usePage()` is called at the top of `<script setup>` and bound to a name: `const page = usePage<SharedProps>()`", n);
+    return null;
+  },
+  global: (s, name) => (name === "$page" ? thePage(s.comp, null) : null),
+  member: (s, base, prop, n) => (base.ty.k === "inertiaPage" ? pageField(s, base as Val & { ty: { k: "inertiaPage" } }, prop, n) : null),
+  values: {
+    describe: (ty) => (ty.k === "inertiaPage" ? "the Inertia page" : undefined),
   },
   component(s, e, n) {
     const t = n.arguments[0];
@@ -241,6 +324,21 @@ export const inertia: Plugin<InertiaRun, InertiaScope> = {
     inertiaLink(s, e, n);
     return true;
   },
+  params: [
+    {
+      name: PAGE_PARAM,
+      ty: "&fv::inertia::PageObject<'_>",
+      pageTy: "&'p fv::inertia::PageObject<'p>",
+      reads: (c) => runOf(inertia).readers.has(c),
+      test: {
+        lines: [
+          "let page_props: ferrovue::inertia::PageProps = serde_json::from_str(json).map_err(|e| e.to_string())?;",
+          "let page_object = ferrovue::inertia::PageObject::new(component, &page_props, \"/\");",
+        ],
+        arg: "&page_object",
+      },
+    },
+  ],
   items: pageItems,
   modules: () => (runOf(inertia).dir && runOf(inertia).pages.size ? [["inertia_pages.rs", pagesSource()]] : []),
 };

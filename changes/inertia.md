@@ -10,3 +10,5 @@
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#pages-by-name).
 - `<Link>` from `@inertiajs/vue3` renders on the server as Inertia renders it: the element, its attributes, and the `href` normalised as the URL standard parses it.
   [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#links).
+- `usePage()` from `@inertiajs/vue3` reads the page object on the server in any compiled component: its `url`, `component` and `version`, and its props, shared ones included, typed by `usePage<T>()`. `$page` reads the same in templates.
+  [Inertia](https://docs.rs/ferrovue/latest/ferrovue/guide/inertia/index.html#the-page-object).

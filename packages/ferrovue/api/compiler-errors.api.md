@@ -1869,7 +1869,7 @@ export const ERRORS: {
     };
     readonly FV2104: {
         readonly title: "Inertia page or layout that takes more than its props";
-        readonly detail: "The first visit renders the page and its layouts from the props the visit sends. A page or layout that reads the route, a store, the head, a locale, loaders or values provided by an ancestor, or holds `<RouterView>`, needs more than those props, which Inertia pages cannot be given yet: pass the values as props.";
+        readonly detail: "The first visit renders the page and its layouts from the props the visit sends. A page or layout that reads the route, a store, the head, a locale, loaders or values provided by an ancestor, or holds `<RouterView>`, needs more than those props, which Inertia pages cannot be given yet: pass the values as props. The page object, which `usePage()` and `$page` read, is given to them.";
     };
     readonly FV2105: {
         readonly title: "Inertia page or layout with `inheritAttrs: true`";
@@ -1918,6 +1918,22 @@ export const ERRORS: {
     readonly FV2116: {
         readonly title: "Inertia component other than `<Link>` in a server-rendered component";
         readonly detail: "Of the components `@inertiajs/vue3` exports, the server renders `<Link>`. `<Head>`, `<Deferred>`, `<WhenVisible>`, `<InfiniteScroll>`, `<Form>` and the others render by rules ferrovue does not follow yet. Keep them in components the client renders alone, or out of the template.";
+    };
+    readonly FV2117: {
+        readonly title: "The page's props read without a type";
+        readonly detail: "`usePage()` reads the page object, whose `props` are the page's own and the ones every page shares (auth, flash, errors). The compiler types them from `usePage`'s type argument, an interface of the props a component reads: `const page = usePage<SharedProps>()`, then `page.props.auth.user.name`. `usePage()` with no type argument reads `url`, `component` and `version`, and so does `$page` in a template, which takes no type: bind `usePage<T>()` in `<script setup>` to read the props.";
+    };
+    readonly FV2118: {
+        readonly title: "`usePage()` not bound to a name";
+        readonly detail: "`usePage()` is called at the top of `<script setup>` and bound to a name, `const page = usePage<SharedProps>()`, which the template and `computed`s then read. A call elsewhere, or a destructured result, is refused: bind it, and read `page.props.…`.";
+    };
+    readonly FV2119: {
+        readonly title: "Field of the page object that the server does not read";
+        readonly detail: "On the server, the page object `usePage()` and `$page` give has its `url`, `component`, `version` and `props`. Fields such as `clearHistory`, `encryptHistory`, `deferredProps` or `flash` belong to parts of the protocol ferrovue does not follow yet: read them in event handlers alone.";
+    };
+    readonly FV2120: {
+        readonly title: "Page props that do not fit the type `usePage` names";
+        readonly detail: "A component reads the page's props as the type `usePage<T>()` names, from the props the visit sends. When they do not fit it, as when a shared prop the type requires is missing or holds another type, the render is refused: a generated `try_render` returns a `ferrovue::render::Refused` and the visit an error. Share the prop on every page, or make the field optional (`user?: User`).";
     };
 };
 
