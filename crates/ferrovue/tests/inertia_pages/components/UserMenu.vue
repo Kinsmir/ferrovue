@@ -8,7 +8,11 @@ const name = computed(() => page.props.auth?.name ?? "guest");
 </script>
 
 <template>
-  <p class="menu" :data-url="page.url" :data-page="page.component">
+  <p
+    class="menu"
+    :data-url="page.url"
+    :data-page="page.component"
+  >
     {{ page.props.appName }}: {{ name }}<span v-if="page.version"> ({{ page.version }})</span>
   </p>
 </template>

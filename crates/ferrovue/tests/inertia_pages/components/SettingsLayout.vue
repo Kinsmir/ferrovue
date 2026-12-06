@@ -6,7 +6,11 @@ defineProps<{ section: string }>();
 
 <template>
   <section :data-section="section">
-    <nav><slot name="nav">Settings</slot></nav>
+    <nav>
+      <slot name="nav">
+        Settings
+      </slot>
+    </nav>
     <UserMenu />
     <slot />
   </section>

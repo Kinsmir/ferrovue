@@ -87,6 +87,18 @@ describe("Inertia pages", () => {
     expect(out.get("layout.rs")).toContain("fv_page: &fv::inertia::PageObject<'_>");
   });
 
+  it("gives the elements of a `<Head>` to the visit's head and writes a comment in its place", () => {
+    const out = project({
+      "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head :title="title"><meta name="d" :content="title" head-key="d"><title v-if="title">T {{ title }}</title></Head><p>{{ title }}</p>'),
+    });
+    const a = out.get("a.rs")!;
+    expect(a).toContain(`fv::inertia::head_attr_into(&mut fv_head_element, "content", &props.title);`);
+    expect(a).toContain(`fv_head_element.push_str(" data-inertia=\\"d\\"");`);
+    expect(a).toContain("fv::inertia::head_text_into(&mut fv_head_element, &props.title)");
+    expect(a).toContain("fv_page.add_head(fv_head, Some(&props.title));");
+    expect(a).toContain(`out.push_str("<!----><p>");`);
+  });
+
   it("writes no table for an empty pages folder", () => {
     const out = project({ "pages/.keep": "" });
     expect(out.has("inertia_pages.rs")).toBe(false);
@@ -116,7 +128,13 @@ describe("Inertia pages", () => {
     ["a destructured `usePage()`", "FV2118", { "pages/A.vue": page('import { usePage } from "@inertiajs/vue3";\nconst { url } = usePage();', "<p>{{ url }}</p>") }, undefined, /what `usePage\(\)` returns is bound to a name/],
     ["`usePage()` called in a `computed`", "FV2118", { "pages/A.vue": page('import { computed } from "vue";\nimport { usePage } from "@inertiajs/vue3";\nconst url = computed(() => usePage().url);', "<p>{{ url }}</p>") }, undefined, /`usePage\(\)` is called at the top of `<script setup>`/],
     ["a field of the page the server does not read", "FV2119", { "pages/A.vue": page("", "<p>{{ $page.flash }}</p>") }, undefined, /`page.flash` is not read on the server/],
-    ["Inertia's `<Head>`", "FV2116", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head title="x" />') }, undefined, /`<Head>` from @inertiajs\/vue3 renders by rules ferrovue does not follow yet/],
+    ["Inertia's `<Deferred>`", "FV2116", { "pages/A.vue": page('import { Deferred } from "@inertiajs/vue3";', '<Deferred data="x">x</Deferred>') }, undefined, /`<Deferred>` from @inertiajs\/vue3 renders by rules ferrovue does not follow yet/],
+    ["a component in `<Head>`", "FV2122", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";\nimport Layout from "../components/Layout.vue";', '<Head><Layout app-name="x" /></Head>') }, undefined, /a component in `<Head>`/],
+    ["an element inside another in `<Head>`", "FV2122", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head><noscript><img src="/x"></noscript></Head>') }, undefined, /an element inside another in `<Head>`/],
+    ["`v-for` in `<Head>`", "FV2122", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head><meta v-for="n in [1]" name="x"></Head>') }, undefined, /`v-for`, or a `<template>` holding elements, in `<Head>`/],
+    ["a bound `class` in `<Head>`", "FV2122", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head><meta :class="[title]"></Head>') }, undefined, /`class` other than a plain string in `<Head>`/],
+    ["an attribute bound to a number in `<Head>`", "FV2122", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head><meta :content="title.length"></Head>') }, undefined, /`content` bound to a value that is not a string that is present in `<Head>`/],
+    ["a `title` that is a number", "FV2122", { "pages/A.vue": page('import { Head } from "@inertiajs/vue3";', '<Head :title="title.length" />') }, undefined, /a `title` that is not a string in `<Head>`/],
   ];
 
   for (const [what, code, files, inertia, message] of refused) {

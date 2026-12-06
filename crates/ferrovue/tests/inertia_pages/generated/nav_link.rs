@@ -59,10 +59,10 @@ pub fn try_render_scoped(out: &mut String, props: &Props<'_>, fv_slots: Slots<'_
     if fv_attrs.is_empty() {
         out.push_str(" class=\"nav\"");
         out.push_str(fv_attrs.ids());
-        fv_refusals.keep(fv::inertia::link::href_into(out, &props.to), 8, 16);
+        fv_refusals.keep(fv::inertia::link::href_into(out, &props.to), 9, 12);
     } else {
         let fv_href = {
-            fv_refusals.keep(fv::inertia::link::href(&props.to).map(Cow::into_owned), 8, 16)
+            fv_refusals.keep(fv::inertia::link::href(&props.to).map(Cow::into_owned), 9, 12)
         };
         fv::attrs::attrs_into(out, &[
             &[("class", fv::attrs::Attr::str("nav"))],

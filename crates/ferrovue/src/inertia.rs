@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::fmt;
 use std::future::{Future, IntoFuture};
 use std::pin::Pin;
@@ -72,6 +73,7 @@ pub struct PageObject<'a> {
     props: &'a PageProps,
     url: &'a str,
     version: Option<&'a str>,
+    head: Option<&'a HeadElements>,
 }
 
 impl<'a> PageObject<'a> {
@@ -83,6 +85,7 @@ impl<'a> PageObject<'a> {
             props,
             url,
             version: None,
+            head: None,
         }
     }
 
@@ -115,6 +118,193 @@ impl<'a> PageObject<'a> {
     #[must_use]
     pub fn version(&self) -> Option<&'a str> {
         self.version
+    }
+
+    /// The page, with the elements its `<Head>`s add kept in `head`. Without it, they are dropped.
+    #[must_use]
+    pub fn with_head(mut self, head: &'a HeadElements) -> Self {
+        self.head = Some(head);
+        self
+    }
+
+    /// Add the elements of one `<Head>`, with its `title` prop, as Inertia's `<Head>` gives them to
+    /// the head manager. For generated code.
+    #[doc(hidden)]
+    pub fn add_head(&self, mut elements: Vec<String>, title: Option<&str>) {
+        let Some(head) = self.head else {
+            return;
+        };
+        if let Some(title) = title.filter(|t| !t.is_empty())
+            && !elements.iter().any(|e| e.starts_with("<title"))
+        {
+            let mut element = String::from("<title data-inertia=\"\">");
+            crate::core::escape_into(&mut element, title);
+            element.push_str("</title>");
+            elements.push(element);
+        }
+        head.0.borrow_mut().extend(elements);
+    }
+}
+
+/// Write the attribute `name` of an element in a `<Head>`, as Inertia's `<Head>` writes it: bare
+/// when `value` is empty, escaped otherwise. For generated code.
+#[doc(hidden)]
+pub fn head_attr_into(out: &mut String, name: &str, value: &str) {
+    out.push(' ');
+    out.push_str(name);
+    if !value.is_empty() {
+        out.push_str("=\"");
+        crate::core::escape_into(out, value);
+        out.push('"');
+    }
+}
+
+/// Write the text of an element in a `<Head>`, which Inertia's `<Head>` writes as it is, without
+/// escaping. For generated code.
+///
+/// # Errors
+///
+/// FV2121 when `text` holds a `<`, which would write markup into the head.
+#[doc(hidden)]
+pub fn head_text_into(out: &mut String, text: &str) -> Result<(), Refused> {
+    if text.contains('<') {
+        return Err(Refused::new(
+            "FV2121",
+            format!(
+                "the text {text:?} in a `<Head>` holds a `<`, which Inertia writes into the head unescaped, as markup"
+            ),
+        ));
+    }
+    out.push_str(text);
+    Ok(())
+}
+
+/// The elements the `<Head>`s of a first visit add, in the order they render, which the app's
+/// template writes into the document's `<head>`.
+///
+/// # Example
+///
+/// ```
+/// use ferrovue::inertia::HeadElements;
+///
+/// let head = HeadElements::new();
+/// head.push("<title data-inertia>Users</title>".to_owned());
+/// head.push(r#"<meta name="description" content="All users" data-inertia="description">"#.to_owned());
+/// head.push(r#"<meta name="description" content="Ada" data-inertia="description">"#.to_owned());
+/// assert_eq!(
+///     head.collect(&|title| format!("{title} - Shop")),
+///     [
+///         "<title data-inertia>Users - Shop</title>",
+///         r#"<meta name="description" content="Ada" data-inertia="description">"#,
+///     ]
+/// );
+/// ```
+#[derive(Debug, Default)]
+pub struct HeadElements(RefCell<Vec<String>>);
+
+impl HeadElements {
+    /// No elements yet.
+    #[must_use]
+    pub fn new() -> Self {
+        HeadElements::default()
+    }
+
+    /// Add an element, written as HTML.
+    pub fn push(&self, element: String) {
+        self.0.borrow_mut().push(element);
+    }
+
+    /// The head, as Inertia's head manager collects it on the server: one `<title>`, the last,
+    /// its text given to `title` (`createInertiaApp`'s `title` option), and of the elements with
+    /// a `head-key`, written as `data-inertia="key"`, the last of each key. Elements without a key
+    /// come first, in order, then the title, then the keyed elements, each where its key first
+    /// appeared.
+    #[must_use]
+    pub fn collect(&self, title: &dyn Fn(&str) -> String) -> Vec<String> {
+        let elements = self.0.borrow();
+        let mut unkeyed: Vec<String> = Vec::new();
+        let mut keyed: Vec<(String, String)> = Vec::new();
+        let default = title("");
+        if !default.is_empty() {
+            keyed.push((
+                "title".to_owned(),
+                format!("<title data-inertia=\"\">{default}</title>"),
+            ));
+        }
+        for element in elements.iter() {
+            if !element.contains('<') {
+                continue;
+            }
+            let (key, value) = if element.starts_with("<title ") {
+                ("title".to_owned(), titled(element, title))
+            } else if let Some(key) = head_key(element) {
+                (key.to_owned(), element.clone())
+            } else {
+                unkeyed.push(element.clone());
+                continue;
+            };
+            match keyed.iter_mut().find(|(k, _)| *k == key) {
+                Some(slot) => slot.1 = value,
+                None => keyed.push((key, value)),
+            }
+        }
+        unkeyed.extend(keyed.into_iter().map(|(_, v)| v));
+        unkeyed
+    }
+}
+
+/// A `<title …>` element with its text given to `title`, as the head manager's
+/// `/(<title [^>]+>)(.*?)(<\/title>)/s` rewrites it, dropping what follows `</title>`.
+fn titled(element: &str, title: &dyn Fn(&str) -> String) -> String {
+    let Some(open) = element.find('>').filter(|i| *i > "<title ".len()) else {
+        return element.to_owned();
+    };
+    let Some(close) = element[open + 1..].find("</title>") else {
+        return element.to_owned();
+    };
+    let text = &element[open + 1..open + 1 + close];
+    format!("{}{}</title>", &element[..=open], title(text))
+}
+
+/// The first ` data-inertia="key"` of `element` with a key that is not empty, quoted with `"` or
+/// `'`, as the head manager's `/ data-inertia=(["'])[^"']+\1/` finds it.
+fn head_key(element: &str) -> Option<&str> {
+    let mut from = 0;
+    while let Some(i) = element[from..].find(" data-inertia=") {
+        let start = from + i;
+        let after = start + " data-inertia=".len();
+        if let Some(quote @ (b'"' | b'\'')) = element.as_bytes().get(after).copied() {
+            let rest = &element[after + 1..];
+            let len = rest.find(['"', '\'']).unwrap_or(0);
+            if len > 0 && rest.as_bytes()[len] == quote {
+                return Some(&element[start..after + 2 + len]);
+            }
+        }
+        from = after;
+    }
+    None
+}
+
+/// What an app's template writes a first visit from: the elements the page's `<Head>`s add, for
+/// the document's `<head>`, and the body, the page object's script and the server-rendered page.
+#[derive(Debug, Clone, Copy)]
+pub struct FirstVisit<'a> {
+    head: &'a str,
+    body: &'a str,
+}
+
+impl<'a> FirstVisit<'a> {
+    /// The head elements, each on a line of its own as Inertia's server adapters join them, or
+    /// nothing when the page has no `<Head>`.
+    #[must_use]
+    pub fn head(&self) -> &'a str {
+        self.head
+    }
+
+    /// The body: the page object's script and the server-rendered page.
+    #[must_use]
+    pub fn body(&self) -> &'a str {
+        self.body
     }
 }
 
@@ -150,7 +340,8 @@ impl fmt::Debug for PageEntry {
             .finish_non_exhaustive()
     }
 }
-type Template = Arc<dyn Fn(&mut String, &str) + Send + Sync>;
+type Template = Arc<dyn Fn(&mut String, &FirstVisit<'_>) + Send + Sync>;
+type TitleCallback = Arc<dyn Fn(&str) -> String + Send + Sync>;
 
 /// A page component with its props, which [`Inertia::render`] answers a request with: what a
 /// generated page module's `page(&props)` returns, or one made by hand.
@@ -241,9 +432,11 @@ fn object(props: &impl Serialize) -> Result<Vec<(String, Value)>, Error> {
 /// use ferrovue::inertia::{manifest_version, App};
 ///
 /// let manifest = r#"{ "client/app.ts": { "file": "assets/app-4f2a.js", "isEntry": true } }"#;
-/// let app = App::new(|out, body| {
-///     out.push_str("<!DOCTYPE html><html><head><title>Shop</title></head><body>");
-///     out.push_str(body);
+/// let app = App::new(|out, page| {
+///     out.push_str("<!DOCTYPE html><html><head>");
+///     out.push_str(page.head());
+///     out.push_str("</head><body>");
+///     out.push_str(page.body());
 ///     out.push_str(r#"<script type="module" src="/assets/app-4f2a.js"></script></body></html>"#);
 /// })
 /// .with_version(manifest_version(manifest));
@@ -252,6 +445,7 @@ fn object(props: &impl Serialize) -> Result<Vec<(String, Value)>, Error> {
 #[derive(Clone)]
 pub struct App {
     template: Template,
+    title: Option<TitleCallback>,
     version: Option<Arc<str>>,
     id: Arc<str>,
     pages: Vec<&'static [PageEntry]>,
@@ -260,24 +454,38 @@ pub struct App {
 static INSTALLED: RwLock<Option<App>> = RwLock::new(None);
 
 impl App {
-    /// An app whose first visits are written by `template`, given the output and the body: the
-    /// page object's script and the server-rendered page. The template writes the document around
-    /// the body, with the client's scripts.
+    /// An app whose first visits are written by `template`, given the output and the
+    /// [`FirstVisit`]: the head elements the page's `<Head>`s add, and the body, the page object's
+    /// script and the server-rendered page. The template writes the document around them, with
+    /// the client's scripts.
     #[must_use]
-    pub fn new(template: impl Fn(&mut String, &str) + Send + Sync + 'static) -> Self {
+    pub fn new(template: impl Fn(&mut String, &FirstVisit<'_>) + Send + Sync + 'static) -> Self {
         App {
             template: Arc::new(template),
+            title: None,
             version: None,
             id: Arc::from("app"),
             pages: Vec::new(),
         }
     }
 
-    /// An app whose first visits are `document`, the body inside its `<body>`, with the entry
-    /// script and stylesheets it was given.
+    /// An app whose first visits are `document`, the head elements the page's `<Head>`s add
+    /// inside its `<head>` and the body inside its `<body>`, with the entry script and
+    /// stylesheets it was given.
     #[must_use]
     pub fn from_document(document: Document) -> Self {
-        App::new(move |out, body| document.write_into(out, body))
+        App::new(move |out, visit| document.write_with_head_into(out, visit.head(), visit.body()))
+    }
+
+    /// Write the title of a `<Head>` through `title`, as `createInertiaApp`'s `title` option
+    /// does on the client, so the first visit's `<title>` is the one the client writes:
+    /// `.with_title(|title| format!("{title} - Shop"))` for `title: (title) => \`${title} - Shop\``.
+    /// Called with `""` too, for the title of a page with none, which is left out when it
+    /// returns `""`.
+    #[must_use]
+    pub fn with_title(mut self, title: impl Fn(&str) -> String + Send + Sync + 'static) -> Self {
+        self.title = Some(Arc::new(title));
+        self
     }
 
     /// The asset version: a client holding another reloads the page on its next visit. Use
@@ -347,6 +555,7 @@ impl App {
 impl fmt::Debug for App {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("App")
+            .field("titled", &self.title.is_some())
             .field("version", &self.version)
             .field("id", &self.id)
             .field("pages", &self.pages)
@@ -563,9 +772,9 @@ impl Shared {
 /// use ferrovue::inertia::{App, Inertia, Page, Request, Visit};
 ///
 /// # tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
-/// let app = App::new(|out, body| {
+/// let app = App::new(|out, page| {
 ///     out.push_str("<body>");
-///     out.push_str(body);
+///     out.push_str(page.body());
 ///     out.push_str("</body>");
 /// });
 /// let request = Request::new("GET", "/users/7").with_header("X-Inertia", "true");
@@ -916,13 +1125,15 @@ impl<'a> Response<'a> {
             }
         }
         body.push_str("</script>");
+        let elements = HeadElements::new();
         match page.render {
             Some(render) => {
                 body.push_str("<div data-server-rendered=\"true\" id=\"");
                 crate::core::escape_into(&mut body, app.id());
                 body.push_str("\">");
                 let object = PageObject::new(&page.component, &sent, &request.url)
-                    .with_version(version.as_deref());
+                    .with_version(version.as_deref())
+                    .with_head(&elements);
                 render(&mut body, &object)?;
             }
             None => {
@@ -933,7 +1144,18 @@ impl<'a> Response<'a> {
         }
         body.push_str("</div>");
         let mut document = String::with_capacity(body.len() + 512);
-        (app.template)(&mut document, &body);
+        let head = match &app.title {
+            Some(title) => elements.collect(&**title),
+            None => elements.collect(&str::to_owned),
+        }
+        .join("\n");
+        (app.template)(
+            &mut document,
+            &FirstVisit {
+                head: &head,
+                body: &body,
+            },
+        );
         Ok(Visit::Document(document))
     }
 }

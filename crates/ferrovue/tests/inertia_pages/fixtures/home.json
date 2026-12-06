@@ -1,6 +1,6 @@
 {
   "page": {
-    "component": "Home",
+    "component": "HomePage",
     "props": {
       "appName": "Shop </script><b>\"x\" & 'y' {{ z }}",
       "auth": {
@@ -15,5 +15,11 @@
     "url": "/home?a=1&b=/",
     "version": "v1"
   },
-  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"Home\",\"props\":{\"appName\":\"Shop \\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"auth\":{\"name\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\"},\"errors\":{},\"greeting\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"unused\":{\"\\u003c\":\"a prop no component declares\"}},\"url\":\"\\/home?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><header>Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}<span> · &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</span></header><main><!--[--><!--[--><h1>&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</h1><p>Two roots at /home?a=1&amp;b=/, the page Home.</p><p class=\"menu\" data-url=\"/home?a=1&amp;b=/\" data-page=\"Home\">Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}: &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}<span> (v1)</span></p><!--]--><!--]--></main></div></div>"
+  "head": [
+    "<link rel=\"icon\" href=\"/favicon.ico\" data-inertia>",
+    "<meta name=\"greeting\" content=\"&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\" async data-inertia>",
+    "<meta name=\"description\" content=\"Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}\" data-inertia=\"description\">",
+    "<title data-inertia>Home & away - Shop</title>"
+  ],
+  "body": "<script data-page=\"app\" type=\"application/json\">{\"component\":\"HomePage\",\"props\":{\"appName\":\"Shop \\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"auth\":{\"name\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\"},\"errors\":{},\"greeting\":\"\\u003c\\/script>\\u003cb>\\\"x\\\" & 'y' {{ z }}\",\"unused\":{\"\\u003c\":\"a prop no component declares\"}},\"url\":\"\\/home?a=1&b=\\/\",\"version\":\"v1\"}</script><div data-server-rendered=\"true\" id=\"app\"><div class=\"shell\"><!----><header>Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}<span> · &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</span></header><main><!--[--><!--[--><!----><h1>&lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}</h1><p>Two roots at /home?a=1&amp;b=/, the page HomePage.</p><p class=\"menu\" data-url=\"/home?a=1&amp;b=/\" data-page=\"HomePage\">Shop &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}: &lt;/script&gt;&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39; {{ z }}<span> (v1)</span></p><!--]--><!--]--></main></div></div>"
 }

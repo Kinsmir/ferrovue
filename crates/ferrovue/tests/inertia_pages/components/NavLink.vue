@@ -5,7 +5,12 @@ defineProps<{ to: string }>();
 </script>
 
 <template>
-  <Link :href="to" class="nav"><slot /></Link>
+  <Link
+    :href="to"
+    class="nav"
+  >
+    <slot />
+  </Link>
 </template>
 
 <style scoped>
