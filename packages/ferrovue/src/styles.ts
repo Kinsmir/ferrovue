@@ -192,6 +192,11 @@ export interface StyleItem {
   entries: { key: string; css: string; value: N }[];
 }
 
+function cssName(key: string): string {
+  const name = key.startsWith("--") ? key : hyphenate(key);
+  return /^(?:webkit|moz|ms)-/.test(name) ? `-${name}` : name;
+}
+
 function styleItems(s: Scope, n: N, when: string | null): StyleItem[] {
   if (when === "false") return [];
   if (when === "true") when = null;
@@ -202,7 +207,7 @@ function styleItems(s: Scope, n: N, when: string | null): StyleItem[] {
     case "ArrayExpression":
       return n.elements.flatMap((el: N) => (el ? styleItems(s, el, when) : []));
     case "StringLiteral":
-      return [{ cond: when, entries: Object.entries(parseStringStyle(n.value)).map(([key, v]) => ({ key, css: key, value: { type: "StringLiteral", value: v } })) }];
+      return [{ cond: when, entries: Object.entries(parseStringStyle(n.value)).map(([key, v]) => ({ key, css: cssName(key), value: { type: "StringLiteral", value: v } })) }];
     case "ConditionalExpression": {
       const t = cond(s, n.test);
       return [...styleItems(s, n.consequent, both(when, t)), ...styleItems(s, n.alternate, both(when, not(t)))];
@@ -215,7 +220,7 @@ function styleItems(s: Scope, n: N, when: string | null): StyleItem[] {
         cond: when,
         entries: n.properties.map((p: N) => {
           const key = styleKey(s, p);
-          return { key, css: key.startsWith("--") ? key : hyphenate(key), value: p.value };
+          return { key, css: cssName(key), value: p.value };
         }),
       }];
   }

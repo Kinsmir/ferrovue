@@ -116,7 +116,7 @@ packages/ferrovue/src/attrs.ts: OptionalChaining: n?.type => n.type in return n?
 # attrs.ts, `renderAttrs`: `parts` is `[n]` for a node other than `_mergeProps`, and Vue's
 # `_mergeProps` has two arguments or more, so `parts.length === 1` and `parts[0] === n` hold
 # together or not at all.
-# fingerprint: 53e79762ad4c04cb
+# fingerprint: 7c0ab559c5d55a3a
 packages/ferrovue/src/attrs.ts: LogicalOperator: parts.length === 1 && parts[0] === n => parts.length === 1 || parts[0] === n in if (parts.length === 1 && parts[0] === n) {
 packages/ferrovue/src/attrs.ts: ConditionalExpression: parts.length === 1 => true in if (parts.length === 1 && parts[0] === n) {
 packages/ferrovue/src/attrs.ts: ConditionalExpression: parts[0] === n => true in if (parts.length === 1 && parts[0] === n) {
@@ -125,7 +125,7 @@ packages/ferrovue/src/attrs.ts: ConditionalExpression: parts[0] === n => true in
 # `mergeProps`, which refuses an argument that is not an object literal (FV0410) and a computed key
 # or a spread (FV0408), so every part left is an object of plain keys. `attrEntries` compares its
 # side only with "vnode".
-# fingerprint: c98cb19f5e063313
+# fingerprint: cc656da379ad2cc4
 packages/ferrovue/src/attrs.ts: ConditionalExpression: p.type === "ObjectExpression" => true in else if (p.type === "ObjectExpression") sources.push(`&[${attrEntries(s, p, "own").join(", ")}]`);
 packages/ferrovue/src/attrs.ts: StringLiteral: "own" => "" in else if (p.type === "ObjectExpression") sources.push(`&[${attrEntries(s, p, "own").join(", ")}]`);
 packages/ferrovue/src/attrs.ts: StringLiteral: "FV0407" => "" in else fail(s.comp, "FV0407", "attributes must be an object literal", p);
@@ -137,15 +137,15 @@ packages/ferrovue/src/attrs.ts: StringLiteral: "FV0408" => "" in if (p.type !== 
 packages/ferrovue/src/attrs.ts: StringLiteral: "attribute objects hold plain keys" => "" in if (p.type !== "ObjectProperty" || p.computed) fail(s.comp, "FV0408", "attribute objects hold plain keys", p);
 
 # attrs.ts, `staticAttrs`: a callee that is not a name has no `name` to equal `_mergeProps`.
-# fingerprint: 1100c54c4e036522
+# fingerprint: b7f67498c5a64603
 packages/ferrovue/src/attrs.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "_mergeProps") {
 
 # attrs.ts, `staticAttrs`: Vue puts `_attrs` after every object of attributes in `_mergeProps`; only
 # `_ssrGetDirectiveProps` may follow it, and `mergeProps` takes no keys from it, so the keys after
 # `_attrs` are none and `part(false)` is empty.
-# fingerprint: 0bb7b816b485d92c
+# fingerprint: 28c3e33921da643c
 packages/ferrovue/src/attrs.ts: MethodExpression: n.arguments.slice(0, at) => n.arguments in const before = new Set(mergeProps(s, { ...n, arguments: n. … ) }).properties.map((p: N) => p.key.name ?? p.key.value));
-packages/ferrovue/src/attrs.ts: BooleanLiteral: true => false in objectAttrs(s, e, part(false), true);
+packages/ferrovue/src/attrs.ts: BooleanLiteral: true => false in objectAttrs(s, e, part(false), true, tag);
 
 # attrs.ts, `mergeProps`: two different literal classes merged. `classPresent` finds a literal
 # present with the mark or without it, and `literalClass` and `maybeEqual` read the mark only on a
@@ -207,13 +207,13 @@ packages/ferrovue/src/template.ts: ConditionalExpression: x.callee.name === "_ss
 packages/ferrovue/src/template.ts: ArrayDeclaration: [x] => [] in return [x];
 
 # template.ts, `slot`: Vue writes the tag argument of `_ssrRenderAttrs` as a string literal.
-# fingerprint: 70ebc465e4ad70d9
-packages/ferrovue/src/template.ts: ConditionalExpression: a[1].type === "StringLiteral" => true in if (a.length > 1 && !(a[1].type === "StringLiteral" && a[1 … omp, "FV0006", "`ssrRenderAttrs` with a tag argument", n);
+# fingerprint: dca59dd9e69c46ce
+packages/ferrovue/src/template.ts: ConditionalExpression: a[1].type === "StringLiteral" => true in const tag: string | null = a.length > 1 && a[1].type === "StringLiteral" ? a[1].value : null;
 
 # template.ts, `slot`: a call whose callee is not an identifier has no `name`, so it never equals
 # `_ssrRenderDynamicModel`.
-# fingerprint: c885264ebf10bb3c
-packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Iden … me === "_ssrRenderDynamicModel") refuseDynamicModel(s, n);
+# fingerprint: a73a2b1240d7f400
+packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "_ssrRenderDynamicModel") {
 
 # template.ts, `refuseDynamicModel`: Vue writes `_ssrRenderDynamicModel` only for a bound `type`,
 # whose expression the template's source map places inside that directive, so `directiveOwner`
@@ -242,18 +242,18 @@ packages/ferrovue/src/template.ts: OptionalChaining: n?.type => n.type in return
 
 # The expressions of a pushed template literal are calls, `?:`s, `??`s and `_scopeId`: the only bare
 # identifier Vue writes there is `_scopeId`, and only identifiers have a `name`.
-# fingerprint: d3d5dcc9e85ea8ec
+# fingerprint: 1018869454901e95
 packages/ferrovue/src/template.ts: ConditionalExpression: n.name === "_scopeId" => true in if (n.type === "Identifier" && n.name === "_scopeId") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.type === "Identifier" => true in if (n.type === "Identifier" && n.name === "_scopeId") {
 packages/ferrovue/src/template.ts: LogicalOperator: n.type === "Identifier" && n.name === "_scopeId" => n.type === "Identifier" || n.name === "_scopeId" in if (n.type === "Identifier" && n.name === "_scopeId") {
 
 # A call whose callee is not an identifier has no `name`, which matches no case of the switch.
-# fingerprint: 12fb6cb45ffc4665
+# fingerprint: 691896d99c9ecadf
 packages/ferrovue/src/template.ts: ConditionalExpression: n.callee.type === "Identifier" => true in if (n.type === "CallExpression" && n.callee.type === "Identifier") {
 
 # `shown` passes `how` to `asText`, which tells only "template" apart: "text", "attr" and "" take
 # the same path.
-# fingerprint: 8070578b7f16314f
+# fingerprint: 8d958ae1178add7e
 packages/ferrovue/src/template.ts: StringLiteral: "text" => "" in interpolate(s, e, shown(s, unpassedValue(s, a[0]), "text"), a[0]);
 packages/ferrovue/src/template.ts: StringLiteral: "attr" => "" in else renderAttr(s, e, a[0].value, shown(s, a[1], "attr"), a[1]);
 
@@ -261,7 +261,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "attr" => "" in else renderAtt
 # non-literal one only for a directive transform that returns a computed key: its own transforms
 # return literal keys, and a `v-bind` with a dynamic argument or a custom directive goes through
 # `_ssrRenderAttrs(_mergeProps(…))`. The refusal is never reached.
-# fingerprint: 6cee96b27ee2ba79
+# fingerprint: 3aad977c2b39da7a
 packages/ferrovue/src/template.ts: ConditionalExpression: a[0].type !== "StringLiteral" => false in if (a[0].type !== "StringLiteral") fail(s.comp, "FV0417", "attribute names are literal", n);
 packages/ferrovue/src/template.ts: StringLiteral: "FV0417" => "" in if (a[0].type !== "StringLiteral") fail(s.comp, "FV0417", "attribute names are literal", n);
 packages/ferrovue/src/template.ts: StringLiteral: "attribute names are literal" => "" in if (a[0].type !== "StringLiteral") fail(s.comp, "FV0417", "attribute names are literal", n);
@@ -271,7 +271,7 @@ packages/ferrovue/src/template.ts: StringLiteral: "attribute names are literal" 
 
 # Vue writes `??` directly in a pushed template literal only for `v-html`, as `(value) ?? ''`; no
 # other logical expression stands there, and only a logical expression has the operator `??`.
-# fingerprint: 70a96f5a7e30e034
+# fingerprint: c16e551b1cde9edb
 packages/ferrovue/src/template.ts: ConditionalExpression: n.right.value === "" => true in if (n.type === "LogicalExpression" && n.operator === "??" && n.right.type === "StringLiteral" && n.right.value === "") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.operator === "??" => true in if (n.type === "LogicalExpression" && n.operator === "??" && n.right.type === "StringLiteral" && n.right.value === "") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.right.type === "StringLiteral" => true in if (n.type === "LogicalExpression" && n.operator === "??" && n.right.type === "StringLiteral" && n.right.value === "") {
@@ -281,13 +281,13 @@ packages/ferrovue/src/template.ts: LogicalOperator: n.type === "LogicalExpressio
 # The `?:`s Vue writes directly in a pushed template literal have two string branches (a boolean
 # attribute, `selected`, `checked`) or two other branches (`textContent` of a bound object), never
 # one of each.
-# fingerprint: 6a08c2c78aa02701
+# fingerprint: 09b9c7fa0683f81f
 packages/ferrovue/src/template.ts: ConditionalExpression: n.consequent.type === "StringLiteral" => true in if (n.type === "ConditionalExpression" && n.consequent.typ … "StringLiteral" && n.alternate.type === "StringLiteral") {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.alternate.type === "StringLiteral" => true in if (n.type === "ConditionalExpression" && n.consequent.typ … "StringLiteral" && n.alternate.type === "StringLiteral") {
 
 # Every string `?:` Vue writes in a pushed template literal is `test ? " attr" : ""`, whose
 # alternate is empty.
-# fingerprint: a2ef50c1ca8a4de4
+# fingerprint: 5a1cbc74f508383c
 packages/ferrovue/src/template.ts: BlockStatement: { e.close(" else {"); e.lit(n.alternate.value); } => {} in if (n.alternate.value) {
 packages/ferrovue/src/template.ts: ConditionalExpression: n.alternate.value => false in if (n.alternate.value) {
 packages/ferrovue/src/template.ts: StringLiteral: " else {" => "" in e.close(" else {");

@@ -387,7 +387,7 @@ export function readComponent(file: string, root: string, name = basename(file, 
   comp.props = { ...comp.props, fields: distinctFields(comp.props.fields) };
 
   comp.propsAt = propsTy;
-  const defaults = runtimeDefaults(comp, script?.content ?? "");
+  const defaults = runtimeDefaults(script?.content ?? "");
   for (const f of comp.props.fields) {
     if (f.ty.k !== "opt") continue;
     const node = defaults.get(f.js);

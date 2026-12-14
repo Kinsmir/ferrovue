@@ -17,20 +17,6 @@ const BROWSERS = (process.env.FERROVUE_BROWSERS ?? "chromium,firefox,webkit").sp
 
 const PATCHED: Record<string, { browsers?: string[]; server: string; hydrated: string }[]> = {
   "Styles/hostile.json": [{ server: 'style="color:red&quot;&gt;&lt;script&gt;;display:none;"', hydrated: 'style="display: none;"' }],
-  "CssVarsBranch/on.json": [{ server: '<b data-v-d62f6e13="">c</b>', hydrated: '<b data-v-d62f6e13="" style="--d62f6e13-tone: pink;">c</b>' }],
-  "CssVarsShapes/on.json": [{ server: '<b data-v-d62f6e13="">c</b>', hydrated: '<b data-v-d62f6e13="" style="--d62f6e13-tone: teal;">c</b>' }],
-  "CssVarsShapes/hostile.json": [
-    {
-      browsers: ["chromium", "firefox"],
-      server: '<b data-v-d62f6e13="">c</b>',
-      hydrated: `<b data-v-d62f6e13="" style="--d62f6e13-tone: &quot;&lt;/main&gt;&quot; '&lt;i&gt;' &amp;;">c</b>`,
-    },
-    {
-      browsers: ["webkit"],
-      server: '<b data-v-d62f6e13="">c</b>',
-      hydrated: '<b data-v-d62f6e13="" style="--d62f6e13-tone: &quot;&lt;/main&gt;&quot; &quot;&lt;i&gt;&quot; &amp;;">c</b>',
-    },
-  ],
   "CheckboxValues/empty.json": [
     {
       server: `<form><input type="checkbox"><input type="checkbox" checked=""><input type="checkbox" checked=""></form>`,

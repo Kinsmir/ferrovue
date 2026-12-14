@@ -122,6 +122,7 @@ A fixture is a JSON object of props plus optional keys:
 | `Attrs` | Boolean attributes, `:hidden`, empty values, numbers, absent optionals, `data-` / `aria-`, all class shapes |
 | `Enumerated` | The enumerated attributes `contenteditable`, `spellcheck` and `draggable` bound to booleans (written as `"true"` and `"false"`), strings, `""`, `null`, an absent optional, literals and static values, with hostile strings |
 | `SvgXlink` | `xlink:href` and `xlink:title` in SVG, static and bound on `<use>`, `<a>` and `<image>`, with a URL holding `&`, empty values and hostile ones |
+| `SvgIcon`, `SvgIcons` | an `<svg>` root given attributes whose names hold capitals (`viewBox`, `fillRule`, `strokeWidth`), which Vue writes as given, and `v-bind` of an object on a `<foreignObject>`, with empty values and hostile ones |
 | `AttrParts` | Attribute values joined with `+` and template literals, on the root and on an inner element: string, integer, `Float`, boolean, optional and list parts, a value that is one string, an empty one written bare on the root, a literal, `NaN`, the infinities, `-0`, integers beyond 2⁵³ and markup-breaking characters in every string |
 | `JoinBranches` | Class names joined with `+` in `:class`, trimmed at their ends as Vue trims them, after static names, after items that may write nothing and beside a join of two strings; `?:` whose branches join strings and numbers, in `{{ }}` and in an attribute, nested, with a test that narrows an optional prop and its negation; spaces JavaScript trims (U+00A0, U+FEFF, U+2028) and markup-breaking characters in every string |
 | `JoinedAttrs` | `.join()` of strings and integers in attributes, with `'-'`, `''` and the default separator: no items, one empty item and two (written bare where the join is empty), and markup in an item |
@@ -300,7 +301,7 @@ when it names a component that is not in `components/` with fixtures of its own.
 | Dictionaries | `Records`, `FieldedCards`, `Chips`, `Pairs`, `OwnKeys` |
 | HTML comments | `Comments`, `CommentBox`, `TagContent` |
 | Whitespace | `TrimText`, `TrimKept`, `TrimSlots`, `TrimButton` |
-| Attributes | `Attrs`, `BoundObject`, `Keywords`, `MixedTernary`, `Enumerated`, `SvgXlink`, `JoinedAttrs` |
+| Attributes | `Attrs`, `BoundObject`, `Keywords`, `MixedTernary`, `Enumerated`, `SvgXlink`, `SvgIcon`, `SvgIcons`, `JoinedAttrs` |
 | `class` | `Attrs`, `BoundObject`, `VnodeClass`, `AsyncClass`, `JoinBranches` |
 | `style` | `Styles`, `Shown`, `BoundObject` |
 | Scoped styles | `ScopedPage`, `ScopedLeaf`, `ScopedRoot`, `ScopedPair`, `ScopedCard`, `ScopedShelf`, `ScopedRack`, `ScopedFade`, `ScopedTree`, `KebabTree`, `ScopedNav`, `ScopedLink`, `ScopedQuirks` |

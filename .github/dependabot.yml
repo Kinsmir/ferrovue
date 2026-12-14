@@ -35,3 +35,5 @@ updates:
     ignore:
       - dependency-name: "@babel/parser"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "cldr-*"
+        update-types: ["version-update:semver-major"]

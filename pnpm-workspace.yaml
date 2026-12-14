@@ -6,23 +6,30 @@ packages:
 shellEmulator: true
 
 catalog:
-  vue: "3.5.46"
-  "@vue/compiler-sfc": "3.5.46"
-  "@vue/server-renderer": "3.5.46"
-  "@vue/shared": "3.5.46"
-  vue-router: "^5.5.3"
+  vue: "3.5.47"
+  "@vue/compiler-sfc": "3.5.47"
+  "@vue/server-renderer": "3.5.47"
+  "@vue/shared": "3.5.47"
+  vue-router: "^5.7.1"
   pinia: "^4.1.0"
-  vue-i18n: "11.4.23"
-  "@intlify/message-compiler": "11.4.23"
-  "@unhead/vue": "^3.5.4"
-  "@types/node": "^26.6.6"
-  "@vitejs/plugin-vue": "^6.0.11"
+  vue-i18n: "11.5.0"
+  "@intlify/message-compiler": "11.5.0"
+  "@unhead/vue": "^3.5.5"
+  "@types/node": "^26.6.11"
+  "@vitejs/plugin-vue": "^6.1.1"
   happy-dom: "^21.0.4"
-  playwright: "1.65.1"
+  playwright: "1.65.2"
   typescript: "^7.0.2"
-  vite: "^8.3.8"
-  vitest: "^5.1.1"
+  vite: "^8.4.1"
+  vitest: "^5.1.2"
 
 overrides:
   qs: 6.16.2
   minimatch: 11.0.1
+
+minimumReleaseAgeExclude:
+  - "@intlify/core-base@11.5.0"
+  - "@intlify/devtools-types@11.5.0"
+  - "@intlify/message-compiler@11.5.0"
+  - "@intlify/shared@11.5.0"
+  - vue-i18n@11.5.0

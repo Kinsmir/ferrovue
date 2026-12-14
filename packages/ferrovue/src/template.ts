@@ -122,17 +122,18 @@ export function slot(s: Scope, e: Emitter, n: N): void {
         return;
       case "_ssrRenderAttrs":
         if (a[0].type === "AssignmentExpression") s.temps.add(a[0].left.name);
-        if (a.length > 1 && !(a[1].type === "StringLiteral" && a[1].value === "textarea" && rootControlKnown(s, ["value"]))) fail(s.comp, "FV0006", "`ssrRenderAttrs` with a tag argument", n);
+        const tag: string | null = a.length > 1 && a[1].type === "StringLiteral" ? a[1].value : null;
+        if (a.length > 1 && !(tag === "textarea" ? rootControlKnown(s, ["value"]) : tag !== null && keepsAttrCase(tag))) fail(s.comp, "FV0006", "`ssrRenderAttrs` with a tag argument", n);
         if (a[0].type === "SequenceExpression") {
-          renderAttrs(s, e, modelAttrs(s, a[0]));
+          renderAttrs(s, e, modelAttrs(s, a[0]), tag);
           return;
         }
         if (a[0].type === "AssignmentExpression") {
-          if (a.length === 1) directedContent(s, a[0]);
-          renderAttrs(s, e, a[0].right);
+          if (tag !== "textarea") directedContent(s, a[0]);
+          renderAttrs(s, e, a[0].right, tag);
           return;
         }
-        renderAttrs(s, e, a[0]);
+        renderAttrs(s, e, a[0], tag);
         return;
       case "_ssrRenderClass":
         renderClass(s, e, s.vnode ? vnodeClass(s, a[0]) : a[0]);
@@ -177,8 +178,25 @@ export function slot(s: Scope, e: Emitter, n: N): void {
     e.close();
     return;
   }
-  if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "_ssrRenderDynamicModel") refuseDynamicModel(s, n);
+  if (n.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "_ssrRenderDynamicModel") {
+    if (n.arguments[0]?.type === "StringLiteral" && n.arguments[0].value === "checkbox") {
+      slot(s, e, checkboxModel(n));
+      return;
+    }
+    refuseDynamicModel(s, n);
+  }
   fail(s.comp, "FV0006", "this expression cannot be rendered on the server", n);
+}
+
+function checkboxModel(n: N): N {
+  const at = (x: object): N => ({ ...x, loc: n.loc, __fv: n.__fv });
+  const id = (name: string): N => at({ type: "Identifier", name });
+  const call = (callee: N, args: N[]): N => at({ type: "CallExpression", callee, arguments: args });
+  const [, model, value, trueValue] = n.arguments as N[];
+  const test = trueValue === undefined
+    ? at({ type: "ConditionalExpression", test: call(at({ type: "MemberExpression", computed: false, object: id("Array"), property: id("isArray") }), [model]), consequent: call(id("_ssrLooseContain"), [model, value]), alternate: model })
+    : call(id("_ssrLooseEqual"), [model, trueValue]);
+  return at({ type: "ConditionalExpression", test, consequent: at({ type: "StringLiteral", value: " checked" }), alternate: at({ type: "StringLiteral", value: "" }) });
 }
 
 function refuseDynamicModel(s: Scope, n: N): never {

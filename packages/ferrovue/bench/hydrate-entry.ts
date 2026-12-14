@@ -11,7 +11,7 @@ async function runs(count: number, before: () => void, timed: () => unknown): Pr
   const times: number[] = [];
   for (let i = 0; i < count; i++) {
     before();
-    void document.body.offsetHeight;
+    document.body.getBoundingClientRect();
     const start = performance.now();
     await timed();
     times.push(performance.now() - start);

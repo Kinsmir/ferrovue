@@ -39,7 +39,7 @@ pub fn render(out: &mut String, props: &Props<'_>) {
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
 pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        178
+        205
         + props.tone.len()
     );
     if props.on {
@@ -59,7 +59,17 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     } else {
         out.push_str("<!--[--><!---->");
     }
-    out.push_str(if props.on { "<b data-v-d62f6e13>c</b> text " } else { "<!----> text " });
+    if props.on {
+        out.push_str("<b style=\"--d62f6e13-tone:");
+        if props.tone.is_empty() {
+            out.push(' ');
+        } else {
+            fv::core::escape_into(out, &props.tone);
+        }
+        out.push_str(";\" data-v-d62f6e13>c</b> text ");
+    } else {
+        out.push_str("<!----> text ");
+    }
     fv::core::escape_into(out, &props.tone);
     out.push_str("<!--]-->");
     Ok(())

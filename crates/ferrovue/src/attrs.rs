@@ -414,13 +414,45 @@ pub fn merge_props<'a>(sources: &[&[(&'a str, Attr<'a>)]]) -> Vec<(&'a str, Attr
 /// assert_eq!(out, r#" title="&lt;t&gt;" data-v-1 style="display:none;""#);
 /// ```
 pub fn attrs_into(out: &mut String, sources: &[&[(&str, Attr<'_>)]], ids_at: usize, ids: &str) {
+    merged_attrs_into(out, sources, ids_at, ids, false);
+}
+
+/// [`attrs_into`] for an SVG element or a custom element, where Vue writes each attribute name as
+/// it is given, as `ssrRenderAttrs(mergeProps(...sources), tag)` does.
+///
+/// # Example
+///
+/// ```
+/// use ferrovue::attrs::Attr;
+///
+/// let mut out = String::new();
+/// ferrovue::attrs::foreign_attrs_into(&mut out, &[&[("viewBox", Attr::str("0 0 1 1"))]], 0, "");
+/// assert_eq!(out, r#" viewBox="0 0 1 1""#);
+/// ```
+#[doc(hidden)]
+pub fn foreign_attrs_into(
+    out: &mut String,
+    sources: &[&[(&str, Attr<'_>)]],
+    ids_at: usize,
+    ids: &str,
+) {
+    merged_attrs_into(out, sources, ids_at, ids, true);
+}
+
+fn merged_attrs_into(
+    out: &mut String,
+    sources: &[&[(&str, Attr<'_>)]],
+    ids_at: usize,
+    ids: &str,
+    as_given: bool,
+) {
     let merged = merge(sources);
     for (key, value, _) in merged.iter().filter(|m| m.2 <= ids_at) {
-        attr_into(out, key, value);
+        attr_into(out, key, value, as_given);
     }
     out.push_str(ids);
     for (key, value, _) in merged.iter().filter(|m| m.2 > ids_at) {
-        attr_into(out, key, value);
+        attr_into(out, key, value, as_given);
     }
 }
 
@@ -439,12 +471,32 @@ pub fn attrs_into(out: &mut String, sources: &[&[(&str, Attr<'_>)]], ids_at: usi
 /// ```
 pub fn passed_attrs_into(out: &mut String, list: &[(&str, Attr<'_>)], ids: &str) {
     for (key, value) in list {
-        attr_into(out, key, value);
+        attr_into(out, key, value, false);
     }
     out.push_str(ids);
 }
 
-fn attr_into(out: &mut String, key: &str, value: &Attr<'_>) {
+/// [`passed_attrs_into`] for an SVG element or a custom element, where Vue writes each attribute
+/// name as it is given, as `ssrRenderAttrs(attrs, tag)` does.
+///
+/// # Example
+///
+/// ```
+/// use ferrovue::attrs::Attr;
+///
+/// let mut out = String::new();
+/// ferrovue::attrs::passed_foreign_attrs_into(&mut out, &[("viewBox", Attr::str("0 0 1 1"))], " data-v-1");
+/// assert_eq!(out, r#" viewBox="0 0 1 1" data-v-1"#);
+/// ```
+#[doc(hidden)]
+pub fn passed_foreign_attrs_into(out: &mut String, list: &[(&str, Attr<'_>)], ids: &str) {
+    for (key, value) in list {
+        attr_into(out, key, value, true);
+    }
+    out.push_str(ids);
+}
+
+fn attr_into(out: &mut String, key: &str, value: &Attr<'_>, as_given: bool) {
     const IGNORED: [&str; 6] = [
         "key",
         "ref",
@@ -475,7 +527,7 @@ fn attr_into(out: &mut String, key: &str, value: &Attr<'_>) {
                 out.push('"');
             }
         }
-        _ => dynamic_attr_into(out, key, value),
+        _ => dynamic_attr_into(out, key, value, as_given),
     }
 }
 
@@ -515,10 +567,11 @@ fn is_boolean_attr(name: &str) -> bool {
             | "muted"
             | "multiple"
             | "selected"
+            | "webkitdirectory"
     )
 }
 
-fn dynamic_attr_into(out: &mut String, key: &str, value: &Attr<'_>) {
+fn dynamic_attr_into(out: &mut String, key: &str, value: &Attr<'_>, as_given: bool) {
     if !matches!(
         value,
         Attr::Str(_) | Attr::Fmt(_) | Attr::Bool(_) | Attr::Int(_) | Attr::Float(_)
@@ -526,6 +579,7 @@ fn dynamic_attr_into(out: &mut String, key: &str, value: &Attr<'_>) {
         return;
     }
     let name: Cow<'_, str> = match key {
+        _ if as_given => key.into(),
         "acceptCharset" => "accept-charset".into(),
         "htmlFor" => "for".into(),
         "httpEquiv" => "http-equiv".into(),
@@ -573,11 +627,15 @@ fn style_into(out: &mut String, value: &Attr<'_>) {
                 ) {
                     continue;
                 }
-                if key.starts_with("--") || is_lowercase_ascii(key) {
-                    escape_into(out, key);
+                let name: Cow<'_, str> = if key.starts_with("--") || is_lowercase_ascii(key) {
+                    Cow::Borrowed(key)
                 } else {
-                    escape_into(out, &hyphenate(key));
+                    Cow::Owned(hyphenate(key))
+                };
+                if is_vendor_prefixed(&name) {
+                    out.push('-');
                 }
+                escape_into(out, &name);
                 out.push(':');
                 v.write_string(out);
                 out.push(';');
@@ -600,6 +658,12 @@ fn style_into(out: &mut String, value: &Attr<'_>) {
 #[doc(hidden)]
 pub fn style_text_into(out: &mut String, css: &str) {
     style_into(out, &Attr::styles([Attr::str(css)]));
+}
+
+fn is_vendor_prefixed(name: &str) -> bool {
+    ["webkit-", "moz-", "ms-"]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
 }
 
 fn hyphenate(key: &str) -> String {

@@ -555,7 +555,7 @@ export function definePropsType(call: N): N | null {
   return null;
 }
 
-export function runtimeDefaults(comp: Component, content: string): Map<string, N> {
+export function runtimeDefaults(content: string): Map<string, N> {
   const out = new Map<string, N>();
   let program: N[];
   try {
@@ -588,7 +588,6 @@ export function runtimeDefaults(comp: Component, content: string): Map<string, N
     }
   };
   program.forEach(visit);
-  void comp;
   return out;
 }
 

@@ -256,6 +256,8 @@ pub mod string_of;
 pub mod string_search;
 pub mod strings;
 pub mod styles;
+pub mod svg_icon;
+pub mod svg_icons;
 pub mod svg_xlink;
 pub mod swatch;
 pub mod swatch_shelf;
@@ -606,6 +608,8 @@ pub static COMPONENTS: &[ferrovue::registry::Component] = &[
     ferrovue::registry::Component::new("StringSearch", "components/StringSearch.vue", Some(|out, json| ferrovue::registry::render_json(out, json, string_search::try_render))),
     ferrovue::registry::Component::new("Strings", "components/Strings.vue", Some(|out, json| ferrovue::registry::render_json(out, json, strings::try_render))),
     ferrovue::registry::Component::new("Styles", "components/Styles.vue", Some(|out, json| ferrovue::registry::render_json(out, json, styles::try_render))),
+    ferrovue::registry::Component::new("SvgIcon", "components/SvgIcon.vue", Some(|out, json| ferrovue::registry::render_json(out, json, svg_icon::try_render))),
+    ferrovue::registry::Component::new("SvgIcons", "components/SvgIcons.vue", Some(|out, json| ferrovue::registry::render_json(out, json, svg_icons::try_render))),
     ferrovue::registry::Component::new("SvgXlink", "components/SvgXlink.vue", Some(|out, json| ferrovue::registry::render_json(out, json, svg_xlink::try_render))),
     ferrovue::registry::Component::new("Swatch", "components/Swatch.vue", None),
     ferrovue::registry::Component::new("SwatchShelf", "components/SwatchShelf.vue", None),
@@ -1931,6 +1935,14 @@ pub fn render_json(component: &str, json: &str) -> Result<String, String> {
         "Styles" => {
             let props: styles::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
             styles::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        }
+        "SvgIcon" => {
+            let props: svg_icon::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            svg_icon::try_render(&mut out, &props).map_err(|e| e.to_string())?;
+        }
+        "SvgIcons" => {
+            let props: svg_icons::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            svg_icons::try_render(&mut out, &props).map_err(|e| e.to_string())?;
         }
         "SvgXlink" => {
             let props: svg_xlink::Props = serde_json::from_str(json).map_err(|e| e.to_string())?;

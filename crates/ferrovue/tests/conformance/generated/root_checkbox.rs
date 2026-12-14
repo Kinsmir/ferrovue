@@ -51,10 +51,7 @@ pub fn try_render_scoped(out: &mut String, props: &Props, fv_attrs: &fv::attrs::
         }
     } else {
         fv::attrs::attrs_into(out, &[
-            &[
-                ("type", fv::attrs::Attr::str("checkbox")),
-                ("checked", fv::attrs::Attr::Bool(props.model_value)),
-            ],
+            &[("type", fv::attrs::Attr::str("checkbox"))],
             fv_attrs.list(),
             &[("checked", fv::attrs::Attr::Bool(props.model_value))],
         ], 1, "");

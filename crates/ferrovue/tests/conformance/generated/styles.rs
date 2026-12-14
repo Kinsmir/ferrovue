@@ -59,7 +59,7 @@ pub fn render(out: &mut String, props: &Props<'_>) {
 /// The first [`fv::render::Refused`] the render met; `out` then holds what was written before it.
 pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render::Refused> {
     out.reserve(
-        426
+        427
         + props.color.len()
         + props.raw.len()
         + props.accent.as_deref().map_or(0, str::len)
@@ -89,7 +89,7 @@ pub fn try_render(out: &mut String, props: &Props<'_>) -> Result<(), fv::render:
     if props.big {
         out.push_str("gap:1rem;");
     }
-    out.push_str("webkit-line-clamp:");
+    out.push_str("-webkit-line-clamp:");
     fv::core::push_int(out, props.size);
     out.push_str(";\">c</p><p style=\"");
     fv::core::escape_into(out, &props.raw);
