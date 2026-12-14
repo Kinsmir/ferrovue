@@ -109,7 +109,9 @@ describe.each(BROWSERS)("%s", (name) => {
     chunks = [];
     await page.setViewportSize({ width: 800, height: 600 });
     await page.goto(`${ORIGIN}/`);
-    await page.evaluate(async () => void (await window.islands));
+    await page.evaluate(async () => {
+      await window.islands;
+    });
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(300);
   }

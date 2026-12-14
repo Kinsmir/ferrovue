@@ -123,7 +123,6 @@ const SELECT_MATCHES_NO_OPTION = ["Constants/hostile.json", "Constants/typical.j
 const ATTRIBUTE_ON_NO_PROPERTY = ["Builtins/hostile.json", "Builtins/off.json", "Builtins/on.json", "Fallthrough/full.json", "Fallthrough/hostile.json", "Fallthrough/off.json"];
 const ASYNC_AND_CLIENT_ONLY = ["EscapedIdioms/empty.json", "EscapedIdioms/hostile.json", "EscapedIdioms/typical.json", "EscapedNull/hostile.json", "EscapedNull/null.json", "EscapedNull/present.json"];
 const STYLE_THE_CLIENT_DROPS = ["Unsanitised/hostile.json", "CssVars/hostile.json"];
-const CSS_VARS_ONLY_THE_CLIENT_SETS = ["CssVarsBranch/on.json", "CssVarsShapes/on.json", "CssVarsShapes/hostile.json"];
 const HAPPY_DOM_SELECTS_THE_SECOND_OPTION = ["Catalog/high.json"];
 const OPTIONS_THE_SERVER_COMPARES_WITH_NULL = ["SelectText/empty.json", "SelectText/hostile.json", "SelectText/null.json"];
 const KEYS_THE_CLIENT_SETS_OTHERWISE = ["AttrQuirks/absent.json", "AttrQuirks/empty.json", "AttrQuirks/full.json", "AttrQuirks/hostile.json"];
@@ -131,7 +130,7 @@ const TRUE_VALUE_ONLY_THE_CLIENT_WRITES = ["CheckboxValues/empty.json", "Checkbo
 const HAPPY_DOM_REFLECTS_NO_EMPTY_LABEL = ["OptgroupSelect/empty.json"];
 const HOLLOW_SLOTS = [...VUE_DISAGREES].filter((k) => k.startsWith("Hollow/"));
 const LISTENER_NAMES_ONLY_THE_SERVER_MERGES = [...VUE_DISAGREES].filter((k) => k.startsWith("OnPropsRoot/"));
-const CLIENT_RENDER_DIFFERS = new Set([...CLIENT_DIFFERS, ...HOLLOW_SLOTS, ...LISTENER_NAMES_ONLY_THE_SERVER_MERGES, ...SELECT_MATCHES_NO_OPTION, ...ATTRIBUTE_ON_NO_PROPERTY, ...ASYNC_AND_CLIENT_ONLY, ...STYLE_THE_CLIENT_DROPS, ...CSS_VARS_ONLY_THE_CLIENT_SETS, ...HAPPY_DOM_SELECTS_THE_SECOND_OPTION, ...OPTIONS_THE_SERVER_COMPARES_WITH_NULL, ...KEYS_THE_CLIENT_SETS_OTHERWISE, ...TRUE_VALUE_ONLY_THE_CLIENT_WRITES, ...HAPPY_DOM_REFLECTS_NO_EMPTY_LABEL]);
+const CLIENT_RENDER_DIFFERS = new Set([...CLIENT_DIFFERS, ...HOLLOW_SLOTS, ...LISTENER_NAMES_ONLY_THE_SERVER_MERGES, ...SELECT_MATCHES_NO_OPTION, ...ATTRIBUTE_ON_NO_PROPERTY, ...ASYNC_AND_CLIENT_ONLY, ...STYLE_THE_CLIENT_DROPS, ...HAPPY_DOM_SELECTS_THE_SECOND_OPTION, ...OPTIONS_THE_SERVER_COMPARES_WITH_NULL, ...KEYS_THE_CLIENT_SETS_OTHERWISE, ...TRUE_VALUE_ONLY_THE_CLIENT_WRITES, ...HAPPY_DOM_REFLECTS_NO_EMPTY_LABEL]);
 
 it("lists only fixtures that exist, and with scope ids in CLIENT_DIFFERS", () => {
   const scoped = new Set(cases.filter((c) => c.html.includes(" data-v-")).map((c) => `${c.component}/${c.name}`));

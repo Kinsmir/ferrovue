@@ -405,16 +405,16 @@ describes both.
 ## Versions
 
 Byte-identical output depends on Vue's own SSR compiler, so ferrovue compiles with an exact
-`@vue/compiler-sfc` (currently 3.5.46), and its conformance fixtures are recorded from one version
+`@vue/compiler-sfc` (currently 3.5.47), and its conformance fixtures are recorded from one version
 of Vue and of each integration. Your project may use any later patch of the same minor:
 
 | Peer | Supported | Recorded from |
 |---|---|---|
-| `vue` | `~3.5.46` (3.5.46 and later 3.5 patches) | 3.5.46 |
-| `vue-router` (optional) | `~5.5.3` | 5.5.3 |
+| `vue` | `~3.5.47` (3.5.47 and later 3.5 patches) | 3.5.47 |
+| `vue-router` (optional) | `~5.7.1` | 5.7.1 |
 | `pinia` (optional) | `~4.1.0` | 4.1.0 |
-| `vue-i18n` (optional) | `~11.4.15` | 11.4.15 |
-| `@unhead/vue` (optional) | `~3.5.4` | 3.5.4 |
+| `vue-i18n` (optional) | `~11.5.0` | 11.5.0 |
+| `@unhead/vue` (optional) | `~3.5.4` | 3.5.5 |
 
 A new minor of any of them (Vue 3.6, vue-router 5.6, …) needs a ferrovue release that re-records
 the fixtures from it. A weekly CI job re-records them from the newest patch each range allows and

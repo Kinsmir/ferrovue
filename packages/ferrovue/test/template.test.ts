@@ -870,10 +870,8 @@ describe("form fields at the root", () => {
     ]);
   });
 
-  it("refuses merged attributes on an SVG element whose tag holds a dash, in a component with a root `<textarea>`", () => {
-    expect(refusals(field('<textarea v-if="on">hi</textarea><p v-else><svg><color-profile v-bind="o">x</color-profile></svg></p>'))).toEqual([
-      "FV0006 `ssrRenderAttrs` with a tag argument",
-    ]);
+  it("renders merged attributes on an SVG element whose tag holds a dash, in a component with a root `<textarea>`", () => {
+    expect(render(field('<textarea v-if="on">hi</textarea><p v-else><svg><color-profile v-foo>x</color-profile></svg></p>'), {}, { clientDirectives: ["foo"] })).toContain("<p><svg><color-profile>x</color-profile></svg></p>");
   });
 });
 
@@ -914,10 +912,8 @@ describe("refusals", () => {
     ]);
   });
 
-  it("refuses merged attributes on an SVG element whose tag holds a dash", () => {
-    expect(refusals(sfc("", `<div><svg><color-profile v-foo>x</color-profile></svg></div>`), {}, { clientDirectives: ["foo"] })).toEqual([
-      "FV0006 `ssrRenderAttrs` with a tag argument",
-    ]);
+  it("keeps the case of merged attribute names on an SVG element", () => {
+    expect(render(sfc("", `<div><svg><foreignObject v-bind="{ viewBox: 'a', ClipPath: 'b' }"></foreignObject></svg></div>`))).toContain('<foreignObject viewBox=\\"a\\" ClipPath=\\"b\\"></foreignObject>');
   });
 
   it("refuses a slot inside a TransitionGroup", () => {

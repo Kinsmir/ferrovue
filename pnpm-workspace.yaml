@@ -10,10 +10,10 @@ catalog:
   "@vue/compiler-sfc": "3.5.47"
   "@vue/server-renderer": "3.5.47"
   "@vue/shared": "3.5.47"
-  vue-router: "^5.6.1"
+  vue-router: "^5.7.1"
   pinia: "^4.1.0"
-  vue-i18n: "11.4.26"
-  "@intlify/message-compiler": "11.4.26"
+  vue-i18n: "11.5.0"
+  "@intlify/message-compiler": "11.5.0"
   "@unhead/vue": "^3.5.5"
   "@types/node": "^26.6.11"
   "@vitejs/plugin-vue": "^6.1.1"
@@ -26,3 +26,10 @@ catalog:
 overrides:
   qs: 6.16.2
   minimatch: 11.0.1
+
+minimumReleaseAgeExclude:
+  - "@intlify/core-base@11.5.0"
+  - "@intlify/devtools-types@11.5.0"
+  - "@intlify/message-compiler@11.5.0"
+  - "@intlify/shared@11.5.0"
+  - vue-i18n@11.5.0

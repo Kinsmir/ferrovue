@@ -19,7 +19,7 @@
 [[[["style",null]],[["style",null]]]," style=\"\""],
 [[[["style",{"style":[["color","red"],["margin",0]]}]],[["style",{"style":[["color",null],["fontSize",12]]}]]]," style=\"margin:0;font-size:12;\""],
 [[[["style",{"style":[["color","red"]]}]],[["style",{"style":[["color","blue"]]}]],[["style",{"style":[["display","none"]]}]]]," style=\"color:blue;display:none;\""],
-[[[["style",{"style":[["backgroundColor","x"],["--gap",2],["WebkitTransition","a"],["margin-top",1.5]]}]]]," style=\"background-color:x;--gap:2;webkit-transition:a;margin-top:1.5;\""],
+[[[["style",{"style":[["backgroundColor","x"],["--gap",2],["WebkitTransition","a"],["margin-top",1.5]]}]]]," style=\"background-color:x;--gap:2;-webkit-transition:a;margin-top:1.5;\""],
 [[[["style",{"style":[["color",true],["width",false],["height",""]]}]]]," style=\"height:;\""],
 [[[["style","color: red; margin:0"]]]," style=\"color:red;margin:0;\""],
 [[[["style","a:b;/* c; d:e */ f : g ; ;h"]]]," style=\"a:b;f:g;\""],

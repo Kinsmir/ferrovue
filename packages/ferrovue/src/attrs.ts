@@ -260,21 +260,22 @@ export function mergedParts(n: N): N[] {
   return n?.type === "CallExpression" && n.callee.type === "Identifier" && n.callee.name === "_mergeProps" ? n.arguments : [n];
 }
 
-export function renderAttrs(s: Scope, e: Emitter, n: N): void {
+export function renderAttrs(s: Scope, e: Emitter, n: N, tag: string | null = null): void {
   const parts = mergedParts(n);
   const passed = (p: N): boolean => s.fallthrough !== null && ((isAttrs(p) && s.comp.inheritAttrs) || dollarAttrs(s, p));
   if (!parts.some(passed)) {
-    staticAttrs(s, e, n);
+    staticAttrs(s, e, n, tag);
     return;
   }
+  const written = tag !== null && keepsAttrCase(tag);
   e.open(`if ${s.fallthrough}.is_empty()`);
   const at = e.lines.length;
-  staticAttrs(s, e, n);
+  staticAttrs(s, e, n, tag);
   e.flush();
   if (e.lines.length === at) e.replace(at - 1, `if ${s.fallthrough}.is_empty()`, `if !${s.fallthrough}.is_empty()`);
   else e.close(" else {");
   if (parts.length === 1 && parts[0] === n) {
-    e.stmt(`fv::attrs::passed_attrs_into(out, ${s.fallthrough}.list(), ${isAttrs(n) && s.attrs !== null ? s.attrs : '""'});`);
+    e.stmt(`fv::attrs::${written ? "passed_foreign_attrs_into" : "passed_attrs_into"}(out, ${s.fallthrough}.list(), ${isAttrs(n) && s.attrs !== null ? s.attrs : '""'});`);
     e.close();
     return;
   }
@@ -289,11 +290,11 @@ export function renderAttrs(s: Scope, e: Emitter, n: N): void {
     else fail(s.comp, "FV0407", "attributes must be an object literal", p);
   }
   const ids = idsAt >= 0 && s.attrs !== null ? s.attrs : '""';
-  e.stmt(`fv::attrs::attrs_into(out, &[${sources.join(", ")}], ${idsAt >= 0 ? idsAt : sources.length}, ${ids});`);
+  e.stmt(`fv::attrs::${written ? "foreign_attrs_into" : "attrs_into"}(out, &[${sources.join(", ")}], ${idsAt >= 0 ? idsAt : sources.length}, ${ids});`);
   e.close();
 }
 
-function staticAttrs(s: Scope, e: Emitter, n: N): void {
+function staticAttrs(s: Scope, e: Emitter, n: N, tag: string | null): void {
   if (isAttrs(n)) {
     inheritedAttrs(s, e);
     return;
@@ -303,20 +304,20 @@ function staticAttrs(s: Scope, e: Emitter, n: N): void {
     const merged = mergeProps(s, n);
     const at = n.arguments.findIndex(isAttrs);
     if (at < 0) {
-      objectAttrs(s, e, merged, true);
+      objectAttrs(s, e, merged, true, tag);
       return;
     }
     const before = new Set(mergeProps(s, { ...n, arguments: n.arguments.slice(0, at) }).properties.map((p: N) => p.key.name ?? p.key.value));
     const part = (early: boolean): N => ({ ...merged, properties: merged.properties.filter((p: N) => before.has(p.key.name ?? p.key.value) === early) });
-    objectAttrs(s, e, part(true), true);
+    objectAttrs(s, e, part(true), true, tag);
     inheritedAttrs(s, e);
-    objectAttrs(s, e, part(false), true);
+    objectAttrs(s, e, part(false), true, tag);
     return;
   }
-  objectAttrs(s, e, n, false);
+  objectAttrs(s, e, n, false, tag);
 }
 
-function objectAttrs(s: Scope, e: Emitter, n: N, merged: boolean): void {
+function objectAttrs(s: Scope, e: Emitter, n: N, merged: boolean, tag: string | null): void {
   if (n.type !== "ObjectExpression") fail(s.comp, "FV0407", "attributes must be an object literal", n);
   for (const p of n.properties) {
     if (p.type !== "ObjectProperty" || p.computed) fail(s.comp, "FV0408", "attribute objects hold plain keys", p);
@@ -339,7 +340,7 @@ function objectAttrs(s: Scope, e: Emitter, n: N, merged: boolean): void {
       else renderStyle(s, e, p.value);
       e.lit(`"`);
     } else {
-      renderDynamicAttr(s, e, key, attrShown(s, key, p.value), p);
+      renderDynamicAttr(s, e, key, attrShown(s, key, p.value, tag), p, tag);
     }
   }
 }
