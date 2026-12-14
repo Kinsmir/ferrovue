@@ -252,14 +252,14 @@ importers:
         specifier: 'catalog:'
         version: 3.5.47
       cldr-core:
-        specifier: 48.0.0
-        version: 48.0.0
+        specifier: 48.2.0
+        version: 48.2.0
       cldr-dates-full:
-        specifier: 48.0.0
-        version: 48.0.0(cldr-numbers-full@48.0.0(cldr-core@48.0.0))
+        specifier: 48.2.0
+        version: 48.2.0(cldr-numbers-full@48.2.0(cldr-core@48.2.0))
       cldr-numbers-full:
-        specifier: 48.0.0
-        version: 48.0.0(cldr-core@48.0.0)
+        specifier: 48.2.0
+        version: 48.2.0(cldr-core@48.2.0)
       fallow:
         specifier: ^3.54.0
         version: 3.54.0
@@ -2057,18 +2057,18 @@ packages:
     resolution: {integrity: sha512-Ec2Z7wpcKBiMpR7DxteoqS/sq5G5d2A4fpxzPv6+fD7xNNdrTghn7L11YwV5EN1B3i72Erc3XVT5FkWIDx90+A==}
     engines: {node: '>= 22.22'}
 
-  cldr-core@48.0.0:
-    resolution: {integrity: sha512-iQnK68eOjEsHEOwCvi2CI7xbjcVlCdaSNTQrkwCgEMnyZUbHCgF0GPw2CXi0D2IGz+9Pj80cmcWzRFcF6zdrYQ==}
+  cldr-core@48.2.0:
+    resolution: {integrity: sha512-zfmLothncSwfv2jlevoSrgI2VGgH8SDGHXst6jUEotHA8nq9Igeg9jzdJDFtBso9pgJuG89DK16TzrmZDdo2Bg==}
 
-  cldr-dates-full@48.0.0:
-    resolution: {integrity: sha512-RcJk/KQzmL9UlE5rAtS4Vxbi0lPGTXZ+s6ksqKY14HLQh3L3kewYlwK146l46uRS9JOhSlXhGV+V3KrUmKMioQ==}
+  cldr-dates-full@48.2.0:
+    resolution: {integrity: sha512-zMrKvjMO414HDftLr6vKH1fNQHakFNe+F1h4S0eg+zmL4WRi9pI41fxB3UrTJDY42MEM87jCuAw/qlqCgYKcAQ==}
     peerDependencies:
-      cldr-numbers-full: 48.0.0
+      cldr-numbers-full: 48.2.0
 
-  cldr-numbers-full@48.0.0:
-    resolution: {integrity: sha512-bPTCfVDc0KRdRCRES155EZX1U0ZjUnc9AgiyKPH7K+mXWgCPLx7CzxvYY0IXGTF8W6ig+2hbG5V7oHMenA8iGQ==}
+  cldr-numbers-full@48.2.0:
+    resolution: {integrity: sha512-0EQ+UkVDsyXOlxnWnL1RIENVZFqCnb04D1Yrku0obnOyttbuZz8tHmUd5c5AEvhGS/Gg2zI4fTaCm51LSGITog==}
     peerDependencies:
-      cldr-core: 48.0.0
+      cldr-core: 48.2.0
 
   cli-width@4.1.0:
     resolution: {integrity: sha512-ouuZd4/dm2Sw5Gmqy6bGyNNNe1qt9RpmxveLSO7KcgsTnU7RXfsw+/bukWGo1abgBiMAic068rclZsO4IWmmxQ==}
@@ -4700,15 +4700,15 @@ snapshots:
     dependencies:
       readdirp: 5.1.1
 
-  cldr-core@48.0.0: {}
+  cldr-core@48.2.0: {}
 
-  cldr-dates-full@48.0.0(cldr-numbers-full@48.0.0(cldr-core@48.0.0)):
+  cldr-dates-full@48.2.0(cldr-numbers-full@48.2.0(cldr-core@48.2.0)):
     dependencies:
-      cldr-numbers-full: 48.0.0(cldr-core@48.0.0)
+      cldr-numbers-full: 48.2.0(cldr-core@48.2.0)
 
-  cldr-numbers-full@48.0.0(cldr-core@48.0.0):
+  cldr-numbers-full@48.2.0(cldr-core@48.2.0):
     dependencies:
-      cldr-core: 48.0.0
+      cldr-core: 48.2.0
 
   cli-width@4.1.0: {}
 
