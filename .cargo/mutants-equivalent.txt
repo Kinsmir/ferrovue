@@ -138,7 +138,7 @@ crates/ferrovue/src/head/write.rs: replace match guard key == "style" with true 
 crates/ferrovue/src/head/normalize.rs: replace has_unsafe -> bool with true at line: match value {
 
 # `is_lowercase_ascii` is a shortcut: for a key it holds for, `to_lowercase` and `hyphenate` give the key back unchanged.
-# fingerprint: a0650be2318f4d16
+# fingerprint: b6468cf464dffa93
 crates/ferrovue/src/attrs.rs: replace match guard is_lowercase_ascii(key) with false in dynamic_attr_into at line: _ if is_lowercase_ascii(key) => key.into(),
 crates/ferrovue/src/attrs.rs: replace is_lowercase_ascii -> bool with false at line: key.bytes().all(|b| b.is_ascii() && !b.is_ascii_uppercase())
 
