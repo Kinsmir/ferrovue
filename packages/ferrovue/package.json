@@ -125,8 +125,8 @@
   },
   "devDependencies": {
     "@unhead/vue": "catalog:",
-    "@vue/language-core": "3.4.0",
-    "@vue/language-service": "3.4.0",
+    "@vue/language-core": "3.4.1",
+    "@vue/language-service": "3.4.1",
     "@vue/server-renderer": "catalog:",
     "pinia": "catalog:",
     "playwright": "catalog:",
