@@ -110,12 +110,12 @@
     "prepack": "pnpm run build && cp ../../README.md ../../LICENSE-MIT ../../LICENSE-APACHE . && cp ../../node_modules/cldr-core/LICENSE LICENSE-UNICODE"
   },
   "dependencies": {
-    "@babel/parser": "^7.29.17",
+    "@babel/parser": "^7.29.19",
     "@intlify/message-compiler": "catalog:",
     "@vue/compiler-sfc": "catalog:",
     "@vue/shared": "catalog:",
     "generic-names": "^4.0.0",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "postcss-modules-extract-imports": "^3.1.0",
     "postcss-modules-local-by-default": "^4.2.0",
     "postcss-modules-scope": "^3.2.1",
