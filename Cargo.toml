@@ -41,8 +41,8 @@ getrandom = "0.4.3"
 gungraun = "0.20.0"
 http = "1.5.0"
 jiff = { version = "1.1.0", default-features = false, features = ["std"] }
-laravel-rust = { version = "0.2.0", default-features = false }
-maud = "0.27.0"
+laravel-rust = { version = "0.3.0", default-features = false }
+maud = "0.28.0"
 md4 = "0.11.0"
 proptest = "1.12.0"
 rquickjs = { version = "0.15.0", default-features = false, features = ["std"] }
